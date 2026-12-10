@@ -1,13 +1,6 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 
@@ -17,7 +10,7 @@ export type ButtonProps = {
   label: string;
   onPress?: () => void;
   variant?: Variant;
-  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
@@ -26,8 +19,9 @@ export type ButtonProps = {
 };
 
 /**
- * Minimum height is the platform touch target (48), never smaller.
- * Loading uses accessibilityState.busy so screen readers announce it.
+ * Pill buttons from the export: primary is a filled terracotta pill, secondary
+ * is outlined, and both keep a 48 pt minimum target. Interactive boundaries use
+ * borderStrong, not the decorative hairline, to stay above 3:1.
  */
 export function Button({
   label,
@@ -46,9 +40,9 @@ export function Button({
 
   const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
     primary: { bg: colors.brand, fg: colors.onBrand },
-    secondary: { bg: colors.surface, fg: colors.textPrimary, border: colors.borderDefault },
-    ghost: { bg: 'transparent', fg: colors.brand },
-    destructive: { bg: colors.danger, fg: theme.dark ? '#14110F' : '#FFFFFF' },
+    secondary: { bg: colors.surfaceRaised, fg: colors.textPrimary, border: colors.borderStrong },
+    ghost: { bg: 'transparent', fg: colors.brandStrong },
+    destructive: { bg: colors.danger, fg: theme.dark ? '#1F1B19' : '#FFFFFF' },
   };
   const p = palette[variant];
 
@@ -65,10 +59,10 @@ export function Button({
         {
           backgroundColor: p.bg,
           borderColor: p.border ?? 'transparent',
-          borderWidth: p.border ? StyleSheet.hairlineWidth * 2 : 0,
-          borderRadius: theme.radius.sm,
+          borderWidth: p.border ? 1 : 0,
+          borderRadius: theme.radius.pill,
           paddingHorizontal: theme.spacing.lg,
-          opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
+          opacity: isDisabled ? 0.45 : pressed ? 0.88 : 1,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
         },
         style,
@@ -78,8 +72,8 @@ export function Button({
         <ActivityIndicator color={p.fg} />
       ) : (
         <View style={styles.content}>
-          {icon ? <Ionicons name={icon} size={20} color={p.fg} style={styles.icon} /> : null}
-          <Text variant="h3" style={{ color: p.fg }}>
+          {icon ? <MaterialIcons name={icon} size={18} color={p.fg} style={styles.icon} /> : null}
+          <Text variant="label" style={{ color: p.fg }}>
             {label}
           </Text>
         </View>
@@ -89,11 +83,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  base: { minHeight: 48, justifyContent: 'center', alignItems: 'center', paddingVertical: 12 },
   content: { flexDirection: 'row', alignItems: 'center' },
   icon: { marginEnd: 8 },
 });

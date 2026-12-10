@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mark The Date — Android Personal Date &amp; Idea Detail</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B5E20',
+        'warning': '#8D4E00',
+        'info': '#0F322F',
+        'light-primary': '#43241A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#5C3A2E',
+        'light-on-primary-container': '#FFDBCF',
+        'light-secondary': '#6E5A53',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F5DAD1',
+        'light-on-secondary-container': '#3D2D27',
+        'light-tertiary': '#0F322F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#C6EAE5',
+        'light-on-tertiary-container': '#00201E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#1F1B19',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#E1D8D6',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FBF2EF',
+        'light-surface-container': '#F5ECE9',
+        'light-surface-container-high': '#EFE6E4',
+        'light-surface-container-highest': '#EAE1DE',
+        'light-on-surface': '#1F1B19',
+        'light-surface-variant': '#F2DFD9',
+        'light-on-surface-variant': '#504440',
+        'light-outline': '#83746F',
+        'light-outline-variant': '#D5C3BD',
+        'light-inverse-surface': '#342F2E',
+        'light-inverse-on-surface': '#F8EFEC',
+        'light-inverse-primary': '#EDBBAB',
+        'dark-primary': '#EDBBAB',
+        'dark-on-primary': '#47281D',
+        'dark-primary-container': '#5C3A2E',
+        'dark-on-primary-container': '#FFDBCF',
+        'dark-secondary': '#DBC1B9',
+        'dark-on-secondary': '#3D2D27',
+        'dark-secondary-container': '#57453F',
+        'dark-on-secondary-container': '#F8DDD4',
+        'dark-tertiary': '#AACEC9',
+        'dark-on-tertiary': '#143633',
+        'dark-tertiary-container': '#274845',
+        'dark-on-tertiary-container': '#C6EAE5',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#161311',
+        'dark-on-background': '#EAE1DE',
+        'dark-surface': '#161311',
+        'dark-surface-dim': '#161311',
+        'dark-surface-bright': '#3D3837',
+        'dark-surface-container-lowest': '#110D0C',
+        'dark-surface-container-low': '#1F1B19',
+        'dark-surface-container': '#231F1D',
+        'dark-surface-container-high': '#2D2928',
+        'dark-surface-container-highest': '#383432',
+        'dark-on-surface': '#EAE1DE',
+        'dark-surface-variant': '#504440',
+        'dark-on-surface-variant': '#D5C3BD',
+        'dark-outline': '#9D8D88',
+        'dark-outline-variant': '#504440',
+        'dark-inverse-surface': '#EAE1DE',
+        'dark-inverse-on-surface': '#342F2E',
+        'dark-inverse-primary': '#7B5548',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bodoni Moda"', 'sans-serif'],
+        'headline': ['"Bodoni Moda"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&amp;family=Inter:wght@400;500;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-light-surface dark:bg-dark-surface max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-4 py-3.5 flex items-center justify-between">
+      <a href="../android-home/AndroidHome.html" class="inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg">My Dates</span>
+      </a>
+      <a href="../android-add-date/AndroidAddDate.html" class="rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-1 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Edit</a>
+    </header>
+
+    <main class="flex-1 px-4 py-6 flex flex-col gap-6">
+      <section class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-2.5 py-0.5 font-label text-label-sm">Family · Birthday</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">IN 4 DAYS</span>
+        </div>
+        <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface">Mom&#39;s 60th Birthday</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Monday, Dec 14 · Reminder: 3 days &amp; morning of</p>
+        <button type="button" class="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary py-2.5 font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-lg">Mark as handled</span>
+        </button>
+      </section>
+
+      <!-- Matched Idea Detail (IDEA-02) -->
+      <section class="flex flex-col gap-3">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">IDEA-02 · MATCHED IDEA</span>
+        <article class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">No-cost · 15 min</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">Saved</span>
+          </div>
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Three-Memory Tribute Note</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Write three specific moments from the past decade on archival paper and tuck in two printed family photos.</p>
+          <div class="pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Curated · No affiliate links</span>
+            <button type="button" class="font-label text-label-md text-light-error dark:text-dark-error">Report idea</button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

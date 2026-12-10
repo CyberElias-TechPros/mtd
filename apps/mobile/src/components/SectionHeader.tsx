@@ -5,12 +5,18 @@ import { Text } from './Text';
 
 export type SectionHeaderProps = {
   title: string;
+  /** Mono count or status on the right, e.g. "2 OBSERVANCES". */
+  meta?: string;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-/** Band label on Home and group label in lists — overline style. */
-export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
+/**
+ * Section header from the export: an Inter title on the left, mono metadata or
+ * an action link on the right. No uppercase overline — the serif display and
+ * mono metadata carry the hierarchy instead.
+ */
+export function SectionHeader({ title, meta, actionLabel, onAction }: SectionHeaderProps) {
   const theme = useTheme();
 
   return (
@@ -23,17 +29,16 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
         columnGap: theme.spacing.sm,
       }}
     >
-      <Text variant="overline" color="textMuted" style={{ flexShrink: 1 }}>
+      <Text variant="titleMd" style={{ flexShrink: 1 }}>
         {title}
       </Text>
-      {actionLabel && onAction ? (
-        <Pressable
-          onPress={onAction}
-          accessibilityRole="button"
-          accessibilityLabel={actionLabel}
-          hitSlop={8}
-        >
-          <Text variant="caption" color="brandStrong" style={{ fontWeight: '600' }}>
+      {meta ? (
+        <Text variant="mono" color="textMuted" style={{ flexShrink: 0 }}>
+          {meta}
+        </Text>
+      ) : actionLabel && onAction ? (
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel} hitSlop={8}>
+          <Text variant="label" color="brandStrong">
             {actionLabel}
           </Text>
         </Pressable>

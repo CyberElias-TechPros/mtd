@@ -1,6 +1,6 @@
 import React from 'react';
 import { Animated, Modal, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
@@ -102,7 +102,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
               accessibilityLabel="Close"
               hitSlop={12}
             >
-              <Ionicons name="close" size={22} color={theme.colors.textMuted} />
+              <MaterialIcons name="close" size={22} color={theme.colors.textMuted} />
             </Pressable>
           </View>
           <View style={{ rowGap: theme.spacing.md }}>{children}</View>

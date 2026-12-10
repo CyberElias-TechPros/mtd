@@ -27,7 +27,7 @@ export function ExploreScreen() {
       contentContainerStyle={{
         paddingTop: insets.top + theme.spacing.md,
         paddingHorizontal: theme.spacing.md,
-        paddingBottom: theme.spacing.giant,
+        paddingBottom: theme.spacing.xxl,
         rowGap: theme.spacing.lg,
       }}
     >

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
@@ -9,10 +9,10 @@ import { Chip } from '../components/Chip';
 import { ideas } from '../data/mock';
 
 const KIND_ICON = {
-  gift: 'gift-outline',
-  message: 'chatbubble-outline',
-  experience: 'restaurant-outline',
-  kindness: 'hand-left-outline',
+  gift: 'card-giftcard',
+  message: 'chat-bubble-outline',
+  experience: 'restaurant',
+  kindness: 'volunteer-activism',
 } as const;
 
 export function IdeasScreen() {
@@ -25,7 +25,7 @@ export function IdeasScreen() {
       contentContainerStyle={{
         paddingTop: insets.top + theme.spacing.md,
         paddingHorizontal: theme.spacing.md,
-        paddingBottom: theme.spacing.giant,
+        paddingBottom: theme.spacing.xxl,
         rowGap: theme.spacing.md,
       }}
     >
@@ -41,7 +41,7 @@ export function IdeasScreen() {
         <Card key={idea.id}>
           <View style={{ rowGap: theme.spacing.xs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs }}>
-              <Ionicons name={KIND_ICON[idea.kind]} size={18} color={theme.colors.textSecondary} />
+              <MaterialIcons name={KIND_ICON[idea.kind]} size={18} color={theme.colors.textSecondary} />
               <Text variant="caption" color="textMuted" style={{ textTransform: 'capitalize' }}>
                 {idea.kind}
               </Text>
@@ -51,7 +51,7 @@ export function IdeasScreen() {
               {idea.detail}
             </Text>
             <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
-              <Chip label={idea.budget ?? 'Any budget'} variant="accent-ink" />
+              <Chip label={idea.budget ?? 'Any budget'} variant="tonal" />
               <Chip label={`${idea.effort} effort`} variant="neutral" />
               {idea.requirements?.length ? <Chip label="Check requirements" variant="warning" /> : null}
             </View>

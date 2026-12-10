@@ -1,7 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
@@ -15,14 +15,15 @@ import type { RootStackParamList, RootTabParamList } from './types';
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
+/** Filled when active, outlined when not — the export's Material 3 nav pattern. */
 const ICONS: Record<keyof RootTabParamList, { active: IconName; idle: IconName }> = {
-  Home: { active: 'today', idle: 'today-outline' },
-  Explore: { active: 'compass', idle: 'compass-outline' },
-  Calendar: { active: 'calendar', idle: 'calendar-outline' },
-  MyDates: { active: 'people', idle: 'people-outline' },
-  Ideas: { active: 'sparkles', idle: 'sparkles-outline' },
+  Home: { active: 'home', idle: 'home' },
+  Calendar: { active: 'calendar-today', idle: 'calendar-today' },
+  Explore: { active: 'explore', idle: 'explore' },
+  MyDates: { active: 'favorite', idle: 'favorite' },
+  Ideas: { active: 'lightbulb', idle: 'lightbulb' },
 };
 
 function Tabs() {
@@ -32,26 +33,36 @@ function Tabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.brandStrong,
-        tabBarInactiveTintColor: theme.colors.textMuted,
+        tabBarActiveTintColor: theme.colors.brand,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarStyle: {
           backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.borderSubtle,
+          borderTopColor: theme.colors.borderDefault,
+          borderTopWidth: 1,
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 6,
         },
-        // Labels are always visible: no icon-only states (docs/08 §7).
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarIcon: ({ focused, color, size }) => (
-          <Ionicons
+        // Labels stay visible: no icon-only states.
+        tabBarLabelStyle: {
+          fontFamily: theme.type.labelSm.fontFamily,
+          fontSize: theme.type.labelSm.fontSize,
+          letterSpacing: theme.type.labelSm.letterSpacing,
+        },
+        tabBarIcon: ({ focused, color }) => (
+          <MaterialIcons
             name={focused ? ICONS[route.name].active : ICONS[route.name].idle}
-            size={size}
+            size={22}
             color={color}
+            style={{ opacity: focused ? 1 : 0.9 }}
           />
         ),
       })}
     >
+      {/* Tab order matches the Stitch shell: Home, Calendar, Explore, My Dates, Ideas. */}
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="Calendar" component={CalendarScreen} />
+      <Tab.Screen name="Explore" component={ExploreScreen} />
       <Tab.Screen name="MyDates" component={MyDatesScreen} options={{ title: 'My Dates' }} />
       <Tab.Screen name="Ideas" component={IdeasScreen} />
     </Tab.Navigator>
@@ -65,8 +76,9 @@ export function RootNavigator() {
     <Stack.Navigator
       screenOptions={{
         headerStyle: { backgroundColor: theme.colors.canvas },
-        headerTitleStyle: { color: theme.colors.textPrimary },
-        headerTintColor: theme.colors.brandStrong,
+        headerTitleStyle: { fontFamily: theme.type.h3.fontFamily, color: theme.colors.textPrimary },
+        headerTintColor: theme.colors.brand,
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: theme.colors.canvas },
       }}
     >

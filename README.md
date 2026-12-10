@@ -50,6 +50,7 @@ The plan is the project's source of truth and is maintained as these documents:
 7. [Dual-core decision](docs/06-dual-core-decision.md) — why both halves are equal, the shared occasion model, and what would make the team reverse it.
 8. [Events and social scope](docs/07-events-social-scope.md) — group invitations and RSVP: recommended; public listings: gated to verified hosts; public media: refused for now, with reasons and the minimum defensible version.
 9. [Design system foundation](docs/08-design-system.md) — verified colour tokens, type scale, 40 components, and the build order for the first 30 routes. Machine-readable in [`design/tokens.json`](design/tokens.json).
+10. [Stitch merge record](docs/09-stitch-merge.md) — the 14-screen export folded into the token system: what was adopted, what was corrected, and what is still missing.
 
 ## Code
 

@@ -7,39 +7,40 @@ export type CardProps = {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
+  /** `lowest` for list containers, `low` for content cards, `high` for emphasis. */
+  tone?: 'low' | 'lowest' | 'high';
   accessibilityLabel?: string;
   accessibilityHint?: string;
 };
 
 /**
- * Surface primitive. Light theme uses a soft shadow; dark theme uses surface
- * lightness only — shadows on dark read as dirt (docs/08 §5).
+ * Surface containers from the export: 16 pt radius, a hairline outline, and
+ * tonal background rather than shadow. Dark mode gets no shadow at all —
+ * elevation is signalled by surface lightness.
  */
 export function Card({
   children,
   onPress,
   style,
   padded = true,
+  tone = 'low',
   accessibilityLabel,
   accessibilityHint,
 }: CardProps) {
   const theme = useTheme();
+  const background =
+    tone === 'lowest'
+      ? theme.colors.surfaceRaised
+      : tone === 'high'
+        ? theme.colors.surfaceSunken
+        : theme.colors.surface;
 
   const base: ViewStyle = {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.sm,
+    backgroundColor: background,
+    borderRadius: theme.radius.lg,
     borderWidth: 1,
-    borderColor: theme.colors.borderSubtle,
+    borderColor: theme.colors.borderDefault,
     padding: padded ? theme.spacing.md : 0,
-    ...(theme.dark
-      ? {}
-      : {
-          shadowColor: '#14110F',
-          shadowOpacity: 0.06,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 2 },
-          elevation: 1,
-        }),
   };
 
   if (!onPress) return <View style={[base, style]}>{children}</View>;
@@ -50,7 +51,7 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint ?? 'Opens details'}
-      style={({ pressed }) => [base, { opacity: pressed ? 0.9 : 1 }, style]}
+      style={({ pressed }) => [base, { opacity: pressed ? 0.92 : 1 }, style]}
     >
       {children}
     </Pressable>

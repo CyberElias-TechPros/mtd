@@ -4,7 +4,7 @@
 **Machine-readable source:** [`design/tokens.json`](../design/tokens.json)
 **Depends on:** [screen inventory](04-screen-inventory.md) · [dual-core decision](06-dual-core-decision.md)
 
-> **On the Stitch project:** I could not open `stitch.google.com/projects/17355624448584812507` — Stitch projects sit behind Google sign-in, and I will not sign in as you. §10 sets out exactly what to export so these foundations can be merged into your existing screens rather than replacing them.
+> **Status:** the Stitch export (batch 1, 14 screens) has been merged. The palette, type scale and radius below are the export's, not my earlier proposal. Merge record: [docs/09-stitch-merge.md](09-stitch-merge.md). Originals kept in [`design/stitch/`](../design/stitch/).
 
 ---
 
@@ -38,125 +38,128 @@ These come from the product principles, translated into interface rules.
 
 ## 3. Colour
 
-Two themes, one semantic layer. Screens reference **semantic** tokens (`text.secondary`, `bg.surface`, `occasion.publicTint`), never raw hex, so a theme change is one file.
+Adopted from the Stitch export (batch 1). Material 3 tonal palette with a warm terracotta primary and a teal tertiary. The full token set lives in [`design/tokens.json`](../design/tokens.json).
 
 ### Core palette
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg.canvas` | `#FDFBF8` | `#12100E` | App background — warm paper, not pure white |
-| `bg.surface` | `#FFFFFF` | `#1B1815` | Cards, sheets, list surfaces |
-| `bg.surfaceSunken` | `#EFEAE5` | `#0C0A09` | Wells, grouped list backgrounds |
-| `text.primary` | `#14110F` | `#F5F1EC` | Body and headings |
-| `text.secondary` | `#3A3532` | `#D9D2CB` | Supporting copy |
-| `text.muted` | `#6B625C` | `#A39A93` | Metadata, timestamps |
-| `border.default` | `#D6CFC9` | `#332E2A` | Cards, dividers |
-| `brand.default` | `#4B45B8` | `#B8B3F0` | Primary actions, links |
-| `brand.strong` | `#3A3596` | `#D5D2FA` | Pressed state, text on tint |
-| `brand.tint` | `#E8E6FB` | `#2A2752` | Selected states, subtle fills |
-| `accent.fill` | `#E9A13B` | `#E9A13B` | Celebration accents — **fills only** |
-| `accent.text` | `#8A5200` | `#F3BE6A` | When accent must be text |
-| `occasion.publicLabel` | `#0B5F59` | `#7FD8CF` | Public / discovery label |
-| `occasion.publicTint` | `#DDF1EF` | `#0E2E2C` | Public chip background |
-| `occasion.personalLabel` | `#5A2F92` | `#C9A9EE` | Personal / private label |
-| `occasion.personalTint` | `#F0E8FA` | `#241636` | Personal chip background |
-| `semantic.success` | `#1E7A46` | `#6FCF97` | Confirmed, saved, delivered |
-| `semantic.warning` | `#8A5200` | `#F3BE6A` | Provisional, stale, needs attention |
-| `semantic.danger` | `#B3261E` | `#F2938C` | Destructive, failed |
-| `semantic.info` | `#1F5FA8` | `#8AB8EE` | Neutral information |
+| `bg.canvas` | `#FFF8F6` | `#161311` | App background — warm paper, never pure white |
+| `bg.surface` | `#FBF2EF` | `#1F1B19` | Content cards |
+| `bg.surfaceRaised` | `#FFFFFF` | `#231F1D` | Inputs, list containers, nav bar |
+| `bg.surfaceSunken` | `#F5ECE9` | `#110D0C` | Wells, arch masks, quiet fills |
+| `text.primary` | `#1F1B19` | `#EAE1DE` | Body and headings |
+| `text.secondary` | `#504440` | `#D5C3BD` | Supporting copy |
+| `text.muted` | `#6E5A53` | `#9D8D88` | Metadata, mono labels |
+| `border.subtle` | `#EFE6E4` | `#2D2928` | Dividers |
+| `border.default` | `#D5C3BD` | `#504440` | Decorative card outline |
+| `border.strong` | `#83746F` | `#9D8D88` | **Interactive** control boundaries |
+| `brand.default` | `#43241A` | `#EDBBAB` | Primary actions, filled chips |
+| `brand.strong` | `#2E1810` | `#FFDBCF` | Links, pressed states |
+| `brand.tint` | `#F5DAD1` | `#57453F` | Selected states |
+| `accent.fill` | `#C6EAE5` | `#274845` | Tonal chips, verified state, public half |
+| `accent.text` | `#00201E` | `#C6EAE5` | Text on the tonal fill |
+| `occasion.personalTint` | `#F5DAD1` | `#57453F` | Personal half |
+| `occasion.personalLabel` | `#3D2D27` | `#F8DDD4` | Personal text |
+| `semantic.danger` | `#BA1A1A` | `#FFB4AB` | Destructive, failed |
+| `semantic.warning` | `#8D4E00` | `#FFC46B` | Provisional, stale |
+| `semantic.success` | `#1B5E20` | `#8FD9A8` | Confirmed, saved |
 
 ### Verified contrast
 
-Computed, not asserted. WCAG 2.2 AA requires 4.5:1 for body text and 3:1 for large text and UI component edges.
+Computed, not asserted. AA requires 4.5:1 for body text and 3:1 for large text and control boundaries.
 
 | Pair | Ratio | Verdict |
 | --- | ---: | --- |
-| Body text on canvas | 18.2:1 | Pass AAA |
-| Secondary text on canvas | 11.7:1 | Pass AAA |
-| Muted text on canvas | 5.8:1 | Pass AA |
-| Brand text on canvas | 9.6:1 | Pass AAA |
-| Brand on canvas (UI/large) | 7.2:1 | Pass AA |
-| Text on brand tint | 15.4:1 | Pass AAA |
-| Accent text on canvas | 6.2:1 | Pass AA |
-| Text on accent fill | 8.6:1 | Pass AAA |
-| Public label on canvas | 7.3:1 | Pass AA |
-| Public label on public tint | 6.4:1 | Pass AA |
-| Personal label on canvas | 9.0:1 | Pass AA |
-| Personal label on personal tint | 7.8:1 | Pass AA |
-| Success on canvas | 5.2:1 | Pass AA |
+| Body on canvas | 16.3:1 | Pass AAA |
+| Secondary on canvas | 8.9:1 | Pass AAA |
+| Muted on canvas | 6.2:1 | Pass AA |
+| Body on card | 15.5:1 | Pass AAA |
+| Brand text on canvas | 16.0:1 | Pass AAA |
+| On-brand on brand fill | 13.9:1 | Pass AAA |
+| Personal chip | 9.9:1 | Pass AAA |
+| Tonal / verified chip | 13.3:1 | Pass AAA |
+| Provisional chip | 6.8:1 | Pass AA |
+| Success on canvas | 7.5:1 | Pass AAA |
 | Warning on canvas | 6.2:1 | Pass AA |
-| Danger on canvas | 6.3:1 | Pass AA |
-| Info on canvas | 6.2:1 | Pass AA |
-| Body text on dark canvas | 16.9:1 | Pass AAA |
-| Body text on dark surface | 15.7:1 | Pass AAA |
-| Muted on dark surface | 6.4:1 | Pass AA |
-| Brand tint text on dark surface | 14.4:1 | Pass AAA |
+| Danger on canvas | 6.2:1 | Pass AA |
+| Body on dark canvas | 14.4:1 | Pass AAA |
+| Secondary on dark canvas | 10.9:1 | Pass AAA |
+| Muted on dark canvas | 5.8:1 | Pass AA |
+| On-brand on dark brand fill | 7.7:1 | Pass AAA |
+| Personal chip (dark) | 7.0:1 | Pass AA |
+| Tonal chip (dark) | 7.8:1 | Pass AAA |
+| Provisional chip (dark) | 8.9:1 | Pass AAA |
 
-**The rule that follows:** `accent.fill` is never used behind small text. Amber is a surface and an accent stroke; amber text only through `accent.text`.
+### Two corrections to the export
+
+1. **Control borders were too faint.** The export outlines inputs with `outline-variant`, which is **1.62:1** against the canvas — below the 3:1 non-text minimum. Inputs and icon buttons now use `border.strong` (4.3:1 light, 5.8:1 dark). Decorative card outlines stay subtle, which is legitimate: a card is not a control.
+2. **Amber is gone.** My earlier draft used amber as the accent; the export uses the tertiary teal, and teal carries the verified/public semantics more coherently. Nothing amber remains in the tokens.
 
 ### Public versus personal
 
-Distinguished by **three** channels, never colour alone:
+Distinguished by three channels, never colour alone: a **word** ("Public" / "Personal"), an **icon** (globe / person), and a **tonal family** (teal / warm). Under greyscale and for a colour-blind user, the distinction survives.
 
-1. **Label** — the word "Public" or "Personal" in the chip, always present.
-2. **Icon** — globe for public, person for personal.
-3. **Treatment** — public uses an outline chip; personal uses a filled chip.
+### The rule for borders
 
-Under greyscale, and for a colour-blind user, the distinction survives. This is required by the accessibility plan and enforced in the component spec.
-
----
+`border.subtle` and `border.default` are decoration only. Anything a user is expected to *operate* — input, toggle, button, focused element — uses `border.strong` or a filled brand surface.
 
 ## 4. Typography
 
-System fonts by platform, with a fallback stack that covers extended Latin, Arabic, Devanagari, and Ethiopic.
+Three families, all OFL-licensed and loaded through `@expo-google-fonts`:
 
-| Style | Size / line | Weight | Use |
+| Family | Use | Why |
+| --- | --- | --- |
+| **Bodoni Moda** (SemiBold) | Display, h1, h2 | A high-contrast serif gives the product an editorial, unhurried voice that no calendar utility has |
+| **Inter** (Regular, Medium, SemiBold) | Titles, body, labels | Excellent at small sizes and across scripts |
+| **Source Code Pro** (Medium) | Dates, counts, metadata | Tabular figures; "DEC 10" and "4d" stop jittering in lists |
+
+| Style | Size / line | Family | Use |
 | --- | --- | --- | --- |
-| `display` | 34 / 40 | 600 | The date itself on Home; one per screen at most |
-| `h1` | 28 / 34 | 600 | Screen titles |
-| `h2` | 22 / 28 | 600 | Section headers, observance names |
-| `h3` | 17 / 24 | 600 | Card titles, list group headers |
-| `bodyLg` | 17 / 26 | 400 | Primary reading text |
-| `body` | 16 / 25 | 400 | Default |
-| `callout` | 15 / 21 | 400 | Secondary rows, chips |
-| `caption` | 13 / 18 | 400 | Metadata, source lines |
-| `overline` | 12 / 16 | 600, +0.8 tracking, uppercase | Band labels on Home — "TODAY IN THE WORLD" |
+| `display` | 30 / 36 | Bodoni | The date itself on Home; one per screen |
+| `h1` | 26 / 32 | Bodoni | Screen titles |
+| `h2` | 24 / 30 | Bodoni | Observance names, hero titles |
+| `h3` | 18 / 24 | Inter SemiBold | Card titles |
+| `titleMd` | 16 / 22 | Inter SemiBold | List row titles, section headers |
+| `bodyLg` / `body` | 16 / 24 | Inter Regular | Reading text |
+| `callout` | 14 / 21 | Inter Regular | Secondary rows |
+| `caption` | 13 / 18 | Inter Regular | Descriptions, metadata |
+| `label` | 14 / 20 | Inter Medium | Buttons, actions |
+| `labelSm` | 11 / 14 | Inter Medium | Chips, tab labels |
+| `mono` | 12 / 16 | Source Code Pro | Dates, counts, scope tags |
 
-**Numerals:** tabular figures everywhere a date, count, or price appears, so columns and countdowns do not jitter.
+**Fonts are named weight files,** so no `fontWeight` is applied anywhere — setting one asks the platform to synthesise a weight that already exists as a file, which looks smeared on Android.
 
-**Text scaling rules**
-- Scale with the OS setting up to **200%**; layouts reflow rather than truncate.
-- `caption` and `overline` cap at 160% to protect dense rows.
-- No fixed-height text containers anywhere. Minimum heights only.
-- Buttons and chips grow with their label; the hit area never shrinks.
+**Text scaling**
+- Honour the OS setting to **200%**; layouts reflow rather than truncate.
+- `caption`, `labelSm` and `mono` cap at 160% to protect dense rows.
+- No fixed-height text containers; minimum heights only.
+- Buttons and chips grow with their label.
 
-**Script-specific adjustments**
-- Arabic, Hebrew, Urdu: line height +15%, right-to-left mirroring, logical properties only (`marginStart`, never `marginLeft`).
-- Devanagari, Ethiopic: +1px optical size, avoid all-caps overline treatment.
-- Yoruba, Igbo, Vietnamese: stacked diacritics — verify the fallback font renders combining marks without clipping, and give headings 2px extra line height.
-
----
+**Script coverage**
+- Bodoni Moda covers Latin only. Where a display string contains a non-Latin script, fall back to Inter for that string — a serif with missing glyphs looks broken, not elegant.
+- Arabic, Hebrew, Urdu: line height +15%, RTL mirroring, logical properties only.
+- Devanagari, Ethiopic: +1px optical size.
+- Yoruba, Igbo, Vietnamese: verify stacked diacritics render without clipping in Inter's fallback.
 
 ## 5. Spacing, radius, elevation, motion
 
-**Spacing** — 4-point scale: `0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64`. Screen gutter 16, card padding 16, section gap 24. Nothing uses a value outside the scale.
+**Spacing** — 4-point scale: `0, 4, 8, 12, 16, 24, 32, 40`. Screen gutter 16, page margin 24, section gap 24. Nothing uses a value outside the scale.
 
-**Radius** — `6` (chips, inputs), `10` (cards), `14` (sheets), `20` (large surfaces), `999` (pills).
+**Radius** — `4` (inputs inside containers), `8`, `12`, `16` (cards, inputs), `24`, `999` (pills). Cards and inputs both use 16; pills are everywhere the export uses `rounded-full`.
 
-**Elevation** — light theme: soft, low-opacity shadows on cards and sheets. Dark theme: **no shadows**; depth comes from surface lightness (`#12100E` → `#1B1815` → `#262220`). Shadow-on-dark reads as dirt.
+**Elevation** — **tonal, not shadowed.** Cards separate from the canvas by surface lightness plus a hairline outline. Dark mode uses lightness only. This is a genuine improvement on my earlier draft, which used soft shadows.
 
 **Motion**
 
 | Duration | Use |
 | --- | --- |
-| 120 ms | Micro feedback: press states, toggles |
-| 180 ms | Standard transitions: screen content, list insertion |
-| 240 ms | Sheets and modals |
-| 320 ms | Ceiling. Nothing animates longer |
+| 120 ms | State changes: press, toggle, selection |
+| 240 ms | Surface enter: sheets, modals |
+| 160 ms | Surface exit |
+| 320 ms | Ceiling |
 
-Easing standard `cubic-bezier(0.2, 0, 0, 1)`. **Reduced motion:** opacity cross-fades only — no translation, scale, or parallax. List transitions become instant.
-
----
+Easing: `ease-out` for state, `cubic-bezier(0.2, 0, 0, 1)` for enter, `cubic-bezier(0.3, 0, 1, 1)` for exit. **Reduced motion:** opacity cross-fades only.
 
 ## 6. Layout and density
 
@@ -234,30 +237,17 @@ Applies to every component, checked per release:
 
 ---
 
-## 10. Merging your Stitch designs
+## 10. Merging the Stitch designs
 
-To upgrade your screens rather than replace them, export these and drop them into the workspace:
+**Batch 1 merged** — 14 screens. What was done, in order:
 
-| Export | Why |
-| --- | --- |
-| **Screens as PNG** (each screen, not a contact sheet) | To match layout and visual identity |
-| **HTML/CSS or code export**, if Stitch offers it for the project | Fastest route to real structure and real type/spacing values |
-| **Figma file**, if the project links to one | Component-level work is faster from a file than from images |
-| **Any palette or font choices already made** | So the tokens adapt to your direction rather than overwrite it |
+1. Extracted the shared theme (identical across all 14 files) — palette, type scale, radii, spacing, motion.
+2. Mapped it onto the semantic tokens, keeping our component API.
+3. Re-verified every pair; corrected the control-border contrast (§3).
+4. Rebuilt tokens, components and Home in the export's language.
+5. Added what the export does not have: the dual-core intersection band, the sample-content label, and states for empty, error, offline.
 
-Then the merge runs in this order:
-
-1. **Extract your visual identity** — palette, type, imagery, tone — and map it onto the semantic tokens in §3.
-2. **Verify contrast** on every pair your palette introduces; adjust the value, not the rule.
-3. **Add the states your screens will not have** — loading, empty, error, offline, stale, permission denied, destructive confirmation.
-4. **Add the dual-core Home** — today in the world, coming up for you, and where they intersect.
-5. **Enforce the public/personal distinction** across three channels, not colour.
-6. **Check text scaling at 200%** and RTL mirroring.
-7. **Only then** build screens, in the order from §8.
-
-What I will not do is recreate your design visually and call it merged — that produces a lookalike with none of the system underneath. If the exports are not available, the honest options are to design from this foundation (§8 order) or to wait for the exports.
-
----
+**Batch 2 (pending).** Send the remaining exports; they will be folded in the same way, with the same contrast check.
 
 ## 11. Open questions
 

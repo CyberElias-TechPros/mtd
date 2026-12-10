@@ -1,182 +1,257 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
+import { DatePill } from '../components/DatePill';
 import { SectionHeader } from '../components/SectionHeader';
-import {
-  IntersectionRow,
-  PersonalDateCard,
-  PublicOccasionCard,
-} from '../components/OccasionCard';
+import { SourceLine } from '../components/OccasionCard';
 import {
   ideas,
   intersections,
   observancesOn,
-  upcomingObservances,
   upcomingPersonalDates,
 } from '../data/mock';
-import { formatLongDate, todayISO } from '../utils/dates';
+import { formatMediumDate, todayISO } from '../utils/dates';
 import { useAppNavigation } from '../navigation/types';
 
+const FILTERS = ['All', 'Personal', 'World', 'Service'];
+
 /**
- * Home is the merge point for both halves (docs/06 §4):
- *   1. Today in the world
- *   2. Coming up for you
- *   3. Where they intersect
+ * Home is the merge point for both halves (docs/06 §4), rendered in the
+ * visual language of the Stitch export:
+ *
+ *   1. Today in the world   — arch hero card, verified chip, mono scope
+ *   2. Coming up for you    — divided list with mono countdown pills
+ *   3. Where they meet      — our dual-core band, absent from the export
+ *   4. Thoughtful action    — no-cost idea
  */
 export function HomeScreen() {
   const theme = useTheme();
-  const navigation = useAppNavigation();
   const insets = useSafeAreaInsets();
+  const navigation = useAppNavigation();
+
   const today = new Date();
   const todayIso = todayISO(today);
+  const headline = today.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const monoDate = today
+    .toLocaleDateString('en-US', { month: 'short', day: '2-digit' })
+    .replace(',', '')
+    .toUpperCase();
 
   const todays = observancesOn(today.getMonth() + 1, today.getDate());
-  const upcomingPublic = upcomingObservances(3);
   const personal = upcomingPersonalDates(3);
   const overlaps = intersections();
-  const idea = ideas[0];
+  const action = ideas[0];
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.canvas }}
-      contentContainerStyle={{
-        paddingTop: insets.top + theme.spacing.md,
-        paddingBottom: theme.spacing.giant,
-        paddingHorizontal: theme.spacing.md,
-        rowGap: theme.spacing.xl,
-      }}
+      contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
     >
-      {/* Header */}
+      {/* Top app bar — MTD / DEC 10 */}
       <View
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          columnGap: theme.spacing.sm,
-        }}
-      >
-        <View style={{ flexShrink: 1 }}>
-          <Text variant="overline" color="textMuted">
-            {formatLongDate(todayIso)}
-          </Text>
-          <Text variant="h1" style={{ marginTop: theme.spacing.xxs }}>
-            Mark The Date
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('Settings')}
-          accessibilityRole="button"
-          accessibilityLabel="Settings"
-          hitSlop={12}
-          style={{ padding: theme.spacing.xs }}
-        >
-          <Ionicons name="settings-outline" size={24} color={theme.colors.textSecondary} />
-        </Pressable>
-      </View>
-
-      {/* Prototype honesty: sample data must never look like verified coverage */}
-      <View
-        style={{
+          paddingTop: insets.top + theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingBottom: theme.spacing.sm,
           flexDirection: 'row',
           alignItems: 'center',
-          columnGap: theme.spacing.xs,
-          backgroundColor: theme.colors.surfaceSunken,
-          borderRadius: theme.radius.xs,
-          padding: theme.spacing.sm,
+          justifyContent: 'space-between',
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.borderDefault,
         }}
       >
-        <Ionicons name="flask-outline" size={16} color={theme.colors.textMuted} />
-        <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
-          Sample content for development. Not a verified catalogue.
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs }}>
+          <Text variant="h2">MTD</Text>
+          <Text variant="mono" color="textMuted">
+            /
+          </Text>
+          <Text variant="mono" color="textSecondary" tabular>
+            {monoDate}
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs }}>
+          <Pressable
+            onPress={() => navigation.navigate('MyDates')}
+            accessibilityRole="button"
+            accessibilityLabel="Add personal date"
+            style={{
+              width: theme.sizing.iconButton,
+              height: theme.sizing.iconButton,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.colors.brand,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="add" size={20} color={theme.colors.onBrand} />
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('Settings')}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            style={{
+              width: theme.sizing.iconButton,
+              height: theme.sizing.iconButton,
+              borderRadius: theme.radius.pill,
+              borderWidth: 1,
+              borderColor: theme.colors.borderStrong,
+              backgroundColor: theme.colors.surfaceRaised,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="settings" size={18} color={theme.colors.textPrimary} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, rowGap: theme.spacing.lg }}>
+        {/* Greeting + filter chips */}
+        <View style={{ rowGap: theme.spacing.sm }}>
+          <Text variant="display">{headline}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ columnGap: theme.spacing.xs }}>
+            {FILTERS.map((f, i) => (
+              <Chip key={f} label={f} variant={i === 0 ? 'filled' : 'outlined'} />
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* Band 1 — today in the world */}
+        <View>
+          <SectionHeader
+            title="Today in the world"
+            meta={`${todays.length} OBSERVANCE${todays.length === 1 ? '' : 'S'}`}
+          />
+          {todays.length > 0 ? (
+            todays.map((o) => (
+              <Card
+                key={o.id}
+                padded={false}
+                onPress={() => navigation.navigate('ObservanceDetail', { id: o.id })}
+                accessibilityLabel={`${o.name}, ${o.scope}`}
+              >
+                <View style={{ padding: theme.spacing.md, rowGap: theme.spacing.sm }}>
+                  {/* Arch mask, as in the export. A symbol stands in for the photograph. */}
+                  <View
+                    style={{
+                      height: 160,
+                      borderTopStartRadius: 140,
+                      borderTopEndRadius: 140,
+                      backgroundColor: theme.colors.surfaceSunken,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <MaterialIcons name="public" size={44} color={theme.colors.textMuted} />
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Chip
+                      label={o.verification === 'verified' ? 'Verified' : 'Provisional'}
+                      variant={o.verification === 'verified' ? 'tonal' : 'warning'}
+                    />
+                    <Text variant="mono" color="textMuted">
+                      {o.scope.toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text variant="h2">{o.name}</Text>
+                  <Text variant="caption" color="textSecondary">
+                    {o.description}
+                  </Text>
+                  <SourceLine name={o.source.name} reviewed={o.source.reviewed} />
+                </View>
+              </Card>
+            ))
+          ) : (
+            <Card>
+              <Text variant="caption" color="textSecondary">
+                Nothing in the sample set falls on today.
+              </Text>
+            </Card>
+          )}
+        </View>
+
+        {/* Band 2 — coming up for you */}
+        <View>
+          <SectionHeader title="Upcoming personal dates" actionLabel="+ Add" onAction={() => navigation.navigate('MyDates')} />
+          <Card padded={false} tone="lowest">
+            {personal.map((p, index) => (
+              <View
+                key={p.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  columnGap: theme.spacing.sm,
+                  paddingHorizontal: theme.spacing.md,
+                  paddingVertical: theme.spacing.sm,
+                  borderTopWidth: index === 0 ? 0 : 1,
+                  borderTopColor: theme.colors.borderDefault,
+                }}
+              >
+                <View style={{ rowGap: 2, flexShrink: 1 }}>
+                  <Text variant="titleMd">{p.name}</Text>
+                  <Text variant="caption" color="textSecondary" tabular>
+                    {formatMediumDate(p.date)} · Reminder {p.reminderDaysBefore} day
+                    {p.reminderDaysBefore === 1 ? '' : 's'} before
+                  </Text>
+                </View>
+                <DatePill date={p.date} tone="personal" />
+              </View>
+            ))}
+          </Card>
+        </View>
+
+        {/* Band 3 — where they meet (ours, not in the export) */}
+        {overlaps.length > 0 ? (
+          <View>
+            <SectionHeader title="Where they meet" />
+            <View style={{ rowGap: theme.spacing.sm }}>
+              {overlaps.map((o) => (
+                <Card key={o.personal.id + o.observance.id} tone="high">
+                  <View style={{ rowGap: theme.spacing.xs }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap' }}>
+                      <Chip label="Personal" variant="personal" />
+                      <MaterialIcons name="add" size={13} color={theme.colors.textMuted} />
+                      <Chip label="Public" variant="public" />
+                      <DatePill date={o.personal.date} tone="tonal" />
+                    </View>
+                    <Text variant="h3">
+                      {o.personal.name} falls on {o.observance.name}
+                    </Text>
+                    <Text variant="caption" color="textSecondary">
+                      {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan
+                      the personal occasion around the closures.
+                    </Text>
+                  </View>
+                </Card>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* Band 4 — thoughtful action */}
+        <View>
+          <SectionHeader title="Thoughtful action" />
+          <Card tone="lowest" onPress={() => navigation.navigate('Ideas')} accessibilityLabel={action.title}>
+            <View style={{ rowGap: theme.spacing.xs }}>
+              <Chip label={`${action.budget ?? 'Any budget'} · 15 min`} variant="tonal" />
+              <Text variant="h3">{action.title}</Text>
+              <Text variant="caption" color="textSecondary">
+                {action.detail}
+              </Text>
+            </View>
+          </Card>
+        </View>
+
+        <Text variant="mono" color="textMuted">
+          SAMPLE CONTENT · NOT A VERIFIED CATALOGUE
         </Text>
       </View>
-
-      {/* Band 1 — today in the world */}
-      <View>
-        <SectionHeader title="Today in the world" actionLabel="See all" onAction={() => navigation.navigate('Explore')} />
-        {todays.length > 0 ? (
-          <View style={{ rowGap: theme.spacing.sm }}>
-            {todays.map((o) => (
-              <PublicOccasionCard
-                key={o.id}
-                observance={o}
-                date={todayIso}
-                onPress={() => navigation.navigate('ObservanceDetail', { id: o.id })}
-              />
-            ))}
-          </View>
-        ) : (
-          <Card>
-            <Text variant="callout" color="textSecondary">
-              Nothing in the sample set falls on today. The full catalogue is larger than this
-              development sample.
-            </Text>
-          </Card>
-        )}
-      </View>
-
-      {/* Band 2 — coming up for you */}
-      <View>
-        <SectionHeader title="Coming up for you" actionLabel="My Dates" onAction={() => navigation.navigate('MyDates')} />
-        {personal.length > 0 ? (
-          <View style={{ rowGap: theme.spacing.sm }}>
-            {personal.map((p) => (
-              <PersonalDateCard key={p.id} personalDate={p} date={p.date} />
-            ))}
-          </View>
-        ) : (
-          <Card>
-            <Text variant="callout" color="textSecondary">
-              No personal dates yet. Add a birthday or anniversary and it stays on this device.
-            </Text>
-          </Card>
-        )}
-      </View>
-
-      {/* Band 3 — where they intersect */}
-      {overlaps.length > 0 ? (
-        <View>
-          <SectionHeader title="Where they meet" />
-          <View style={{ rowGap: theme.spacing.sm }}>
-            {overlaps.map((o) => (
-              <IntersectionRow
-                key={o.personal.id + o.observance.id}
-                personalName={o.personal.name}
-                observanceName={o.observance.name}
-                date={o.personal.date}
-                note={`${o.observance.name} is a public holiday in ${o.observance.scope.toLowerCase()}. Plan the personal occasion around the closures.`}
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Ideas teaser */}
-      <View>
-        <SectionHeader title="One thing you could do" actionLabel="More ideas" onAction={() => navigation.navigate('Ideas')} />
-        <Card>
-          <View style={{ rowGap: theme.spacing.xs }}>
-            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap' }}>
-              <Chip label={idea.budget ?? 'Any budget'} variant="accent-ink" />
-              <Chip label={`${idea.effort} effort`} variant="neutral" />
-            </View>
-            <Text variant="h3">{idea.title}</Text>
-            <Text variant="callout" color="textSecondary">
-              {idea.detail}
-            </Text>
-          </View>
-        </Card>
-      </View>
-
-      <Text variant="caption" color="textMuted">
-        Next: {upcomingPublic.length} upcoming observances in the sample set. Coverage grows only as
-        records are reviewed.
-      </Text>
     </ScrollView>
   );
 }

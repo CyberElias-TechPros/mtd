@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { Card } from './Card';
@@ -20,7 +20,7 @@ export function SourceLine({
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
-      <Ionicons name="information-circle-outline" size={14} color={theme.colors.textMuted} />
+      <MaterialIcons name="info-outline" size={14} color={theme.colors.textMuted} />
       <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
         {reviewed ? `Source: ${name} · reviewed ${formatMediumDate(reviewed)}` : `Source: ${name}`}
       </Text>
@@ -119,7 +119,7 @@ export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCa
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
-          <Ionicons name="notifications-outline" size={14} color={theme.colors.textMuted} />
+          <MaterialIcons name="notifications-none" size={14} color={theme.colors.textMuted} />
           <Text variant="caption" color="textMuted">
             {reminder} · stored on this device
           </Text>
@@ -150,7 +150,7 @@ export function IntersectionRow({ personalName, observanceName, date, note, onPr
       <View style={{ rowGap: theme.spacing.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
           <Chip label="Personal" variant="personal" />
-          <Ionicons name="add" size={14} color={theme.colors.textMuted} />
+          <MaterialIcons name="add" size={14} color={theme.colors.textMuted} />
           <Chip label="Public" variant="public" />
           <DatePill date={date} />
         </View>

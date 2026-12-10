@@ -15,12 +15,16 @@ export type TextFieldProps = {
   keyboardType?: KeyboardTypeOptions;
   maxLength?: number;
   returnKeyType?: 'done' | 'next' | 'search';
+  /** Dates and counts use the mono face, as the export does for date inputs. */
+  mono?: boolean;
 };
 
 /**
- * The label is rendered visually *and* given to the input, so screen readers
- * announce the same words a sighted user sees. Errors are text, never colour
- * alone, and are marked as alerts.
+ * Input from the export: 16 pt radius, raised surface, label above.
+ *
+ * One deliberate change: the border uses `borderStrong` rather than the
+ * decorative hairline. The export's input border is 1.6:1 against the canvas,
+ * which fails the 3:1 non-text minimum for a control boundary.
  */
 export function TextField({
   label,
@@ -34,19 +38,16 @@ export function TextField({
   keyboardType,
   maxLength,
   returnKeyType,
+  mono = false,
 }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = React.useState(false);
 
-  const borderColor = error
-    ? theme.colors.danger
-    : focused
-      ? theme.colors.borderFocus
-      : theme.colors.borderDefault;
+  const borderColor = error ? theme.colors.danger : focused ? theme.colors.borderFocus : theme.colors.borderStrong;
 
   return (
     <View style={{ rowGap: theme.spacing.xs }}>
-      <Text variant="callout" color="textSecondary" style={{ fontWeight: '600' }}>
+      <Text variant="label" color="textSecondary">
         {label}
       </Text>
       <TextInput
@@ -66,14 +67,15 @@ export function TextField({
         maxFontSizeMultiplier={2}
         style={{
           minHeight: multiline ? 96 : 48,
-          borderRadius: theme.radius.xs,
+          borderRadius: theme.radius.lg,
           borderWidth: 1,
           borderColor,
-          backgroundColor: theme.colors.surface,
+          backgroundColor: theme.colors.surfaceRaised,
           color: theme.colors.textPrimary,
           paddingHorizontal: theme.spacing.sm,
           paddingVertical: theme.spacing.sm,
-          fontSize: theme.type.body.fontSize,
+          fontFamily: mono ? theme.type.mono.fontFamily : theme.type.body.fontFamily,
+          fontSize: mono ? theme.type.mono.fontSize : theme.type.bodyLg.fontSize,
           textAlignVertical: multiline ? 'top' : 'center',
         }}
       />
@@ -87,7 +89,7 @@ export function TextField({
         </Text>
       ) : null}
       {maxLength ? (
-        <Text variant="caption" color="textMuted" align="right" style={{ fontVariant: ['tabular-nums'] }}>
+        <Text variant="mono" color="textMuted" align="right">
           {value.length}/{maxLength}
         </Text>
       ) : null}

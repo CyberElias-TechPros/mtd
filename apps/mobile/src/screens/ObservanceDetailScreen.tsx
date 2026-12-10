@@ -42,7 +42,7 @@ export function ObservanceDetailScreen({ route }: Props) {
       style={{ flex: 1, backgroundColor: theme.colors.canvas }}
       contentContainerStyle={{
         padding: theme.spacing.md,
-        paddingBottom: theme.spacing.giant,
+        paddingBottom: theme.spacing.xxl,
         rowGap: theme.spacing.lg,
       }}
     >

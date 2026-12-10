@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
@@ -8,7 +8,7 @@ import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 
 type RowProps = {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
   label: string;
   detail?: string;
   value?: boolean;
@@ -30,7 +30,7 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
         paddingVertical: theme.spacing.xs,
       }}
     >
-      <Ionicons name={icon} size={20} color={theme.colors.textSecondary} />
+      <MaterialIcons name={icon} size={20} color={theme.colors.textSecondary} />
       <View style={{ flex: 1, rowGap: 2 }}>
         <Text variant="body">{label}</Text>
         {detail ? (
@@ -47,7 +47,7 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
           trackColor={{ true: theme.colors.brand, false: theme.colors.borderDefault }}
         />
       ) : interactive ? (
-        <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        <MaterialIcons name="chevron-right" size={20} color={theme.colors.textMuted} />
       ) : null}
     </View>
   );
@@ -73,16 +73,16 @@ export function SettingsScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.canvas }}
       contentContainerStyle={{
         padding: theme.spacing.md,
-        paddingBottom: theme.spacing.giant,
+        paddingBottom: theme.spacing.xxl,
         rowGap: theme.spacing.lg,
       }}
     >
       <View>
         <SectionHeader title="Region and language" />
         <Card>
-          <Row icon="globe-outline" label="Country" detail="Nigeria" />
-          <Row icon="language-outline" label="Language" detail="English (United Kingdom)" />
-          <Row icon="time-outline" label="Time zone" detail="Automatic — West Africa Time" />
+          <Row icon="language" label="Country" detail="Nigeria" />
+          <Row icon="translate" label="Language" detail="English (United Kingdom)" />
+          <Row icon="schedule" label="Time zone" detail="Automatic — West Africa Time" />
         </Card>
       </View>
 
@@ -90,14 +90,14 @@ export function SettingsScreen() {
         <SectionHeader title="Notifications" />
         <Card>
           <Row
-            icon="notifications-outline"
+            icon="notifications-none"
             label="Personal reminders"
             detail="Local notifications, scheduled on this device"
             value={personalReminders}
             onValueChange={setPersonalReminders}
           />
           <Row
-            icon="calendar-outline"
+            icon="calendar-today"
             label="Observance nudges"
             detail="Off by default. No daily pings for their own sake"
             value={observances}
@@ -109,10 +109,10 @@ export function SettingsScreen() {
       <View>
         <SectionHeader title="Privacy" />
         <Card>
-          <Row icon="phone-portrait-outline" label="Where my data lives" detail="Personal dates on this device only" />
-          <Row icon="download-outline" label="Export my data" detail="Available even with no account" />
+          <Row icon="phone-android" label="Where my data lives" detail="Personal dates on this device only" />
+          <Row icon="download" label="Export my data" detail="Available even with no account" />
           <Row
-            icon="analytics-outline"
+            icon="analytics"
             label="Share anonymous diagnostics"
             detail="Off unless you turn it on"
             value={analytics}

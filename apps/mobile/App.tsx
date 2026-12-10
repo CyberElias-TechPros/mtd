@@ -1,7 +1,12 @@
 import React from 'react';
+import { View, ActivityIndicator } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme, type Theme as NavTheme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { BodoniModa_600SemiBold } from '@expo-google-fonts/bodoni-moda';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
@@ -30,12 +35,34 @@ function ThemedApp() {
   );
 }
 
+/** Font keys must match `fontFamily` in src/theme/tokens.ts. */
+function FontGate({ children }: { children: React.ReactNode }) {
+  const [loaded] = useFonts({
+    'BodoniModa-SemiBold': BodoniModa_600SemiBold,
+    'Inter-Regular': Inter_400Regular,
+    'Inter-Medium': Inter_500Medium,
+    'Inter-SemiBold': Inter_600SemiBold,
+    'SourceCodePro-Medium': SourceCodePro_500Medium,
+  });
+
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF8F6' }}>
+        <ActivityIndicator color="#43241A" />
+      </View>
+    );
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <ThemedApp />
-      </ThemeProvider>
+      <FontGate>
+        <ThemeProvider>
+          <ThemedApp />
+        </ThemeProvider>
+      </FontGate>
     </SafeAreaProvider>
   );
 }
