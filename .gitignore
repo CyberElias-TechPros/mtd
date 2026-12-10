@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+design/brand/node_modules
+.pnp/
+.pnp.js
+
+# expo
+.expo/
+.expo-shared/
+dist/
+web-build/
+apps/mobile/.expo/
+
+# native
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# build output
+build/
+*.tsbuildinfo
+
+# logs
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# env and secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mark The Date mark">
+  <!--
+    Mark The Date — mark.
+    Taken from the supplied logo: a bookmark ribbon carrying the date, a thin
+    arch that frames the day, and a filled teal disk for the day itself.
+
+    Master colours:
+      cream       #FAF5F1
+      terracotta  #E7B49F
+      brown       #3D251B
+      teal        #0D3630
+  -->
+
+  <g transform="translate(-13,-59)">
+  <g stroke="#3D251B" stroke-linecap="round" fill="none">
+    <!-- Arch: the frame of the day -->
+    <path d="M172 442 V272 a84 84 0 0 1 168 0 V442" stroke-width="9" />
+    <!-- Baseline tick, as in the master -->
+    <path d="M340 442 h26" stroke-width="9" />
+
+    <!-- Dial: the sweep of the date across the day -->
+    <path d="M198 320 a58 58 0 0 1 108 -54" stroke-width="6" opacity="0.9" />
+    <path d="M204 330 L306 222" stroke-width="6" opacity="0.9" />
+    <path d="M238 334 v20" stroke-width="6" opacity="0.9" />
+  </g>
+  </g>
+
+  <!-- Bookmark ribbon: the date being marked -->
+  <g transform="translate(-13,-59)"><path d="M172 442 V272 a84 84 0 0 1 84 -84 V442 l-42 -34 z" fill="#E7B49F" /></g>
+
+  <!-- The day itself -->
+  <g transform="translate(-13,-59)"><circle cx="256" cy="276" r="36" fill="#0D3630" /></g>
+</svg>

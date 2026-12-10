@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Mark The Date",
+    "slug": "mark-the-date",
+    "scheme": "mtd",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "assetBundlePatterns": ["**/*"],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF5F1"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.markthedate.app"
+    },
+    "android": {
+      "package": "com.markthedate.app",
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FAF5F1"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

@@ -1,0 +1,445 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mark The Date — Web Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1B5E20',
+        'warning': '#8D4E00',
+        'info': '#0F322F',
+        'light-primary': '#43241A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#5C3A2E',
+        'light-on-primary-container': '#FFDBCF',
+        'light-secondary': '#6E5A53',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F5DAD1',
+        'light-on-secondary-container': '#3D2D27',
+        'light-tertiary': '#0F322F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#C6EAE5',
+        'light-on-tertiary-container': '#00201E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#1F1B19',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#E1D8D6',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FBF2EF',
+        'light-surface-container': '#F5ECE9',
+        'light-surface-container-high': '#EFE6E4',
+        'light-surface-container-highest': '#EAE1DE',
+        'light-on-surface': '#1F1B19',
+        'light-surface-variant': '#F2DFD9',
+        'light-on-surface-variant': '#504440',
+        'light-outline': '#83746F',
+        'light-outline-variant': '#D5C3BD',
+        'light-inverse-surface': '#342F2E',
+        'light-inverse-on-surface': '#F8EFEC',
+        'light-inverse-primary': '#EDBBAB',
+        'dark-primary': '#EDBBAB',
+        'dark-on-primary': '#47281D',
+        'dark-primary-container': '#5C3A2E',
+        'dark-on-primary-container': '#FFDBCF',
+        'dark-secondary': '#DBC1B9',
+        'dark-on-secondary': '#3D2D27',
+        'dark-secondary-container': '#57453F',
+        'dark-on-secondary-container': '#F8DDD4',
+        'dark-tertiary': '#AACEC9',
+        'dark-on-tertiary': '#143633',
+        'dark-tertiary-container': '#274845',
+        'dark-on-tertiary-container': '#C6EAE5',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#161311',
+        'dark-on-background': '#EAE1DE',
+        'dark-surface': '#161311',
+        'dark-surface-dim': '#161311',
+        'dark-surface-bright': '#3D3837',
+        'dark-surface-container-lowest': '#110D0C',
+        'dark-surface-container-low': '#1F1B19',
+        'dark-surface-container': '#231F1D',
+        'dark-surface-container-high': '#2D2928',
+        'dark-surface-container-highest': '#383432',
+        'dark-on-surface': '#EAE1DE',
+        'dark-surface-variant': '#504440',
+        'dark-on-surface-variant': '#D5C3BD',
+        'dark-outline': '#9D8D88',
+        'dark-outline-variant': '#504440',
+        'dark-inverse-surface': '#EAE1DE',
+        'dark-inverse-on-surface': '#342F2E',
+        'dark-inverse-primary': '#7B5548',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bodoni Moda"', 'sans-serif'],
+        'headline': ['"Bodoni Moda"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&amp;family=Inter:wght@400;500;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Left Sidebar -->
+    <aside class="w-64 shrink-0 border-r border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low min-h-[1024px] flex flex-col justify-between p-6" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-8">
+        <div class="flex flex-col gap-1 border-b border-light-outline-variant dark:border-dark-outline-variant pb-5">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Mark The Date</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">MTD</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Remember what matters.</p>
+        </div>
+
+        <nav aria-label="Main menu">
+          <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="flex flex-col gap-1">
+            <li>
+              <a href="#" aria-current="page" class="flex items-center gap-3 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-4 py-2.5 font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+                <span data-design-text-token="label-lg">Home</span>
+              </a>
+            </li>
+            <li>
+              <a href="../web-calendar/WebCalendar.html" class="flex items-center gap-3 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+                <span data-design-text-token="label-lg">Calendar</span>
+              </a>
+            </li>
+            <li>
+              <a href="../web-explore/WebExplore.html" class="flex items-center gap-3 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">explore</span>
+                <span data-design-text-token="label-lg">Explore</span>
+              </a>
+            </li>
+            <li>
+              <a href="../web-calendar/WebCalendar.html" class="flex items-center gap-3 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">favorite</span>
+                <span data-design-text-token="label-lg">My Dates</span>
+              </a>
+            </li>
+            <li>
+              <a href="#ideas" class="flex items-center gap-3 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lightbulb</span>
+                <span data-design-text-token="label-lg">Ideas</span>
+              </a>
+            </li>
+            <li class="pt-2 mt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <a href="#" class="flex items-center gap-3 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container px-4 py-2.5 font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+                <span data-design-text-token="label-lg">Settings</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-4 flex flex-col gap-2">
+          <div class="flex items-center gap-2 text-light-tertiary dark:text-dark-tertiary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Local-first privacy</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Personal dates stay on this device. No account required.</p>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-5 py-3 font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container dark:hover:opacity-90">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Add personal date</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Stage -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="px-8 py-5 border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-4 bg-light-surface dark:bg-dark-surface">
+        <div class="flex items-center gap-3">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">DEC 10, 2026</span>
+          <span class="text-light-outline-variant dark:text-dark-outline-variant">/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Global &amp; United States</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input type="search" aria-label="Search observances and dates" placeholder="Search dates or occasions" class="w-64 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest pl-10 pr-4 py-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-0">
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="max-w-5xl w-full mx-auto px-8 py-8 flex flex-col gap-10">
+        <!-- Greeting & Filter Chips -->
+        <section class="flex flex-col gap-5">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-col gap-1">
+              <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">Thursday, December 10</h1>
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Two verified world observances today, and your next family milestone in 4 days.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter home feed">
+            <button data-filter="all" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="filter-chip inline-flex items-center rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary px-4 py-1.5 font-label text-label-md transition-colors duration-state-change">
+              <span data-design-text-token="label-md">All occasions</span>
+            </button>
+            <button data-filter="personal" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip inline-flex items-center rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface px-4 py-1.5 font-label text-label-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Personal dates</span>
+            </button>
+            <button data-filter="world" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip inline-flex items-center rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface px-4 py-1.5 font-label text-label-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span data-design-text-token="label-md">World observances</span>
+            </button>
+            <button data-filter="service" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" type="button" class="filter-chip inline-flex items-center rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface px-4 py-1.5 font-label text-label-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Kindness &amp; service</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Upcoming Personal Dates + Featured World Observance Arch Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Left 7 cols: Today's World Observances with Arch Masks -->
+          <div class="lg:col-span-7 flex flex-col gap-4" data-section-type="world">
+            <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Today in the world</h2>
+              <a href="../web-explore/WebExplore.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
+                <span data-design-text-token="label-md">Browse all</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <!-- Arch Card 1 -->
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
+                <div class="w-full h-56 overflow-hidden rounded-t-full bg-light-surface-container dark:bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAvesEfVUS_zbDvLzXG8K69GaZcXWcQ1vADjvxD75MjuknaytMMfl8dbyCoxC8J0F46He0LFZWX0kpCaDT--kP7PwMjdXAElv2YBlb9129I_nwIJsRcF8Re4NXeDmpFDc-y0PFzOBXN49UeQd2dzWodKwesxt4kM9S8rTrumWi-PLtkNwXme7OKVUXdipZEDHQl8Gna8OnCChPqs3o-AHwOkNxkLqdWvIsAjEW9L7pTZ4_uZcTgXiMP9og" alt="Hands holding an olive branch and warm paper lantern" class="w-full h-full object-cover">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span data-design-text-token="label-sm" class="inline-flex items-center gap-1 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                      UN Verified
+                    </span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">GLOBAL</span>
+                  </div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Human Rights Day</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Marks the 1948 adoption of the Universal Declaration of Human Rights.</p>
+                </div>
+              </article>
+
+              <!-- Arch Card 2 -->
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low p-5 flex flex-col gap-4">
+                <div class="w-full h-56 overflow-hidden rounded-t-full bg-light-surface-container dark:bg-dark-surface-container">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGhbI7GVohxqKRznL7ojBgSf-Z-9SUOxZdkfx7S9NjawXuwNv0m8ECrb-Qj3HDHrHmxCC3pS12_ZmUzUyk8xt7XTHEqDvTb929gDQ9mfSlZ9K8dyIB6EZ11Ja3MVl3OjxLE4LxsA2coRUNK-3KsWTgr4NmoX0IaMJErkRt84Mebj0EbS723aCJk5W5fu_3F4REjAfujHbCAL8LErv9iDMkE__NX1XEyYr05_AeSEs1NJnc6aWQcyDZ" alt="Open linen archival book and brass pen on warm cream paper" class="w-full h-full object-cover">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span data-design-text-token="label-sm" class="inline-flex items-center gap-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-2.5 py-0.5 font-label text-label-sm">
+                      Historical
+                    </span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">STOCKHOLM</span>
+                  </div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Nobel Prize Day</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Annual ceremony honoring achievements in science, literature, and peace.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Upcoming Personal Dates -->
+          <div class="lg:col-span-5 flex flex-col gap-4" data-section-type="personal">
+            <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Upcoming personal dates</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">3 UPCOMING</span>
+            </div>
+
+            <div class="rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col gap-4">
+              <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                <li class="flex items-center justify-between gap-3 pb-3.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Mom&#39;s 60th Birthday</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Dec 14 · Family · Reminder in 24h</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-3 py-1 font-mono text-mono-sm tabular-nums shrink-0">4d left</span>
+                </li>
+                <li class="flex items-center justify-between gap-3 py-3.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Community Toy Drive</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Dec 12 · Neighborhood · 10:00 AM</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-3 py-1 font-mono text-mono-sm tabular-nums shrink-0">2d left</span>
+                </li>
+                <li class="flex items-center justify-between gap-3 pt-3.5">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Maya&#39;s Work Anniversary</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Dec 19 · Work · 5 years</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">9d left</span>
+                </li>
+              </ul>
+
+              <button type="button" class="mark-handled-btn inline-flex items-center justify-center gap-2 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-4 py-2 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="label-md">Mark Mom&#39;s gift as ready</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Thoughtful Actions Strip -->
+        <section id="ideas" class="flex flex-col gap-4" data-section-type="service">
+          <div class="flex items-center justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-3">
+            <div class="flex flex-col">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Thoughtful ways to mark today</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Practical, low-pressure ideas across budgets—including no-cost gestures.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col justify-between gap-4">
+              <div class="flex flex-col gap-2">
+                <span data-design-text-token="label-sm" class="self-start rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">No-cost · 15 min</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Handwritten Gratitude Letter</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Prepare three specific memories for Mom&#39;s 60th before the weekend gathering.</p>
+              </div>
+              <footer class="flex items-center justify-between pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <button type="button" class="save-idea-btn inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-1.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark_border</span>
+                  <span data-design-text-token="label-md">Save idea</span>
+                </button>
+              </footer>
+            </article>
+
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col justify-between gap-4">
+              <div class="flex flex-col gap-2">
+                <span data-design-text-token="label-sm" class="self-start rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container px-2.5 py-0.5 font-label text-label-sm">Under $25 · Gift</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Local Roastery Coffee &amp; Note</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">A warm thank-you pairing for Maya&#39;s 5-year work anniversary next week.</p>
+              </div>
+              <footer class="flex items-center justify-between pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <button type="button" class="save-idea-btn inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-1.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark_border</span>
+                  <span data-design-text-token="label-md">Save idea</span>
+                </button>
+              </footer>
+            </article>
+
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest p-5 flex flex-col justify-between gap-4">
+              <div class="flex flex-col gap-2">
+                <span data-design-text-token="label-sm" class="self-start rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">Service · Human Rights Day</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Read &amp; Share Local Aid Guide</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Review verified neighborhood legal aid &amp; food pantry volunteer shifts for December.</p>
+              </div>
+              <footer class="flex items-center justify-between pt-3 border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <button type="button" class="save-idea-btn inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant px-3.5 py-1.5 font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark_border</span>
+                  <span data-design-text-token="label-md">Save idea</span>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const selected = chip.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          const active = c === chip;
+          c.setAttribute('aria-pressed', active ? 'true' : 'false');
+          c.classList.toggle('bg-light-primary dark:bg-dark-primary', active);
+          c.classList.toggle('text-light-on-primary dark:text-dark-on-primary', active);
+          c.classList.toggle('border', !active);
+          c.classList.toggle('border-light-outline-variant dark:border-dark-outline-variant', !active);
+          c.classList.toggle('bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest', !active);
+          c.classList.toggle('text-light-on-surface dark:text-dark-on-surface', !active);
+        });
+        document.querySelectorAll('[data-section-type]').forEach((sec) => {
+          sec.classList.toggle('hidden', selected !== 'all' && sec.dataset.sectionType !== selected);
+        });
+      });
+    });
+
+    document.querySelectorAll('.save-idea-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const icon = btn.querySelector('.material-symbols-outlined');
+        const label = btn.querySelector('[data-design-text-token]');
+        const saved = label.textContent === 'Saved';
+        icon.textContent = saved ? 'bookmark_border' : 'bookmark';
+        label.textContent = saved ? 'Save idea' : 'Saved';
+      });
+    });
+  </script>
+
+
+</body></html>

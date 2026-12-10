@@ -1,0 +1,13 @@
+{
+  "name": "@mtd/brand",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Brand assets rendered from mark.svg",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

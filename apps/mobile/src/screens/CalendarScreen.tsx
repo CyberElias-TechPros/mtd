@@ -1,0 +1,107 @@
+import React from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../theme/ThemeProvider';
+import { Text } from '../components/Text';
+import { Card } from '../components/Card';
+import { Chip } from '../components/Chip';
+import { SectionHeader } from '../components/SectionHeader';
+import { SourceLine } from '../components/OccasionCard';
+import { upcomingObservances, upcomingPersonalDates } from '../data/mock';
+import { formatMediumDate } from '../utils/dates';
+
+type Entry = {
+  key: string;
+  date: string;
+  title: string;
+  half: 'public' | 'personal';
+  meta: string;
+  source?: string;
+};
+
+/**
+ * Agenda view — the combined calendar both halves share. Public and personal
+ * entries are distinguishable by label and icon, not by colour alone.
+ */
+export function CalendarScreen() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const entries: Entry[] = [
+    ...upcomingObservances(20).map((o) => ({
+      key: o.id,
+      date: o.date,
+      title: o.name,
+      half: 'public' as const,
+      meta: o.scope,
+      source: o.source.name,
+    })),
+    ...upcomingPersonalDates(20).map((p) => ({
+      key: p.id,
+      date: p.date,
+      title: p.name,
+      half: 'personal' as const,
+      meta: p.relationship ? `${p.relationship} · private` : 'Private',
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
+  const byMonth = entries.reduce<Record<string, Entry[]>>((acc, entry) => {
+    const key = entry.date.slice(0, 7);
+    (acc[key] ??= []).push(entry);
+    return acc;
+  }, {});
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: theme.colors.canvas }}
+      contentContainerStyle={{
+        paddingTop: insets.top + theme.spacing.md,
+        paddingHorizontal: theme.spacing.md,
+        paddingBottom: theme.spacing.xxl,
+        rowGap: theme.spacing.xl,
+      }}
+    >
+      <View style={{ rowGap: theme.spacing.xxs }}>
+        <Text variant="h1">Calendar</Text>
+        <Text variant="callout" color="textMuted">
+          Both halves, one truthful view of the month.
+        </Text>
+      </View>
+
+      {Object.entries(byMonth).map(([month, items]) => (
+        <View key={month}>
+          <SectionHeader title={formatMediumDate(`${month}-01`).replace(/\s\d+/, '')} />
+          <View style={{ rowGap: theme.spacing.xs }}>
+            {items.map((entry) => (
+              <Card key={entry.key}>
+                <View style={{ rowGap: theme.spacing.xxs }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      columnGap: theme.spacing.sm,
+                    }}
+                  >
+                    <Text variant="callout" color="textMuted" style={{ fontVariant: ['tabular-nums'] }}>
+                      {formatMediumDate(entry.date)}
+                    </Text>
+                    <Chip
+                      label={entry.half === 'public' ? 'Public' : 'Personal'}
+                      variant={entry.half === 'public' ? 'public' : 'personal'}
+                    />
+                  </View>
+                  <Text variant="h3">{entry.title}</Text>
+                  <Text variant="caption" color="textMuted">
+                    {entry.meta}
+                  </Text>
+                  {entry.source ? <SourceLine name={entry.source} /> : null}
+                </View>
+              </Card>
+            ))}
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}

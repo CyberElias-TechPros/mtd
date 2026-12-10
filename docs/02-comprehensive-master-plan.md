@@ -43,7 +43,7 @@ These are working assumptions, not all final decisions. The product strategy and
 
 **Mission:** Help people and communities turn awareness of important dates into thoughtful personal connections and positive action.
 
-**Positioning:** Mark The Date is a global calendar of meaningful occasions combined with a personal remembrance assistant and a practical guide to celebration and service.
+**Positioning:** Mark The Date has two equal cores — a verified world calendar of meaningful occasions, and a private remembrance assistant for the dates that matter to you — both feeding one guide to celebration and service. Neither half is a funnel to the other; they share one occasion model, one calendar, and one action layer ([dual-core decision](06-dual-core-decision.md)).
 
 ### Product principles
 
@@ -268,10 +268,10 @@ The app should make its main functions discoverable without overwhelming first-t
 
 | Tab | Purpose |
 | --- | --- |
-| **Home** | Today's meaningful days |
+| **Home** | Today's meaningful days — the merge point for both halves: today in the world, coming up for you, and where they intersect |
 | **Calendar** | Dates and upcoming events |
 | **Explore** | World observances |
-| **My People** | Personal dates and groups |
+| **My Dates** | Personal dates and groups, private by default (earlier drafts called this "My People") |
 | **Ideas** | Gifts, celebrations, service |
 
 Proposed navigation. Labels and structure should be tested with users.
@@ -295,7 +295,7 @@ Proposed navigation. Labels and structure should be tested with users.
 15. Account, privacy, export, and deletion settings.
 16. Help, feedback, and report-a-problem screens.
 
-Each screen needs a documented purpose, user entry points, actions, data dependencies, validation rules, loading and error states, accessibility requirements, and acceptance criteria.
+Each screen needs a documented purpose, user entry points, actions, data dependencies, validation rules, loading and error states, accessibility requirements, and acceptance criteria. The expanded catalogue — 127 screens and states with phase assignments — is maintained in the [screen inventory](04-screen-inventory.md).
 
 ## 10. Key user journeys
 
@@ -312,7 +312,7 @@ Each screen needs a documented purpose, user entry points, actions, data depende
 
 ### Journey B: Remembering a birthday
 
-1. Opens My People or Calendar.
+1. Opens My Dates or Calendar.
 2. Adds a birthday with the date and a label.
 3. Chooses when to be reminded.
 4. Optionally adds interests and a budget for suggestions.
