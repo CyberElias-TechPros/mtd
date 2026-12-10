@@ -478,7 +478,7 @@ Begin with curated suggestions. Introduce simple rules-based matching after the 
 5. **Ideas:** Curated gifts, celebration ideas, and good deeds.
 6. **Settings:** Region, language, privacy, notifications, optional account, and support.
 
-The navigation can be simplified during usability testing. Avoid forcing every feature into a permanent navigation item if that makes the interface crowded.
+The navigation can be simplified during usability testing. The full screen-by-screen catalogue, including every state and its release, is in the [screen inventory](04-screen-inventory.md). Avoid forcing every feature into a permanent navigation item if that makes the interface crowded.
 
 ### Required journeys
 

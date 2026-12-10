@@ -40,6 +40,7 @@ The plan is the project's source of truth and is maintained as these documents:
 2. [Refined master product plan (v2.0)](docs/01-refined-master-plan.md) — the proposed execution baseline: strategy, scope, architecture, content, roadmap, metrics, risks.
 3. [Comprehensive app master plan](docs/02-comprehensive-master-plan.md) — the detailed reference across strategy, requirements, UX, engineering, data, security, business, launch, and operations.
 4. [App planning framework](docs/03-app-planning-framework.md) — the reusable 24-area framework, with Mark The Date as the worked example.
+5. [Complete screen inventory](docs/04-screen-inventory.md) — every screen and state, phased across MVP, V1, and V2, with the navigation model.
 
 ## Status
 

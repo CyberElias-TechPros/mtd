@@ -295,7 +295,7 @@ Proposed navigation. Labels and structure should be tested with users.
 15. Account, privacy, export, and deletion settings.
 16. Help, feedback, and report-a-problem screens.
 
-Each screen needs a documented purpose, user entry points, actions, data dependencies, validation rules, loading and error states, accessibility requirements, and acceptance criteria.
+Each screen needs a documented purpose, user entry points, actions, data dependencies, validation rules, loading and error states, accessibility requirements, and acceptance criteria. The expanded catalogue — 127 screens and states with phase assignments — is maintained in the [screen inventory](04-screen-inventory.md).
 
 ## 10. Key user journeys
 
