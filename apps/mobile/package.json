@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/domain/*.test.ts src/data/*.test.ts src/notifications/*.test.ts",
+    "test": "node --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
     "check": "npm run typecheck && npm test && npm run verify:schema"
   },

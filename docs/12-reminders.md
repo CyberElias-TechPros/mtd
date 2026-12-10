@@ -108,6 +108,6 @@ There is no device and no simulator in this environment, so delivery is unproven
 ## 10. Next, in order
 
 1. **Onboarding** — country → first content → first personal date → reminder permission, in that order, with the permission asked where it can be explained.
-2. **Content read path** — the observance index, cached, with the stale banner that already exists.
+2. ~~**Content read path**~~ — done: [docs/13](13-content-and-coverage.md).
 3. **Observance nudges** — the second prefix, on the same reconciliation spine.
 4. **Then** the remaining MVP screens from docs/04.

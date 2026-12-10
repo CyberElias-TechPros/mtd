@@ -6,7 +6,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
-import { ideas } from '../data/mock';
+import { useContent } from '../hooks/useContent';
 
 const KIND_ICON = {
   gift: 'card-giftcard',
@@ -18,6 +18,7 @@ const KIND_ICON = {
 export function IdeasScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { ideas } = useContent();
 
   return (
     <ScrollView

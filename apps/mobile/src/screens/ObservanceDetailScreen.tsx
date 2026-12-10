@@ -7,35 +7,57 @@ import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 import { Button } from '../components/Button';
-import { ideas, observances } from '../data/mock';
-import { formatLongDate } from '../utils/dates';
+import { StateView } from '../components/StateView';
+import { useContent } from '../hooks/useContent';
+import {
+  categoryLabel,
+  nextOccurrenceOf,
+  occurrenceInYear,
+  unsupportedReason,
+} from '../domain/observance';
+import { todayISO } from '../domain/occurrence';
+import { formatLongDate, formatMediumDate } from '../utils/dates';
+import { useAppNavigation } from '../navigation/types';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ObservanceDetail'>;
 
 /**
  * OBS-08: name, date rule, description, scope, sources and verification status
- * are all on this screen. Trust is not a footnote (docs/01 §6).
+ * are all on one screen. Trust is not a footnote (docs/01 §6).
+ *
+ * The date rule is shown as a sentence *and* as the computed date, so a user can
+ * check the arithmetic against the rule rather than trusting a number.
  */
 export function ObservanceDetailScreen({ route }: Props) {
   const theme = useTheme();
+  const navigation = useAppNavigation();
+  const { observances, status, ageLabel } = useContent();
   const observance = observances.find((o) => o.id === route.params.id);
 
   if (!observance) {
     return (
-      <View style={{ flex: 1, padding: theme.spacing.md, backgroundColor: theme.colors.canvas }}>
-        <Text variant="h3">That observance is not in the sample set.</Text>
-        <Text variant="callout" color="textSecondary" style={{ marginTop: theme.spacing.xs }}>
-          The sample catalogue is five records. The real one is served from the backend once the
-          editorial pipeline exists.
-        </Text>
+      <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
+        <StateView
+          icon={status === 'ready' ? 'event-busy' : 'hourglass-empty'}
+          title={status === 'ready' ? 'That observance is not in this catalogue' : 'Loading the catalogue'}
+          body={
+            status === 'ready'
+              ? 'The catalogue is a seed of 20 countries. This record may belong to a later batch of editorial work.'
+              : 'The observance catalogue is still being read from the device.'
+          }
+          actionLabel="Back to Explore"
+          onAction={() => navigation.navigate('Tabs')}
+        />
       </View>
     );
   }
 
-  const date = `${observance.month}-${String(observance.day).padStart(2, '0')}`;
-  const thisYear = new Date().getFullYear();
-  const iso = `${thisYear}-${String(observance.month).padStart(2, '0')}-${String(observance.day).padStart(2, '0')}`;
+  const today = todayISO();
+  const year = Number(today.slice(0, 4));
+  const next = nextOccurrenceOf(observance.dateRule, today);
+  const thisYear = occurrenceInYear(observance.dateRule, year);
+  const reason = unsupportedReason(observance.dateRule);
 
   return (
     <ScrollView
@@ -53,81 +75,99 @@ export function ObservanceDetailScreen({ route }: Props) {
             label={observance.verification === 'verified' ? 'Verified' : 'Provisional'}
             variant={observance.verification === 'verified' ? 'success' : 'warning'}
           />
-          <Chip label={observance.category.replace('-', ' ')} variant="neutral" />
+          <Chip label={categoryLabel(observance.category)} variant="neutral" />
         </View>
         <Text variant="h1">{observance.name}</Text>
-        <Text variant="callout" color="textSecondary" style={{ fontVariant: ['tabular-nums'] }}>
-          {formatLongDate(iso)} · {date.split('-')[0]}/{date.split('-')[1]}
+        <Text variant="callout" color="textSecondary">
+          {observance.scope === 'international'
+            ? 'International'
+            : observance.countries.length > 0
+              ? `${observance.scope === 'national' ? 'National' : 'Regional'} · ${observance.countries.join(', ')}`
+              : observance.scope}
         </Text>
       </View>
 
-      <View>
-        <SectionHeader title="What it is" />
-        <Text variant="bodyLg" color="textSecondary">
+      {/* When it falls */}
+      <Card>
+        <View style={{ rowGap: theme.spacing.xs }}>
+          <Text variant="overline" color="textMuted">
+            WHEN IT FALLS
+          </Text>
+          <Text variant="body">{observance.dateRuleText}</Text>
+          {next ? (
+            <View style={{ rowGap: 2 }}>
+              <Text variant="titleMd">{formatLongDate(next)}</Text>
+              <Text variant="caption" color="textMuted">
+                Next occurrence · {formatMediumDate(next)}
+                {thisYear && thisYear !== next ? ` · ${formatLongDate(thisYear)} has passed` : ''}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ rowGap: theme.spacing.xxs }}>
+              <Text variant="titleMd" color="textSecondary">
+                No computed date
+              </Text>
+              <Text variant="caption" color="textMuted">
+                {reason ??
+                  'This rule cannot be computed for the current year, which is a catalogue problem worth reporting.'}
+              </Text>
+            </View>
+          )}
+        </View>
+      </Card>
+
+      {/* Why it matters */}
+      <View style={{ rowGap: theme.spacing.xs }}>
+        <SectionHeader title="What it marks" />
+        <Text variant="body" color="textSecondary">
           {observance.description}
         </Text>
       </View>
 
-      <View>
-        <SectionHeader title="Date and scope" />
-        <Card>
-          <View style={{ rowGap: theme.spacing.xs }}>
-            <Text variant="callout">
-              <Text variant="callout" color="textMuted">
-                Date rule ·{' '}
-              </Text>
-              {observance.dateRule}
-            </Text>
-            <Text variant="callout">
-              <Text variant="callout" color="textMuted">
-                Observed in ·{' '}
-              </Text>
-              {observance.scope}
-            </Text>
-          </View>
-        </Card>
-      </View>
-
-      <View>
-        <SectionHeader title="Source" />
-        <Card>
-          <View style={{ rowGap: theme.spacing.xxs }}>
-            <Text variant="body">{observance.source.name}</Text>
-            <Text variant="caption" color="textMuted">
-              {observance.source.type}
-            </Text>
-            <Text variant="caption" color="textMuted" style={{ fontVariant: ['tabular-nums'] }}>
-              Last reviewed {observance.source.reviewed}
-            </Text>
-          </View>
-        </Card>
-        {observance.verification === 'provisional' ? (
-          <Card style={{ marginTop: theme.spacing.sm }}>
-            <Text variant="callout" color="textSecondary">
-              Provisional: the date is not yet confirmed against a primary source. Treat it as
-              likely, not certain, and report anything that looks wrong.
-            </Text>
-          </Card>
-        ) : null}
-      </View>
-
-      <View>
+      {/* What you could do */}
+      <View style={{ rowGap: theme.spacing.xs }}>
         <SectionHeader title="Ways to mark it" />
-        <View style={{ rowGap: theme.spacing.sm }}>
-          {ideas.slice(0, 2).map((idea) => (
-            <Card key={idea.id}>
-              <View style={{ rowGap: theme.spacing.xxs }}>
-                <Text variant="h3">{idea.title}</Text>
-                <Text variant="callout" color="textSecondary">
-                  {idea.detail}
+        <Card tone="lowest">
+          <View style={{ rowGap: theme.spacing.xs }}>
+            <Text variant="caption" color="textMuted">
+              Suggestions are written per category, not per record, and every one has a no-cost
+              option. Nothing here is ranked by what it earns us.
+            </Text>
+            <Button
+              label="Browse ideas"
+              variant="secondary"
+              onPress={() => navigation.navigate('Ideas')}
+            />
+          </View>
+        </Card>
+      </View>
+
+      {/* Trust */}
+      <View style={{ rowGap: theme.spacing.xs }}>
+        <SectionHeader title="Sources" meta={`${observance.sources.length} RECORDED`} />
+        <Card>
+          <View style={{ rowGap: theme.spacing.sm }}>
+            {observance.sources.map((source) => (
+              <View key={source.name} style={{ rowGap: 2 }}>
+                <Text variant="titleMd">{source.name}</Text>
+                <Text variant="caption" color="textMuted">
+                  {source.type} · reviewed {formatMediumDate(source.reviewed)}
                 </Text>
               </View>
-            </Card>
-          ))}
-        </View>
+            ))}
+            <Text variant="caption" color="textMuted">
+              {observance.verification === 'verified'
+                ? 'Verified records have a primary source an editor has checked.'
+                : 'Provisional records are dated from a general reference and have not had editorial review. Treat the date as indicative.'}
+            </Text>
+            {ageLabel ? (
+              <Text variant="mono" color="textMuted">
+                {ageLabel.toUpperCase()}
+              </Text>
+            ) : null}
+          </View>
+        </Card>
       </View>
-
-      <Button label="Report incorrect information" variant="secondary" onPress={() => {}} fullWidth />
     </ScrollView>
   );
 }

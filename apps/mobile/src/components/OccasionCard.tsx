@@ -7,7 +7,7 @@ import { Card } from './Card';
 import { Chip } from './Chip';
 import { DatePill } from './DatePill';
 import { formatMediumDate, type ISODate } from '../utils/dates';
-import type { Observance } from '../data/mock';
+import type { Observance } from '../domain/observance';
 import { reminderLabel, type PersonalDate } from '../domain/personalDate';
 
 /** Source line — provenance is part of the card, not buried in a detail screen. */
@@ -31,7 +31,12 @@ export function SourceLine({
 
 export type PublicOccasionCardProps = {
   observance: Observance;
-  date: ISODate;
+  /**
+   * The occurrence this card is showing. `null` when the date depends on a
+   * calendar this build cannot compute — the card then says so instead of
+   * showing a date that would be wrong.
+   */
+  date: ISODate | null;
   onPress?: () => void;
 };
 
@@ -59,7 +64,7 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
           <Text variant="h3" style={{ flexShrink: 1 }}>
             {observance.name}
           </Text>
-          <DatePill date={date} />
+          {date ? <DatePill date={date} /> : <Chip label="Lunar calendar" variant="neutral" icon="nights-stay" />}
         </View>
 
         <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
@@ -74,7 +79,10 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
           {observance.description}
         </Text>
 
-        <SourceLine name={observance.source.name} reviewed={observance.source.reviewed} />
+        <SourceLine
+          name={observance.sources[0]?.name ?? 'No source recorded'}
+          reviewed={observance.sources[0]?.reviewed}
+        />
       </View>
     </Card>
   );

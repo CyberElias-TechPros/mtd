@@ -7,7 +7,7 @@ import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 import { SourceLine } from '../components/OccasionCard';
-import { upcomingObservances } from '../data/mock';
+import { useUpcomingObservances } from '../hooks/useContent';
 import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
 import { formatMediumDate } from '../utils/dates';
 
@@ -28,15 +28,19 @@ export function CalendarScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { occurrences } = useUpcomingPersonalDates({ horizonDays: 366, limit: 200 });
+  const { occurrences: publicOccurrences } = useUpcomingObservances(366);
 
   const entries: Entry[] = [
-    ...upcomingObservances(20).map((o) => ({
-      key: o.id,
+    ...publicOccurrences.map((o) => ({
+      key: `${o.observance.id}-${o.date}`,
       date: o.date,
-      title: o.name,
+      title: o.observance.name,
       half: 'public' as const,
-      meta: o.scope,
-      source: o.source.name,
+      meta:
+        o.observance.scope === 'international'
+          ? 'International'
+          : `${o.observance.scope === 'national' ? 'National' : 'Regional'} · ${o.observance.countries.join(', ')}`,
+      source: o.observance.sources[0]?.name,
     })),
     ...occurrences.map((p) => ({
       key: `${p.record.id}-${p.date}`,
