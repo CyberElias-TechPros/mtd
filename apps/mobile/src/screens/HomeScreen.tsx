@@ -10,12 +10,9 @@ import { DatePill } from '../components/DatePill';
 import { SectionHeader } from '../components/SectionHeader';
 import { BrandMark } from '../components/BrandMark';
 import { SourceLine } from '../components/OccasionCard';
-import {
-  ideas,
-  intersections,
-  observancesOn,
-  upcomingPersonalDates,
-} from '../data/mock';
+import { ideas, observancesOn } from '../data/mock';
+import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
+import { reminderLabel } from '../domain/personalDate';
 import { formatMediumDate, todayISO } from '../utils/dates';
 import { useAppNavigation } from '../navigation/types';
 
@@ -44,8 +41,28 @@ export function HomeScreen() {
     .toUpperCase();
 
   const todays = observancesOn(today.getMonth() + 1, today.getDate());
-  const personal = upcomingPersonalDates(3);
-  const overlaps = intersections();
+  const { occurrences } = useUpcomingPersonalDates({ horizonDays: 366, limit: 8 });
+  const personal = occurrences.slice(0, 3);
+
+  /**
+   * Where the two halves meet — computed, not curated. Any personal occurrence
+   * landing on a day that carries an observance is an intersection, which is why
+   * this band appears the moment a user adds a 25 December birthday.
+   */
+  const overlaps = React.useMemo(() => {
+    const found: { occurrence: (typeof occurrences)[number]; observance: ReturnType<typeof observancesOn>[number] }[] = [];
+    const seen = new Set<string>();
+    for (const occurrence of occurrences) {
+      const month = Number(occurrence.date.slice(5, 7));
+      const day = Number(occurrence.date.slice(8, 10));
+      const match = observancesOn(month, day)[0];
+      if (!match || seen.has(match.id)) continue;
+      seen.add(match.id);
+      found.push({ occurrence, observance: match });
+    }
+    return found.slice(0, 2);
+  }, [occurrences]);
+
   const action = ideas[0];
 
   return (
@@ -177,9 +194,17 @@ export function HomeScreen() {
         <View>
           <SectionHeader title="Upcoming personal dates" actionLabel="+ Add" onAction={() => navigation.navigate('MyDates')} />
           <Card padded={false} tone="lowest">
+            {personal.length === 0 ? (
+              <View style={{ padding: theme.spacing.md, rowGap: theme.spacing.xs }}>
+                <Text variant="titleMd">No personal dates yet</Text>
+                <Text variant="caption" color="textSecondary">
+                  Add a birthday or an anniversary and it will appear here, with its reminder lead time.
+                </Text>
+              </View>
+            ) : null}
             {personal.map((p, index) => (
               <View
-                key={p.id}
+                key={p.record.id + p.date}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -192,10 +217,9 @@ export function HomeScreen() {
                 }}
               >
                 <View style={{ rowGap: 2, flexShrink: 1 }}>
-                  <Text variant="titleMd">{p.name}</Text>
+                  <Text variant="titleMd">{p.record.name}</Text>
                   <Text variant="caption" color="textSecondary" tabular>
-                    {formatMediumDate(p.date)} · Reminder {p.reminderDaysBefore} day
-                    {p.reminderDaysBefore === 1 ? '' : 's'} before
+                    {formatMediumDate(p.date)} · {reminderLabel(p.record.reminderDaysBefore)}
                   </Text>
                 </View>
                 <DatePill date={p.date} tone="personal" />
@@ -210,16 +234,16 @@ export function HomeScreen() {
             <SectionHeader title="Where they meet" />
             <View style={{ rowGap: theme.spacing.sm }}>
               {overlaps.map((o) => (
-                <Card key={o.personal.id + o.observance.id} tone="high">
+                <Card key={o.occurrence.record.id + o.observance.id} tone="high">
                   <View style={{ rowGap: theme.spacing.xs }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap' }}>
                       <Chip label="Personal" variant="personal" />
                       <MaterialIcons name="add" size={13} color={theme.colors.textMuted} />
                       <Chip label="Public" variant="public" />
-                      <DatePill date={o.personal.date} tone="tonal" />
+                      <DatePill date={o.occurrence.date} tone="tonal" />
                     </View>
                     <Text variant="h3">
-                      {o.personal.name} falls on {o.observance.name}
+                      {o.occurrence.record.name} falls on {o.observance.name}
                     </Text>
                     <Text variant="caption" color="textSecondary">
                       {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan

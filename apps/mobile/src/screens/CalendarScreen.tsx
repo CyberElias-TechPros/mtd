@@ -7,7 +7,8 @@ import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 import { SourceLine } from '../components/OccasionCard';
-import { upcomingObservances, upcomingPersonalDates } from '../data/mock';
+import { upcomingObservances } from '../data/mock';
+import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
 import { formatMediumDate } from '../utils/dates';
 
 type Entry = {
@@ -26,6 +27,7 @@ type Entry = {
 export function CalendarScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { occurrences } = useUpcomingPersonalDates({ horizonDays: 366, limit: 200 });
 
   const entries: Entry[] = [
     ...upcomingObservances(20).map((o) => ({
@@ -36,12 +38,12 @@ export function CalendarScreen() {
       meta: o.scope,
       source: o.source.name,
     })),
-    ...upcomingPersonalDates(20).map((p) => ({
-      key: p.id,
+    ...occurrences.map((p) => ({
+      key: `${p.record.id}-${p.date}`,
       date: p.date,
-      title: p.name,
+      title: p.record.name,
       half: 'personal' as const,
-      meta: p.relationship ? `${p.relationship} · private` : 'Private',
+      meta: p.record.relationship ? `${p.record.relationship} · private` : 'Private',
     })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 

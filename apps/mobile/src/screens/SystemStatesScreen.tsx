@@ -7,6 +7,8 @@ import { Card } from '../components/Card';
 import { SectionHeader } from '../components/SectionHeader';
 import { StateView } from '../components/StateView';
 import { InlineBanner } from '../components/InlineBanner';
+import { PersonalDateCardSkeleton } from '../components/Skeleton';
+import { Button } from '../components/Button';
 
 /**
  * Internal screen: every system and edge state in one place, live.
@@ -105,6 +107,19 @@ export function SystemStatesScreen() {
       </View>
 
       <View style={{ rowGap: theme.spacing.md }}>
+        <SectionHeader title="Loading" />
+        <Specimen
+          label="Loading · skeleton"
+          note="Placeholders that mirror the card they stand in for, so nothing jumps when data lands. Static under reduced motion."
+        >
+          <View style={{ rowGap: theme.spacing.sm, padding: theme.spacing.sm }}>
+            <PersonalDateCardSkeleton />
+            <PersonalDateCardSkeleton />
+          </View>
+        </Specimen>
+      </View>
+
+      <View style={{ rowGap: theme.spacing.md }}>
         <SectionHeader title="Nothing here yet" />
         <Specimen label="Empty · My Dates" note="The first-run state on a device with no personal dates.">
           <StateView
@@ -173,7 +188,7 @@ export function SystemStatesScreen() {
 
       <Card tone="high">
         <Text variant="caption" color="textSecondary">
-          Not built yet, and intentionally: skeleton loaders (there is no network data to load),
+          Not built yet, and intentionally:
           payment failure states (nothing is sold), and empty-calendar onboarding (the calendar is
           seeded from content once the index ships). Each arrives with the feature that can produce
           it, so no state exists that cannot be reached.

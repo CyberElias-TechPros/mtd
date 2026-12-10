@@ -229,9 +229,9 @@ Supplied as `screen.jpeg`, 1024 × 1024. Sampled colours: cream `#FAF5F1`, terra
 
 | Missing | Blocks | Planned home |
 | --- | --- | --- |
-| Local persistence | Every state that depends on having (or not having) data | Next build step |
+| ~~Local persistence~~ | **Done** — SQLite + localStorage behind one interface; see [docs/11](11-data-model.md) | Shipped |
 | Content index | Search results, calendar population, observance detail | After persistence |
-| Reminder scheduling and permission flow | The reminder promise, and any "9 days before" countdown | MVP |
+| Reminder scheduling and permission flow | The reminder promise — lead times are stored, nothing fires yet | Next |
 | Onboarding flow in-app | First-run personalisation (`code-23` specifies it) | MVP |
 | Editorial console | Content entry at any scale | Internal, post-content |
 | Web shell | Accounts, sync, RSVP host view | V1, conditions in [docs/10 §7](10-responsive-strategy.md) |

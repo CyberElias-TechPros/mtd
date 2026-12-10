@@ -7,7 +7,8 @@ import { Card } from './Card';
 import { Chip } from './Chip';
 import { DatePill } from './DatePill';
 import { formatMediumDate, type ISODate } from '../utils/dates';
-import type { Observance, PersonalDate } from '../data/mock';
+import type { Observance } from '../data/mock';
+import { reminderLabel, type PersonalDate } from '../domain/personalDate';
 
 /** Source line — provenance is part of the card, not buried in a detail screen. */
 export function SourceLine({
@@ -88,10 +89,7 @@ export type PersonalDateCardProps = {
 /** Personal half: filled chip, person icon, reminder stated in words. */
 export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCardProps) {
   const theme = useTheme();
-  const reminder =
-    personalDate.reminderDaysBefore === 0
-      ? 'Reminder on the day'
-      : `Reminder ${personalDate.reminderDaysBefore} day${personalDate.reminderDaysBefore === 1 ? '' : 's'} before`;
+  const reminder = reminderLabel(personalDate.reminderDaysBefore);
 
   return (
     <Card
@@ -119,7 +117,11 @@ export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCa
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
-          <MaterialIcons name="notifications-none" size={14} color={theme.colors.textMuted} />
+          <MaterialIcons
+            name={personalDate.reminderDaysBefore === null ? 'notifications-off' : 'notifications-none'}
+            size={14}
+            color={theme.colors.textMuted}
+          />
           <Text variant="caption" color="textMuted">
             {reminder} · stored on this device
           </Text>

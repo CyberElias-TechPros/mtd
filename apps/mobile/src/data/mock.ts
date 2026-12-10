@@ -30,16 +30,6 @@ export type Observance = {
   source: { name: string; type: string; reviewed: string };
 };
 
-export type PersonalDate = {
-  id: string;
-  name: string;
-  relationship?: string;
-  month: number;
-  day: number;
-  reminderDaysBefore: number;
-  note?: string;
-};
-
 export type Idea = {
   id: string;
   title: string;
@@ -120,12 +110,6 @@ export const observances: Observance[] = [
   },
 ];
 
-export const personalDates: PersonalDate[] = [
-  { id: 'per-ada', name: "Ada's birthday", relationship: 'Sister', month: 12, day: 14, reminderDaysBefore: 7 },
-  { id: 'per-mum', name: "Mum's birthday", relationship: 'Mother', month: 12, day: 25, reminderDaysBefore: 14 },
-  { id: 'per-work', name: 'Work anniversary', relationship: 'Work', month: 1, day: 12, reminderDaysBefore: 1 },
-];
-
 export const ideas: Idea[] = [
   {
     id: 'idea-call',
@@ -177,31 +161,8 @@ export function upcomingObservances(limit = 6): Upcoming<Observance>[] {
     .slice(0, limit);
 }
 
-/** Upcoming personal dates, soonest first. */
-export function upcomingPersonalDates(limit = 4): Upcoming<PersonalDate>[] {
-  return personalDates
-    .map((p) => ({ ...p, date: nextOccurrence(p.month, p.day) }))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, limit);
-}
-
-export type Intersection = {
-  personal: Upcoming<PersonalDate>;
-  observance: Observance;
-};
-
 /**
- * Where the two halves meet: a personal date falling on an observance.
- * This band is the whole dual-core thesis in one row (docs/06 §4).
+ * Personal dates are no longer sample data: they live in the local store and
+ * their occurrences are computed in `src/domain/occurrence.ts`. See
+ * `src/data/personalDatesRepository.ts`.
  */
-export function intersections(): Intersection[] {
-  const found: Intersection[] = [];
-  for (const personal of personalDates.map((p) => ({
-    ...p,
-    date: nextOccurrence(p.month, p.day),
-  }))) {
-    const match = observances.find((o) => o.month === personal.month && o.day === personal.day);
-    if (match) found.push({ personal, observance: match });
-  }
-  return found.sort((a, b) => a.personal.date.localeCompare(b.personal.date));
-}

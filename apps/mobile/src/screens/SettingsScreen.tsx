@@ -8,6 +8,8 @@ import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
+import { removeAllDates } from '../data/personalDatesRepository';
+import { Button } from '../components/Button';
 
 type RowProps = {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
@@ -70,6 +72,8 @@ export function SettingsScreen() {
   const [observances, setObservances] = React.useState(true);
   const [personalReminders, setPersonalReminders] = React.useState(true);
   const [analytics, setAnalytics] = React.useState(false);
+  const [confirmWipe, setConfirmWipe] = React.useState(false);
+  const [wiping, setWiping] = React.useState(false);
 
   return (
     <ScrollView
@@ -150,6 +154,38 @@ export function SettingsScreen() {
             onPress={() => navigation.navigate('SystemStates')}
           />
           <Row icon="fact-check" label="Content verification log" detail="Editorial console — not built yet" />
+          {confirmWipe ? (
+            <View style={{ rowGap: theme.spacing.sm, paddingVertical: theme.spacing.xs }}>
+              <Text variant="caption" color="textSecondary">
+                This deletes every personal date on this device, including the samples, and will not
+                restore them. Nothing leaves the device either way.
+              </Text>
+              <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
+                <Button
+                  label="Delete all dates"
+                  variant="destructive"
+                  loading={wiping}
+                  onPress={async () => {
+                    setWiping(true);
+                    try {
+                      await removeAllDates();
+                      setConfirmWipe(false);
+                    } finally {
+                      setWiping(false);
+                    }
+                  }}
+                />
+                <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
+              </View>
+            </View>
+          ) : (
+            <Row
+              icon="delete-outline"
+              label="Delete all personal dates"
+              detail="Empties the local store so you can see the first-run state"
+              onPress={() => setConfirmWipe(true)}
+            />
+          )}
         </Card>
       </View>
     </ScrollView>

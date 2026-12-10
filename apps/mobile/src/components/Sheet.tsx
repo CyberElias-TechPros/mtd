@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Modal, Pressable, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
@@ -105,7 +105,15 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
               <MaterialIcons name="close" size={22} color={theme.colors.textMuted} />
             </Pressable>
           </View>
-          <View style={{ rowGap: theme.spacing.md }}>{children}</View>
+          {/* The body scrolls: an editor can be longer than 85% of a phone screen,
+              and a sheet that clips its own save button is not a sheet. */}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ rowGap: theme.spacing.md, paddingBottom: theme.spacing.xs }}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
