@@ -45,6 +45,7 @@ The plan is the project's source of truth and is maintained as these documents:
 3. [Comprehensive app master plan](docs/02-comprehensive-master-plan.md) — the detailed reference across strategy, requirements, UX, engineering, data, security, business, launch, and operations.
 4. [App planning framework](docs/03-app-planning-framework.md) — the reusable 24-area framework, with Mark The Date as the worked example.
 5. [Complete screen inventory](docs/04-screen-inventory.md) — every screen and state, phased across MVP, V1, and V2, with the navigation model.
+   - [Appendix: flat screen list](docs/04a-screen-list.md) — every screen in one list, with phase tags.
 6. [Capability expansion](docs/05-capability-expansion.md) — what else the product could offer, scored and sequenced, with the features and business lines deliberately refused.
 7. [Dual-core decision](docs/06-dual-core-decision.md) — why both halves are equal, the shared occasion model, and what would make the team reverse it.
 8. [Events and social scope](docs/07-events-social-scope.md) — group invitations and RSVP: recommended; public listings: gated to verified hosts; public media: refused for now, with reasons and the minimum defensible version.
