@@ -311,6 +311,8 @@ Shipping admin inside the mobile app would be a security liability. Start with d
 
 **No public web version is planned.** If one is added later it reuses OBS, PRV, and SUP screens and must be treated as a separate surface with its own accessibility and legal review.
 
+**Shared occasions and events** (12 further screens — invitations, RSVP, host controls, verified publishing, private albums) are proposed but **not counted in the totals above**, because they are not approved scope. They are specified in the [events and social scope assessment](07-events-social-scope.md) §14 and should be folded into this inventory only if the scope is approved.
+
 ---
 
 ## 17. Deliberately not screens

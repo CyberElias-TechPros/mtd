@@ -342,7 +342,7 @@ Features add value; services add durability. Ranked by realism, with the trust c
 | **Sponsored observances** | Brands supporting a cause around a date | Low | **Very high** | Any sponsor influence over content ends the product |
 | **Organization directory** | Verified charities and local services | Low | Very high | Only with partner due diligence and liability review |
 
-**Recommendation:** the two lines that fit this product's ethics and economics are **B2B packs** (organizations pay for coordination, not for user data) and the **data API** (sell the dataset, not the audience). Everything consumer-facing that monetizes attention — advertising, sponsored placement, urgency-driven commerce — is structurally opposed to the trust position.
+**Recommendation:** the two lines that fit this product's ethics and economics are **B2B packs** (organizations pay for coordination, not for user data) and the **data API** (sell the dataset, not the audience). Note that organizational packs are also the safe route to public event listings — verified hosts, never anonymous ones. See the [events and social scope assessment](07-events-social-scope.md). Everything consumer-facing that monetizes attention — advertising, sponsored placement, urgency-driven commerce — is structurally opposed to the trust position.
 
 ---
 
@@ -353,6 +353,8 @@ Stating this explicitly is part of the strategy, because the refusals are what m
 | Refused | Why |
 | --- | --- |
 | A social feed, likes, or comments | Converts a private utility into a moderation burden with no occasion value |
+| A public event feed | Crowded category, permanent moderation cost, and a different company's business ([scope assessment](07-events-social-scope.md)) |
+| Hosting public photos and video | Makes the platform a media host: scanning, takedown, consent, child safety ([why](07-events-social-scope.md#7-what-i-would-refuse-for-now-public-media)) |
 | Public profiles or public calendars | Personal dates are the sensitive core; exposure is the one unrecoverable error |
 | Advertising inside the calendar | It competes directly with the recommendation trust the product depends on |
 | Sponsored observances or promoted holidays | A paid date is not a meaningful day; it destroys the premise |

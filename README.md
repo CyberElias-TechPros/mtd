@@ -47,6 +47,7 @@ The plan is the project's source of truth and is maintained as these documents:
 5. [Complete screen inventory](docs/04-screen-inventory.md) — every screen and state, phased across MVP, V1, and V2, with the navigation model.
 6. [Capability expansion](docs/05-capability-expansion.md) — what else the product could offer, scored and sequenced, with the features and business lines deliberately refused.
 7. [Dual-core decision](docs/06-dual-core-decision.md) — why both halves are equal, the shared occasion model, and what would make the team reverse it.
+8. [Events and social scope](docs/07-events-social-scope.md) — group invitations and RSVP: recommended; public listings: gated to verified hosts; public media: refused for now, with reasons and the minimum defensible version.
 
 ## Status
 
