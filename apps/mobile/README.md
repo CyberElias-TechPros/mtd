@@ -12,6 +12,7 @@ Expo + React Native + TypeScript. This is the build foundation: theme, core comp
 cd apps/mobile
 npm install
 npx expo start          # then press a for Android, i for iOS, or scan with Expo Go
+npm run web             # browser preview on http://localhost:8081
 ```
 
 Requires Node 20+. `npm run typecheck` runs the TypeScript check.
