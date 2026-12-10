@@ -122,7 +122,7 @@ The states added with batch 2 were honest placeholders. Three of them are now re
 
 | Not built | Why |
 | --- | --- |
-| Notification scheduling | Needs `expo-notifications`, a permission flow, and duplicate prevention across restarts. Next step |
+| ~~Notification scheduling~~ | **Done** — see [docs/12](12-reminders.md) |
 | Sync, accounts | Local-first until the local value is proven (docs/06) |
 | Encryption at rest | The OS sandbox is the current boundary; SQLCipher is a decision for when accounts or backups exist |
 | Export and backup | Arrives with accounts; a file export is the smaller half and can come earlier |
@@ -143,7 +143,7 @@ The schema check runs the **same SQL constants** the store issues, so a schema c
 
 ## 11. Next, in order
 
-1. **Reminders** — `expo-notifications`, permission flow with the denied state already designed, `reminderDate` as the input, and reconciliation on app start (a device that was off must not miss or duplicate).
+1. ~~**Reminders**~~ — **done**: [docs/12](12-reminders.md). `reminderDate` is the input; reconciliation runs on launch, on foreground, and after every edit.
 2. **Onboarding** — country → first content → first personal date → reminder permission, in that order.
 3. **Content read path** — the observance index, cached, with the stale banner that already exists.
 4. **Then** the remaining MVP screens from docs/04.

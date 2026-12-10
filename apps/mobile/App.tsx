@@ -9,10 +9,18 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { initReminders } from './src/notifications/reminderService';
 
 /** Maps our tokens onto React Navigation's theme so system UI matches the app. */
 function ThemedApp() {
   const theme = useTheme();
+
+  // Reminders reconcile once per session: read the setting, then make the OS
+  // match the store. Doing this here rather than in a screen means a user who
+  // never opens Settings still gets their reminders re-planned after an update.
+  React.useEffect(() => {
+    void initReminders();
+  }, []);
 
   const navTheme: NavTheme = {
     ...(theme.dark ? DarkTheme : DefaultTheme),

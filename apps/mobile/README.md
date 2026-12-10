@@ -2,7 +2,7 @@
 
 Expo + React Native + TypeScript. This is the build foundation: the design system from the Stitch export, the official mark, core components, navigation, the dual-core Home, and the system and edge states. Screens beyond Home are deliberately thin.
 
-**Status:** scaffold with working local persistence. Observance content is still sample data; everything else below was verified locally (§3).
+**Status:** scaffold with working local persistence and scheduled reminders. Observance content is still sample data, and notification *delivery* needs a device (§3).
 
 ---
 
@@ -36,17 +36,19 @@ Requires Node 20+. `npm run typecheck` runs the TypeScript check.
 | Observance detail | Date rule, scope, sources, verification state, ways to mark it |
 
 | Data | `src/domain/occurrence.ts` (recurrence maths), `src/data/schema.ts` (SQLite DDL + queries), `store.native.ts` (SQLite), `store.ts` (localStorage, web preview), `personalDatesRepository.ts` (one shared snapshot) |
+| Reminders | `src/domain/reminders.ts` (planning, pure), `src/notifications/scheduler.native.ts` (expo-notifications), `scheduler.ts` (web: unsupported), `reminderService.ts` (reconcile on launch, foreground, and every edit) |
 
-**Deliberately stubbed:** reminders, backend content, accounts, sync, calendar import/export, media, analytics. Each is a later step in the build order, not an oversight. Persistence and recurrence are no longer on that list — see [docs/11](../docs/11-data-model.md).
+**Deliberately stubbed:** backend content, accounts, sync, calendar import/export, media, analytics. Each is a later step in the build order, not an oversight. Persistence and recurrence are no longer on that list — see [docs/11](../docs/11-data-model.md).
 
 ## 3. Verified
 
 Run on this branch:
 
 - `npm run typecheck` — **clean**, zero errors, `strict: true`.
-- `npm test` — **20 passing**: 14 over recurrence and date arithmetic (leap days, month-end clamping, weekly stepping, horizons), 6 over store behaviour (round trips, ordering, seeding once, corrupt values).
+- `npm test` — **30 passing**: 14 over recurrence and date arithmetic, 6 over store behaviour, 10 over reminder planning (past moments, exact-9 o'clock boundary, caps, stable ids, copy).
 - `npm run verify:schema` — **16 checks** against a real SQLite engine: migrations apply and re-run, nulls round-trip, `created_at` is preserved, meta upserts are idempotent, and eight invalid writes are rejected by the constraints.
-- `npx expo export --platform android|web` — **bundles** on both; the web bundle contains the localStorage store and no SQLite code, which is the platform split working.
+- `npx expo export --platform android|web` — **bundles** on both; the web bundle contains the localStorage store and **no** SQLite or expo-notifications code, which is the platform split working.
+- **Not verified here:** notification delivery. No device or simulator exists in this environment; the ten-step device checklist is in [docs/12](../docs/12-reminders.md) §8.
 - `npx expo start --web` — browser preview in the compact layout (docs/10 §7), with real persistence across reloads.
 - Versions pinned against the registry: Expo SDK 58.1.2, React Native 0.89.0, React 19.3.1, React Navigation 7, TypeScript 5.9.3.
 
@@ -54,7 +56,11 @@ Run on this branch:
 
 Personal dates are stored in SQLite on device (`expo-sqlite`, schema in `src/data/schema.ts`, forward-only migrations tracked by `user_version`). The web preview uses localStorage behind the same interface, because SQLite on the web needs COOP/COEP headers this preview cannot set. Occurrences are computed from a rule plus an anchor rather than stored, so changing a rule never rewrites history. Full rationale, edge cases, and constraints: [docs/11](../docs/11-data-model.md).
 
-## 5. Decisions baked into the code
+## 5. Reminders in one paragraph
+
+A reminder is derived, not stored: `fire date = next occurrence − lead days`, at 09:00 local. `src/domain/reminders.ts` plans them (pure, tested), `scheduler.native.ts` carries them to the OS behind an `mtd:` identifier prefix so only our notifications ever get cancelled, and `reminderService.ts` reconciles on launch, on foreground (throttled), and after every date change (debounced). Reminders stay off until the user turns them on — no launch-time permission prompt. Web reports `unsupported` rather than pretending. Details and the device checklist: [docs/12](../docs/12-reminders.md).
+
+## 6. Decisions baked into the code
 
 - **Date-only semantics.** `src/utils/dates.ts` parses through `Date.UTC` and compares calendar days, so "3 days away" is the same answer in Lagos, London, and Auckland at any hour. Birthdays are dates, not instants.
 - **Public vs personal on three channels.** `Chip` forces an icon plus a word for `public` and `personal`, so the distinction survives greyscale and colour blindness. Colour is never the only signal.
@@ -63,7 +69,7 @@ Personal dates are stored in SQLite on device (`expo-sqlite`, schema in `src/dat
 - **Accessibility is in the primitives.** Text-scaling caps (`caption`/`overline` at 1.6x, everything else 2x), accessible labels on every interactive element, 48 pt minimum targets, visible focus, reduced-motion sheets, and errors as text with `accessibilityRole="alert"`.
 - **Amber is a surface, never small text.** `accentFill` is used behind dark ink at 8.6:1, per the verified token rules.
 
-## 6. Brand
+## 7. Brand
 
 The mark comes from the supplied logo, not from the export's letters "MTD". Three places, one geometry:
 
@@ -77,7 +83,7 @@ After changing the master, rerun `cd design/brand && npm install && npm run gene
 
 The mark's own colours (`#FAF5F1` cream, `#E7B49F` ribbon, `#3D251B` ink, `#0D3630` dial) are recorded in `tokens.ts` as `brandAsset` and are **not** UI tokens. The UI palette stays the export's, which is contrast-verified; the two are within a few units of each other by design. See `docs/08-design-system.md` §3.
 
-## 7. Structure
+## 8. Structure
 
 ```
 apps/mobile
@@ -96,7 +102,11 @@ apps/mobile
     ├── domain/
     │   ├── occurrence.ts          recurrence maths (pure, tested)
     │   └── personalDate.ts        record, validation, labels (pure, tested)
-    ├── hooks/                 usePersonalDates, useUpcomingPersonalDates
+    ├── hooks/                 usePersonalDates, useUpcomingPersonalDates, useReminders
+    ├── notifications/
+    │   ├── scheduler.native.ts    expo-notifications (device)
+    │   ├── scheduler.ts           web: reports unsupported
+    │   └── reminderService.ts     reconcile on launch, foreground, and edits
     ├── navigation/            tabs, stack, typed navigation
     ├── screens/               Home, Explore, Calendar, MyDates, Ideas, Settings, detail, system states
     ├── theme/                 tokens + provider
@@ -104,14 +114,14 @@ apps/mobile
 scripts/                       verify-schema.mjs — the schema against real SQLite
 ```
 
-## 8. Not built, and why
+## 9. Not built, and why
 
 The batch-2 web shell (sidebar, 1024 pt stage) is **specified, not built**. Its geometry lives in `layout` tokens and its conditions in [docs/10-responsive-strategy.md](../docs/10-responsive-strategy.md) §7: content index, accounts, and a reason to be at a desk come first. The Editorial console (`code-22`) is an internal tool and stays out of the app bundle.
 
-## 9. Next steps, in order
+## 10. Next steps, in order
 
-1. ~~**Local database + date semantics**~~ — **done**: schema, migrations, recurrence, and the store behind one interface. [docs/11](../docs/11-data-model.md).
-2. **Reminder scheduling** — local notifications, permission flow (the denied state already exists), `reminderDate` as the input, reconciliation on app start so a device that was off neither misses nor duplicates.
+1. ~~**Local database + date semantics**~~ — **done**: [docs/11](../docs/11-data-model.md).
+2. ~~**Reminder scheduling**~~ — **done**: planning, permission flow, reconciliation, cap, denied state. Delivery needs a device; checklist in [docs/12](../docs/12-reminders.md) §8.
 3. **Content read path** — fetch observances from the backend, cache for offline, show staleness with the banner that already exists.
 4. **Onboarding** — country → first content → first personal date → reminder permission, in that order.
 5. **Then** the remaining MVP screens from `docs/04-screen-inventory.md`.

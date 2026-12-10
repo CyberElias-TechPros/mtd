@@ -172,7 +172,7 @@ export function SystemStatesScreen() {
         </Specimen>
         <Specimen
           label="Permission · notifications denied"
-          note="Denied is a supported state, not a failure. Reminders degrade to in-app only."
+          note="The shape shown in Settings when notifications are blocked. Reminders degrade to in-app only; nothing is lost."
         >
           <StateView
             icon="notifications-off"

@@ -10,6 +10,10 @@ import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
 import { removeAllDates } from '../data/personalDatesRepository';
 import { Button } from '../components/Button';
+import { InlineBanner } from '../components/InlineBanner';
+import { useReminders } from '../hooks/useReminders';
+import { REMINDER_HOUR } from '../domain/reminders';
+import { formatMediumDate } from '../utils/dates';
 
 type RowProps = {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
@@ -18,11 +22,12 @@ type RowProps = {
   value?: boolean;
   onValueChange?: (v: boolean) => void;
   onPress?: () => void;
+  disabled?: boolean;
 };
 
-function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
+function Row({ icon, label, detail, value, onValueChange, onPress, disabled = false }: RowProps) {
   const theme = useTheme();
-  const interactive = onValueChange !== undefined || onPress !== undefined;
+  const interactive = !disabled && (onValueChange !== undefined || onPress !== undefined);
 
   const content = (
     <View
@@ -34,7 +39,7 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
         paddingVertical: theme.spacing.xs,
       }}
     >
-      <MaterialIcons name={icon} size={20} color={theme.colors.textSecondary} />
+      <MaterialIcons name={icon} size={20} color={disabled ? theme.colors.textDisabled : theme.colors.textSecondary} />
       <View style={{ flex: 1, rowGap: 2 }}>
         <Text variant="body">{label}</Text>
         {detail ? (
@@ -47,7 +52,9 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
         <Switch
           value={value}
           onValueChange={onValueChange}
+          disabled={disabled}
           accessibilityLabel={label}
+          accessibilityState={{ disabled }}
           trackColor={{ true: theme.colors.brand, false: theme.colors.borderDefault }}
         />
       ) : interactive ? (
@@ -56,7 +63,7 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
     </View>
   );
 
-  if (onPress && onValueChange === undefined) {
+  if (onPress && onValueChange === undefined && !disabled) {
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
         {content}
@@ -69,9 +76,22 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
 export function SettingsScreen() {
   const theme = useTheme();
   const navigation = useAppNavigation();
-  const [observances, setObservances] = React.useState(true);
-  const [personalReminders, setPersonalReminders] = React.useState(true);
+  const [observances, setObservances] = React.useState(false);
   const [analytics, setAnalytics] = React.useState(false);
+  const reminders = useReminders();
+
+  const remindersOffDevice = reminders.permission === 'unsupported';
+  const reminderDetail = (() => {
+    if (remindersOffDevice) return 'Delivered by the mobile app. Nothing is scheduled in the browser';
+    if (reminders.permission === 'denied') return 'Blocked in system settings — reminders cannot be delivered';
+    if (reminders.enabled === null) return 'Reading your setting…';
+    if (!reminders.enabled) return 'Off — nothing is scheduled. Turning this on asks for notification permission';
+    if (reminders.scheduled === 0) return 'On, but no dates currently fall inside the reminder window';
+    const next = reminders.nextFireDate
+      ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
+      : '';
+    return `${reminders.scheduled} reminder${reminders.scheduled === 1 ? '' : 's'} scheduled${next}`;
+  })();
   const [confirmWipe, setConfirmWipe] = React.useState(false);
   const [wiping, setWiping] = React.useState(false);
 
@@ -99,18 +119,42 @@ export function SettingsScreen() {
           <Row
             icon="notifications-none"
             label="Personal reminders"
-            detail="Local notifications, scheduled on this device"
-            value={personalReminders}
-            onValueChange={setPersonalReminders}
+            detail={reminderDetail}
+            value={reminders.enabled === true}
+            onValueChange={(next) => void reminders.setEnabled(next)}
+            disabled={remindersOffDevice || reminders.status === 'working'}
+          />
+          <Row
+            icon="schedule"
+            label="Reminder time"
+            detail={`${String(REMINDER_HOUR).padStart(2, '0')}:00 local time, on the day the lead time lands`}
           />
           <Row
             icon="calendar-today"
             label="Observance nudges"
-            detail="Off by default. No daily pings for their own sake"
+            detail="Not built yet — arrivals with the observance index. No daily pings for their own sake"
             value={observances}
             onValueChange={setObservances}
           />
         </Card>
+        {reminders.error ? (
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <InlineBanner
+              tone={reminders.permission === 'denied' ? 'warning' : 'info'}
+              title={reminders.enabled ? 'Reminders need attention' : 'Reminders'}
+              body={reminders.error}
+              actionLabel={reminders.permission === 'denied' ? 'Open system settings' : undefined}
+              onAction={
+                reminders.permission === 'denied' ? () => void reminders.openSettings() : undefined
+              }
+            />
+          </View>
+        ) : null}
+        {reminders.enabled && reminders.scheduled > 0 ? (
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <Button label="Reschedule now" variant="secondary" onPress={() => void reminders.resync()} />
+          </View>
+        ) : null}
       </View>
 
       <View>
