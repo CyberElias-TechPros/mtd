@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Mark The Date",
+    "slug": "mark-the-date",
+    "scheme": "mtd",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.markthedate.app"
+    },
+    "android": {
+      "package": "com.markthedate.app",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

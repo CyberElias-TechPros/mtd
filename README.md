@@ -51,6 +51,14 @@ The plan is the project's source of truth and is maintained as these documents:
 8. [Events and social scope](docs/07-events-social-scope.md) — group invitations and RSVP: recommended; public listings: gated to verified hosts; public media: refused for now, with reasons and the minimum defensible version.
 9. [Design system foundation](docs/08-design-system.md) — verified colour tokens, type scale, 40 components, and the build order for the first 30 routes. Machine-readable in [`design/tokens.json`](design/tokens.json).
 
+## Code
+
+The app lives in [`apps/mobile`](apps/mobile/README.md) — Expo SDK 58, React Native, TypeScript. It builds and typechecks clean (`tsc --noEmit`, `expo export`), and currently ships the design tokens, the core component set, five-tab navigation, and the dual-core Home with sample data. No persistence, reminders, or backend yet; that order is deliberate.
+
+```bash
+cd apps/mobile && npm install && npx expo start
+```
+
 ## Status
 
 Concept and planning stage. The next actions are, in order: audit the prototype, validate the proposition with users, fix the content standard, prove local-first behaviour on real devices, validate the stack with a small proof of concept, finalize the MVP backlog, build quality controls in from the start, and run a controlled pilot.
