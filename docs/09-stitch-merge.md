@@ -107,3 +107,131 @@ Send the rest and they will be folded the same way. Useful to know in advance:
 - **Do you want states designed, or should I design them?** The export is happy-path only. Empty, loading, error, offline, permission-denied and destructive confirmation are the states that decide whether the product feels finished, and none of them appear in batch 1.
 - **Imagery:** if you have licensed or commissioned photographs, send them; otherwise the tonal arch stands.
 - **Logo:** the wordmark in the export is the letters "MTD". If a real mark exists, it changes the app bar and the icon.
+
+---
+
+# Batch 2 — web shell, system states, editorial
+
+Batch 2 arrived as 14 more single-file exports plus the official logo (`code-15` … `code-28`, `screen.jpeg`). All 14 share the **same** Tailwind theme hash as batch 1 (`f074476e80`): no new colours, type, radii, or spacing. The theme is settled; this batch is new *screens* and a new *shell*, not a new visual direction.
+
+## 7. What arrived
+
+| File | Screen | Shape | Our IDs |
+| --- | --- | --- | --- |
+| `code-15` | System & Edge States (Android) | mobile | The 12 states in docs/04 |
+| `code-16` | Web Accounts, Sync & Conflicts | web | ACC-01, ACC-06 … ACC-12 |
+| `code-17` | Web Calendar & My Dates | web | CAL-01, CAL-02, PER-01 |
+| `code-18` | Web Explore & Observance Detail | web | OBS-01, OBS-05 … OBS-10 |
+| `code-19` | Web Help, Reports & Privacy Centre | web | SUP-01 … SUP-06, PRV-02, PRV-03 |
+| `code-20` | Web Home | web | HOME-01 |
+| `code-21` | Web Ideas & Saved | web | IDEA-01, IDEA-02, SAV-01 |
+| `code-22` | Internal Editorial & Coverage | internal | ADM-01, ADM-02, ADM-06 |
+| `code-23` | Web Onboarding & Setup | web | ONB-01 … ONB-09 |
+| `code-24` | Web Personal Date Detail | web | PER-02 |
+| `code-25` | Web Settings, Privacy & Help | web | SET-01 … SET-11 |
+| `code-26` | Web Shared Occasion & Guest RSVP | web | SHR-01 … SHR-08 |
+| `code-27` | Web Sign In & Create Account | web | ACC-02 … ACC-05 |
+| `code-28` | Web System, Offline & Empty States | web | The 12 states in docs/04 |
+
+Provenance copies are in `design/stitch/`. The set totals 28 files and 532 KB.
+
+## 8. What the export defines
+
+The finding that matters: **it is one design in two shells, not two designs.**
+
+| Axis | Batch 1 (mobile) | Batch 2 (web) | Status |
+| --- | --- | --- | --- |
+| Theme file | `f074476e80` | `f074476e80` | Identical — adopted once |
+| Palette | M3 tonal, terracotta, teal | Same | Unchanged |
+| Type | Bodoni Moda / Inter / Source Code Pro | Same | Unchanged |
+| Navigation | 5-tab bottom bar | 6-item 256 pt sidebar | **New shell** — specified, not built |
+| Stage | `max-w-md` (448) | `max-w-5xl` (1024) | **New** — [`docs/10`](10-responsive-strategy.md) |
+| Grid | Single column | `lg:grid-cols-2` / `3` | **New** — breakpoint tokens added |
+| IA | Home, Calendar, Explore, My Dates, Ideas (+ Settings) | Home, Calendar, Explore, My Dates, Ideas, Settings | **Same destinations** |
+| States | Happy path only | Offline, stale, empty, error, conflict, permission | **The gap, now closed** |
+
+## 9. Decisions taken
+
+### Adopted
+
+| Element | Decision |
+| --- | --- |
+| Theme | Not re-extracted: verified byte-identical to batch 1 and left untouched |
+| Information architecture | Confirmed — the six sidebar items are the five tabs plus Settings, so no navigation rethink |
+| Web shell geometry | Recorded as `layout` tokens (256 sidebar, 1024 stage, 768/1024/1280 breakpoints) |
+| State vocabulary | Adopted, then rewritten as live components (below) |
+| Editorial console | Adopted as an **internal tool**, not a user screen |
+| Logo | Adopted as the brand mark; drawn as vector, exported to the icon set |
+
+### Corrected
+
+| In the export | Correction | Reason |
+| --- | --- | --- |
+| States as static mock screens | Built as `StateView` / `InlineBanner` and wired into real screens | A state that only exists in a design file is not a state the product can reach |
+| "You're offline" with no consequence | Copy names what still works | Otherwise users force-quit to check |
+| Everything announced the same way | `alert` for errors, `summary` for connection loss | Losing signal should not interrupt a reading position |
+| Sidebar "Sign in to sync" as a top-level item | Deferred to V1 | Accounts must not look like the way in |
+| Three-column web Home | Not built | The extra column holds nothing until content exists |
+
+### Added, because the export does not have it
+
+| Addition | Why |
+| --- | --- |
+| `BrandMark`, `BrandLockup`, app icon, adaptive icon, splash, favicon | The export's identity was the letters "MTD"; a real mark now exists |
+| `StateView` with mandatory action | Every state offers a way out; the export had dead ends |
+| `InlineBanner` with dismissal and retry | Offline is a temporary condition, so it must be dismissible and retryable |
+| `SystemStatesScreen` (internal) | Makes each state reviewable in the running app instead of in a mock |
+| `layout` + `brandAssets` token groups | Gives the second shell a contract before it exists |
+| Responsive strategy ([docs/10](10-responsive-strategy.md)) | The export implies a shell switch and never says when |
+
+## 10. The logo
+
+Supplied as `screen.jpeg`, 1024 × 1024. Sampled colours: cream `#FAF5F1`, terracotta `#E7B49F`, brown `#3D251B`, teal `#0D3630`. Composition: an arch (the day framed), a bookmark ribbon carrying the date, a thin dial sweep, and a filled teal disk (the day itself).
+
+| Decision | Detail |
+| --- | --- |
+| Vector master | [`design/brand/mark.svg`](../design/brand/mark.svg) — 512 unit art, mark centred optically |
+| In-app | `BrandMark` (react-native-svg) — same geometry, so it is crisp at every size and themes with the app |
+| Raster outputs | `design/brand/icons/` and `apps/mobile/assets/`: `icon.png` 1024, `adaptive-icon.png` 1024, `splash-icon.png` 512, `favicon.png` 48 |
+| Regeneration | `cd design/brand && npm install && npm run generate` — one script, no manual exports |
+| UI palette | **Unchanged.** The logo cream is five units from the app canvas `#FFF8F6`; the logo brown is two units from `brand` `#43241A`. The token set stays the export's, and the logo colours are recorded as `brandAssets` for the mark, icon, and print only |
+| Decorative-only colour | `ribbon` `#E7B49F` is 1.9:1 on cream — never text, never a meaningful icon |
+| Dark mode | The mark adapts: ink follows the text colour, the disk follows the teal accent, and the ribbon keeps its terracotta |
+
+## 11. What changed in the code
+
+| File | Change |
+| --- | --- |
+| `design/brand/mark.svg` | New — vector master of the mark |
+| `design/brand/generate.mjs`, `package.json` | New — reproducible raster export to icons and app assets |
+| `apps/mobile/assets/*.png` | New — icon, adaptive icon, splash, favicon |
+| `apps/mobile/app.json` | Icon, splash (cream ground), adaptive icon, web favicon |
+| `src/components/BrandMark.tsx` | New — `BrandMark`, `BrandLockup` |
+| `src/components/StateView.tsx` | New — empty, offline, error, permission states |
+| `src/components/InlineBanner.tsx` | New — offline, stale, info, warning banners |
+| `src/screens/SystemStatesScreen.tsx` | New — internal catalogue of every state, live |
+| `src/screens/HomeScreen.tsx` | App bar now leads with the mark instead of the letters "MTD" |
+| `src/screens/MyDatesScreen.tsx` | Real empty state with a working action |
+| `src/screens/SettingsScreen.tsx` | Brand lockup in About; Internal section linking to system states |
+| `src/navigation/{types,RootNavigator}.tsx` | `SystemStates` route |
+| `src/theme/tokens.ts` | `brandAsset` and `layout` groups added below the existing scale |
+| `design/tokens.json` | v0.3.0 — `brandAssets`, `layout`, `state` groups |
+
+## 12. Discrepancies worth a decision
+
+1. **The export ships two Homes.** Web Home (`code-20`) and mobile Home (`code-6`) have the same three bands in different arrangements. We kept one component and one content order; the web shell will rearrange it, not fork it.
+2. **`code-22` is not a user screen.** Editorial queue, regional coverage, and the observance editor are staff surfaces. They stay out of the app bundle and out of the user IA.
+3. **`code-27` (sign in) and `code-26` (RSVP) imply accounts and a backend.** Both are V1. Building either now would create an empty flow.
+4. **The web set has no empty *account* states** (no account, no sync target, not invited). They will be designed when accounts exist; the components to build them from now do.
+5. **Receipts:** two hexes in the logo are close enough to existing tokens to be confusing (`brand` `#43241A` vs logo brown `#3D251B`; canvas `#FFF8F6` vs logo cream `#FAF5F1`). Recorded, not merged, so nobody "fixes" one without the other.
+
+## 13. What is still missing, and what it blocks
+
+| Missing | Blocks | Planned home |
+| --- | --- | --- |
+| Local persistence | Every state that depends on having (or not having) data | Next build step |
+| Content index | Search results, calendar population, observance detail | After persistence |
+| Reminder scheduling and permission flow | The reminder promise, and any "9 days before" countdown | MVP |
+| Onboarding flow in-app | First-run personalisation (`code-23` specifies it) | MVP |
+| Editorial console | Content entry at any scale | Internal, post-content |
+| Web shell | Accounts, sync, RSVP host view | V1, conditions in [docs/10 §7](10-responsive-strategy.md) |

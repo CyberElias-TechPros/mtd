@@ -65,6 +65,21 @@ Adopted from the Stitch export (batch 1). Material 3 tonal palette with a warm t
 | `semantic.warning` | `#8D4E00` | `#FFC46B` | Provisional, stale |
 | `semantic.success` | `#1B5E20` | `#8FD9A8` | Confirmed, saved |
 
+### Brand assets
+
+The logo arrived with batch 2 (`screen.jpeg`) and is now the source of the mark. Its colours are **recorded, not promoted**: they are for the mark, icon, splash, store art, and print, and they do not replace a single semantic token.
+
+| Token | Value | Use | Constraint |
+| --- | --- | --- | --- |
+| `brandAssets.cream` | `#FAF5F1` | Logo ground, icon and splash background | Five units from `bg.canvas` `#FFF8F6`; the canvas stays authoritative for UI |
+| `brandAssets.ribbon` | `#E7B49F` | Bookmark ribbon in the mark | 1.9:1 on cream — **decorative only**, never text or a meaningful icon |
+| `brandAssets.ink` | `#3D251B` | Wordmark, arch line | Two units from `brand` `#43241A`, so UI text uses `brand` |
+| `brandAssets.dial` | `#0D3630` | The teal disk (the day itself) | Same teal family as `accent.text` `#00201E` |
+
+Why no re-theme: re-deriving the palette from the logo would have moved the canvas by five units and the primary by two — no perceptible gain — while invalidating 32 verified contrast pairs. The export's palette and the logo's are already the same palette. Vector master: [`design/brand/mark.svg`](../design/brand/mark.svg); in-app: `BrandMark`; rasters: `npm run generate` in `design/brand`.
+
+In dark mode the mark adapts rather than inverting: ink follows the text colour, the disk follows the teal accent, and the ribbon keeps its terracotta. The ribbon is the one colour the brand cannot lose.
+
 ### Verified contrast
 
 Computed, not asserted. AA requires 4.5:1 for body text and 3:1 for large text and control boundaries.
@@ -247,13 +262,22 @@ Applies to every component, checked per release:
 4. Rebuilt tokens, components and Home in the export's language.
 5. Added what the export does not have: the dual-core intersection band, the sample-content label, and states for empty, error, offline.
 
-**Batch 2 (pending).** Send the remaining exports; they will be folded in the same way, with the same contrast check.
+**Batch 2 merged** — 14 screens: the web shell, the system and edge states, and the editorial console. Same theme file as batch 1 (`f074476e80`), so nothing in §3–§5 changed. What did change:
+
+1. **A second shell, specified not built.** 256 pt sidebar, 1024 pt stage, 768/1024/1280 breakpoints — recorded as `layout` tokens and governed by [the responsive strategy](10-responsive-strategy.md).
+2. **The states gap closed.** `StateView` and `InlineBanner` are real components, wired into My Dates, and catalogued live in the internal System states screen.
+3. **The logo became assets.** Vector master, in-app mark, icon set, splash, favicon — no manual exports.
+4. **Editorial reclassified.** `code-22` is an internal tool, not a user screen, and stays out of the app bundle.
+
+Full record: [docs/09 §7–13](09-stitch-merge.md).
 
 ## 11. Open questions
 
-1. **Does the Stitch direction have a brand colour already?** If so, the palette in §3 is replaced, not decorated — one accent, verified for contrast.
-2. **Is there a logo and wordmark?** "Mark The Date" is long for a tab bar; the mark needs a compact form (the `date` glyph or `MTD`), decided once.
+1. ~~**Does the Stitch direction have a brand colour already?**~~ **Answered:** yes — the export's palette, confirmed by the logo. Adopted in §3, not decorated.
+2. ~~**Is there a logo and wordmark?**~~ **Answered:** yes — supplied, vectorised, and shipped as mark plus icon set. The tab bar carries icons; the mark appears once per screen (app bar, About). The wordmark is set in Bodoni Moda rather than drawn as paths, so it stays crisp at every size.
 3. **Serif or sans for the display style?** A serif display would differentiate visually from calendar utilities; it also needs extended-Latin coverage for diacritics.
 4. **Illustration or photography?** Illustration is culturally safer and cheaper to license; photography implies a stock-library cost and representation decisions.
 5. **Does dark mode ship in Release 1?** The tokens support it; shipping it doubles visual review, so decide explicitly rather than by default.
 6. **Density default** — comfortable, with compact as a setting? That is the recommendation.
+7. **When does the web shell ship?** Four conditions in [docs/10 §7](10-responsive-strategy.md); the short version is that content and accounts must exist first.
+8. **Do the logo hexes become the UI tokens at some later date?** Only if the palette is ever re-cut for print-and-screen parity; today the difference is imperceptible and re-cutting would invalidate the verified pairs.

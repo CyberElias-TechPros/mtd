@@ -6,6 +6,8 @@ import { Text } from '../components/Text';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
+import { BrandLockup } from '../components/BrandMark';
+import { useAppNavigation } from '../navigation/types';
 
 type RowProps = {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
@@ -64,6 +66,7 @@ function Row({ icon, label, detail, value, onValueChange, onPress }: RowProps) {
 
 export function SettingsScreen() {
   const theme = useTheme();
+  const navigation = useAppNavigation();
   const [observances, setObservances] = React.useState(true);
   const [personalReminders, setPersonalReminders] = React.useState(true);
   const [analytics, setAnalytics] = React.useState(false);
@@ -125,7 +128,7 @@ export function SettingsScreen() {
         <SectionHeader title="About" />
         <Card>
           <View style={{ rowGap: theme.spacing.xs }}>
-            <Text variant="h3">Mark The Date</Text>
+            <BrandLockup size={30} />
             <Text variant="caption" color="textMuted">
               Version 0.1.0 · scaffold · sample content
             </Text>
@@ -134,6 +137,19 @@ export function SettingsScreen() {
               <Chip label="Local-first" variant="neutral" />
             </View>
           </View>
+        </Card>
+      </View>
+
+      <View>
+        <SectionHeader title="Internal" />
+        <Card>
+          <Row
+            icon="tune"
+            label="System & edge states"
+            detail="Offline, empty, error, conflict, and permission states, live"
+            onPress={() => navigation.navigate('SystemStates')}
+          />
+          <Row icon="fact-check" label="Content verification log" detail="Editorial console — not built yet" />
         </Card>
       </View>
     </ScrollView>

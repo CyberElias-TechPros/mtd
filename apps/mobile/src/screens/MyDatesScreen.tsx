@@ -8,6 +8,7 @@ import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
 import { TextField } from '../components/TextField';
 import { PersonalDateCard } from '../components/OccasionCard';
+import { StateView } from '../components/StateView';
 import { upcomingPersonalDates } from '../data/mock';
 
 export function MyDatesScreen() {
@@ -37,11 +38,21 @@ export function MyDatesScreen() {
         </Text>
       </View>
 
-      <View style={{ rowGap: theme.spacing.sm }}>
-        {dates.map((d) => (
-          <PersonalDateCard key={d.id} personalDate={d} date={d.date} />
-        ))}
-      </View>
+      {dates.length === 0 ? (
+        <StateView
+          icon="favorite-border"
+          title="No dates yet"
+          body="Add a birthday, an anniversary, or a day you want to remember. It stays on this device."
+          actionLabel="Add your first date"
+          onAction={() => setSheetOpen(true)}
+        />
+      ) : (
+        <View style={{ rowGap: theme.spacing.sm }}>
+          {dates.map((d) => (
+            <PersonalDateCard key={d.id} personalDate={d} date={d.date} />
+          ))}
+        </View>
+      )}
 
       <Button label="Add a date" icon="add" onPress={() => setSheetOpen(true)} fullWidth />
 

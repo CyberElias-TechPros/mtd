@@ -8,6 +8,7 @@ import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { DatePill } from '../components/DatePill';
 import { SectionHeader } from '../components/SectionHeader';
+import { BrandMark } from '../components/BrandMark';
 import { SourceLine } from '../components/OccasionCard';
 import {
   ideas,
@@ -52,7 +53,7 @@ export function HomeScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.canvas }}
       contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
     >
-      {/* Top app bar — MTD / DEC 10 */}
+      {/* Top app bar — mark / DEC 10 */}
       <View
         style={{
           paddingTop: insets.top + theme.spacing.sm,
@@ -66,10 +67,7 @@ export function HomeScreen() {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs }}>
-          <Text variant="h2">MTD</Text>
-          <Text variant="mono" color="textMuted">
-            /
-          </Text>
+          <BrandMark size={26} accessibilityLabel="Mark The Date" />
           <Text variant="mono" color="textSecondary" tabular>
             {monoDate}
           </Text>

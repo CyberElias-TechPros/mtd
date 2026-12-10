@@ -50,11 +50,18 @@ The plan is the project's source of truth and is maintained as these documents:
 7. [Dual-core decision](docs/06-dual-core-decision.md) — why both halves are equal, the shared occasion model, and what would make the team reverse it.
 8. [Events and social scope](docs/07-events-social-scope.md) — group invitations and RSVP: recommended; public listings: gated to verified hosts; public media: refused for now, with reasons and the minimum defensible version.
 9. [Design system foundation](docs/08-design-system.md) — verified colour tokens, type scale, 40 components, and the build order for the first 30 routes. Machine-readable in [`design/tokens.json`](design/tokens.json).
-10. [Stitch merge record](docs/09-stitch-merge.md) — the 14-screen export folded into the token system: what was adopted, what was corrected, and what is still missing.
+10. [Stitch merge record](docs/09-stitch-merge.md) — both export batches (28 screens) folded into the token system: what was adopted, what was corrected, and what is still missing.
+11. [Responsive strategy](docs/10-responsive-strategy.md) — why the mobile app is the product of record, the two-shell contract, breakpoints, and the conditions for building the web shell.
 
 ## Code
 
-The app lives in [`apps/mobile`](apps/mobile/README.md) — Expo SDK 58, React Native, TypeScript. It builds and typechecks clean (`tsc --noEmit`, `expo export`), and currently ships the design tokens, the core component set, five-tab navigation, and the dual-core Home with sample data. No persistence, reminders, or backend yet; that order is deliberate.
+The app lives in [`apps/mobile`](apps/mobile/README.md) — Expo SDK 58, React Native, TypeScript. It builds and typechecks clean (`tsc --noEmit`, `expo export`), and currently ships the design tokens, the core component set, the official mark and icon set, five-tab navigation, the dual-core Home, and the system and edge states (offline, empty, error, permission, conflict) as live components.
+
+The brand is drawn from the supplied logo: a vector master at [`design/brand/mark.svg`](design/brand/mark.svg), rendered in-app with `react-native-svg`, and exported to icon, adaptive icon, splash, and favicon by one script. The mark's colours are recorded beside the UI palette, not instead of it — see [the design system](docs/08-design-system.md) §3.
+
+The Stitch export arrived in two batches: 14 phone screens, then 14 web, state, and editorial screens. The theme was identical across all 28. The web shell is specified, not built — see [the responsive strategy](docs/10-responsive-strategy.md).
+
+No persistence, reminders, or backend yet; that order is deliberate.
 
 ```bash
 cd apps/mobile && npm install && npx expo start

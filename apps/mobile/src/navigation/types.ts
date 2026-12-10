@@ -12,6 +12,7 @@ export type RootTabParamList = {
 export type RootStackParamList = {
   Tabs: undefined;
   Settings: undefined;
+  SystemStates: undefined;
   ObservanceDetail: { id: string };
 };
 

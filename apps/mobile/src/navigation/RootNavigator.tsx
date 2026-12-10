@@ -10,6 +10,7 @@ import { MyDatesScreen } from '../screens/MyDatesScreen';
 import { IdeasScreen } from '../screens/IdeasScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ObservanceDetailScreen } from '../screens/ObservanceDetailScreen';
+import { SystemStatesScreen } from '../screens/SystemStatesScreen';
 import type { RootStackParamList, RootTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -84,6 +85,11 @@ export function RootNavigator() {
     >
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Stack.Screen
+        name="SystemStates"
+        component={SystemStatesScreen}
+        options={{ title: 'System states' }}
+      />
       <Stack.Screen
         name="ObservanceDetail"
         component={ObservanceDetailScreen}

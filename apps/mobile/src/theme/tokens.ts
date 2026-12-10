@@ -184,6 +184,43 @@ export const sizing = {
   pageMargin: 24,
 } as const;
 
+/**
+ * Brand asset colours — the logo's own palette, sampled from the supplied
+ * master artwork. These are for the mark, the icon set, the splash, and print.
+ * They do not replace semantic tokens: the app canvas stays the export's
+ * #FFF8F6, which is within five units of the logo cream and already verified
+ * for every text pair. Only `ribbon` is used decoratively in the UI.
+ */
+export const brandAsset = {
+  /** Logo ground. Icons, splash, and app-store art. */
+  cream: '#FAF5F1',
+  /** Bookmark ribbon. Decorative only: 1.9:1 on cream, never text or an icon. */
+  ribbon: '#E7B49F',
+  /** Wordmark and arch line. Two units from `brand`, so `brand` wins in UI. */
+  ink: '#3D251B',
+  /** The day itself. Matches the teal family the export already uses. */
+  dial: '#0D3630',
+} as const;
+
+/**
+ * Layout contract. The app is one column capped at 448 pt; the Stitch web set
+ * is a different shell (docs/10-responsive-strategy.md) and needs a sidebar and
+ * a wider stage. Declared here so the web shell has a contract before it is
+ * built, and so no screen invents its own breakpoint.
+ */
+export const layout = {
+  /** Mobile reading measure, from the export's `max-w-md`. */
+  appMaxWidth: 448,
+  /** Web content stage, from the export's `max-w-5xl`. */
+  contentMaxWidth: 1024,
+  /** Web persistence nav rail, from the export's `w-64`. */
+  sidebarWidth: 256,
+  /** Widths at which the web shell changes structure, in pt. */
+  breakpoints: { compact: 0, medium: 768, expanded: 1024, wide: 1280 },
+  pageMargin: { compact: 16, medium: 24, wide: 32 },
+  columns: { compact: 1, medium: 2, expanded: 3 },
+} as const;
+
 export const easing = {
   standard: [0.2, 0, 0, 1] as const,
   enter: [0, 0, 0, 1] as const,
