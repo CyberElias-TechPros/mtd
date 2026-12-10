@@ -104,12 +104,12 @@ Five bottom tabs, with Settings reached from the header rather than occupying a 
 | ID | Screen | Purpose and primary actions | Phase |
 | --- | --- | --- | --- |
 | ONB-01 | Launch / splash | Load local data, restore session, route to onboarding or Home. No user action. | MVP |
-| ONB-02 | Welcome | Explain the proposition in one screen; "Get started" or "I already have an account". | MVP |
+| ONB-02 | Welcome | Explain the dual proposition in one screen — know what today means for the world, and for the people you love; "Get started" or "I already have an account". | MVP |
 | ONB-03 | Region and country | Pick the country whose observances lead the experience; "Show all regions" and skip both allowed. | MVP |
 | ONB-04 | Language | Choose interface and content language; falls back to device locale. | MVP |
 | ONB-05 | Interests | Choose which observance categories appear on Home; all selectable, none required. | MVP |
 | ONB-06 | Notification primer | Explain reminder value in context, then request OS permission; graceful decline path. | MVP |
-| ONB-07 | First personal date | Invite the user to add one birthday or anniversary; skippable, reuses PER-03. | MVP |
+| ONB-07 | First personal date | Offered **after** real content is visible, never before; invite one birthday or anniversary, explain local-only storage at the point of entry, allow skip. Reuses PER-03. | MVP |
 | ONB-08 | Guest or account | State that the app works without an account and what an account adds later. | V1 |
 | ONB-09 | Handoff to Home | Short confirmation of choices with a way back into onboarding settings. | MVP |
 | ONB-10 | What's new | Post-update release notes for returning users. | V1 |
@@ -118,7 +118,7 @@ Five bottom tabs, with Settings reached from the header rather than occupying a 
 
 | ID | Screen | Purpose and primary actions | Phase |
 | --- | --- | --- | --- |
-| HOME-01 | Home dashboard | Today's observances, next personal dates, one or two ideas, offline/stale indicator. | MVP |
+| HOME-01 | Home dashboard | **The merge point for both halves.** Three bands in fixed order: today in the world, coming up for you, and where the two intersect. Plus one or two ideas and an offline/stale indicator. | MVP |
 | HOME-02 | Today's observances | Full list for today, including minor observances collapsed on Home. | MVP |
 | HOME-03 | Weekly briefing | "This week" summary of observances and personal dates with preparation prompts. | V1 |
 | HOME-04 | Edit home | Choose which modules appear and in what order. | V1 |
@@ -329,9 +329,9 @@ To keep scope bounded, these are not designed or built:
 
 ## 18. Open questions this inventory exposes
 
-1. **Tab label conflict.** The refined plan names the personal tab "My Dates"; the comprehensive plan names it "My People". Recommendation: **My Dates** for the MVP, because the MVP stores events rather than contacts, and members, work milestones, and memorials are not people. Revisit "My People" in V1 when PER-09 adds recipient profiles.
+1. ~~**Tab label conflict.**~~ **Resolved: My Dates.** The comprehensive plan has been aligned to it. The MVP stores events rather than contacts, and milestones, work anniversaries, and memorials are not people. Revisit "My People" at V1 only if recipient profiles (PER-09) become the organising unit.
 2. **Six tabs is too many.** Both plans list Settings as a tab. Recommendation: five tabs plus Settings in the header, as in §2.
-3. **Home and Today's observances overlap.** Recommendation: keep both, with Home showing a capped list and a "see all" into HOME-02, so Home stays scannable on small screens.
+3. ~~**Home and Today's observances overlap.**~~ **Resolved.** Home is the merge point for both halves, showing a capped observance list and a capped personal list; HOME-02 carries the full observance list for the day. Home must stay scannable on small screens, which is the constraint that settles the composition.
 4. **Where do ideas live for past occasions?** Recommendation: saved items (SAV-01) plus SAV-03 handled items, rather than a new surface.
 5. **Account screens before accounts exist.** ACC and PRV-07/08 must not ship as dead ends; gate them behind the V1 account module.
 6. **Export is MVP.** PRV-05 is listed in the MVP despite local-only data, because it is the user's only recourse if the app is removed. Confirm this is acceptable scope.

@@ -20,6 +20,8 @@ A calendar-holiday-birthday-gift-charity-facebook hybrid loses to a focused prod
 
 What actually wins the category is **depth in one job, with breadth hidden behind it.** The user should experience one promise — *never miss a meaningful day, always know what to do about it* — while the product quietly contains a relationship graph, a verified global calendar, a cultural reference, and a giving layer.
 
+> **Scope note (updated).** The product now serves two equal cores, public discovery and private remembrance, per the [dual-core decision](06-dual-core-decision.md). That is not a contradiction of the sentence above: the *one job* is the day, and the two cores are two scopes of the same job — what this day means in the world, and what it means to you. The refusal of general-purpose breadth still stands.
+
 So this document does not list everything possible. It names the capabilities that **add value on top of the existing promise**, scores them on whether they create defensibility, and rejects the ones that would make the product average at more things.
 
 ### The category Mark The Date can own
@@ -427,7 +429,7 @@ Each cluster should be tied to a measurable outcome, or it should not be built.
 
 ## 12. Open decisions
 
-1. **Is the primary identity personal remembrance or global discovery?** The capability set differs materially. Recommendation: personal remembrance leads, global observance is the differentiator that makes it credible.
+1. ~~**Is the primary identity personal remembrance or global discovery?**~~ **Resolved: both, as equal cores.** See the [dual-core decision](06-dual-core-decision.md). The recommendation previously made here — remembrance leading — was overruled. Both halves ship in Release 1 and share one occasion model; if evidence later shows dual users do not retain better, the decision is revisited on that evidence rather than on preference.
 2. **Which single organization vertical first?** Recommendation: workplaces (HR/people-ops), because the budget exists and the calendar pain is real.
 3. **Do wishlists come before commerce?** Recommendation: yes — the recipient's list is valuable without any transaction, and it tests demand without payment complexity.
 4. **Is an API genuinely licensable?** Must be answered by source-licence review before it appears on any roadmap.

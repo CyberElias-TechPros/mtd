@@ -2,7 +2,11 @@
 
 **Remember what matters. Celebrate with purpose.**
 
-Mark The Date is a personal and global observance companion. It helps people discover what day it is around the world, remember the personal dates that matter to them, and find a thoughtful way to mark each occasion — a gift, a message, an experience, a kindness, or community service.
+**Know what today means — for the world, and for the people you love.**
+
+Mark The Date is built on two equal cores. **Global discovery** tells you what today is around the world: public holidays, religious and cultural occasions, awareness days, and commemorations, each with its sources. **Personal remembrance** keeps the dates that matter to you — birthdays, anniversaries, milestones, memorials — with reminders you control. Both feed one action layer: a gift, a message, an experience, a kindness, or community service.
+
+Neither half is a funnel to the other. They share one occasion model, one calendar, and one set of actions, which is what makes serving both affordable. See [the dual-core decision](docs/06-dual-core-decision.md).
 
 The name replaces the earlier working title **Daymark**. Nothing in the product scope, strategy, or architecture changed with the rename; only the name did. See [the rename record](docs/00-name-change.md) for what that touches.
 
@@ -42,6 +46,7 @@ The plan is the project's source of truth and is maintained as these documents:
 4. [App planning framework](docs/03-app-planning-framework.md) — the reusable 24-area framework, with Mark The Date as the worked example.
 5. [Complete screen inventory](docs/04-screen-inventory.md) — every screen and state, phased across MVP, V1, and V2, with the navigation model.
 6. [Capability expansion](docs/05-capability-expansion.md) — what else the product could offer, scored and sequenced, with the features and business lines deliberately refused.
+7. [Dual-core decision](docs/06-dual-core-decision.md) — why both halves are equal, the shared occasion model, and what would make the team reverse it.
 
 ## Status
 

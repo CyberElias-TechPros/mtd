@@ -67,9 +67,11 @@ Make global observances and personal occasions easier to discover, understand, r
 
 ### Positioning
 
-Mark The Date is a personal occasion and global observance companion that combines a world calendar with private reminders and practical inspiration.
+Mark The Date has two equal cores: **global discovery** (what today means in the world) and **personal remembrance** (what today means to you). Both feed one action layer of gifts, messages, and meaningful acts.
 
-It should occupy a position between a conventional calendar, a holiday-reference resource, and a celebration-planning assistant.
+It occupies a position between a conventional calendar, a holiday-reference resource, and a celebration-planning assistant — and it is the only one of the three that knows what you did about the occasion last year.
+
+Neither half is a funnel to the other. They share one occasion model, one calendar, and one action layer; see the [dual-core decision](06-dual-core-decision.md).
 
 ### Product principles
 
@@ -103,6 +105,8 @@ Although the intended audience is international, the initial product should not 
 ### Initial market approach
 
 Use a **global product with phased content coverage**, rather than a product limited to one country or a product that claims complete worldwide coverage.
+
+Both halves of the product are in scope from Release 1. They play different roles: discovery is the **acquisition surface** — shareable, searchable, and cheap to explain in a store listing — while remembrance is the **retention surface** — private, annual, and increasingly hard to replace. Deferring either half is not an option under the [dual-core decision](06-dual-core-decision.md); if scope must be cut, cut breadth within each half instead.
 
 This means:
 
