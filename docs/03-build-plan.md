@@ -47,7 +47,7 @@ reminder, and a refused permission leaves the date in place.
 ```
 typecheck (tsc --noEmit, strict + noUncheckedIndexedAccess)
   → lint (eslint --max-warnings=0)
-  → tests (86, node:test, including the store contract on real SQLite)
+  → tests (99, node:test, including the store contract on real SQLite)
   → schema (16 checks against a real SQLite engine)
   → export (android + web bundles must build)
 ```

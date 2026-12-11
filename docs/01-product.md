@@ -78,9 +78,20 @@ publish. Those are the seeds of the social product the roadmap defers (docs/03
 
 ## 4. The one metric
 
-**Acknowledged reminders: the share of scheduled reminders a user acts on (opens
-the app and marks the day done) within 48 hours.** Not DAU, not notifications
-sent, not records created.
+**Reminder → action: of the reminders that came due in the last seven days, the
+share that led to the app being opened that day or the next morning.** Not DAU,
+not notifications sent, not records created.
+
+It is measured, and it is measured on the device. `domain/metrics.ts` computes it
+from a stored list of the days the app was opened (`domain/openHistory.ts`, capped
+at 90 dates), and Settings → Internal shows the number to the person it describes.
+No SDK, no server, no device id: a product that says nothing leaves the device
+cannot ship a vendor in to watch retention.
+
+The honest limitation: this counts an **open**, not an acknowledged *done*. A
+"done" action on a date is the next increment; until it exists the metric
+over-counts people who opened the app for another reason. It is still the right
+number to steer by, because it can only rise when a reminder arrives in time.
 
 Why this one: it is the only number that goes up when the promise is kept. A
 record with no reminder, or a reminder that arrives late, both show up here as

@@ -44,7 +44,7 @@ npm run check        # what CI runs
 ```
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
-  → 86 tests (node:test, no device, no simulator)
+  → 99 tests (node:test, no device, no simulator)
   → 16 schema checks against a real SQLite engine
 ```
 

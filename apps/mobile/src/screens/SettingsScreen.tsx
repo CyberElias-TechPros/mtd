@@ -10,6 +10,9 @@ import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
 import { removeAllDates } from '../data/personalDatesRepository';
 import { buildExport } from '../data/export';
+import { loadOpenDates } from '../data/appOpens';
+import { describeReminderAction, reminderActionStats } from '../domain/metrics';
+import { todayISO } from '../domain/occurrence';
 import { usePersonalDates } from '../hooks/usePersonalDates';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
@@ -88,6 +91,19 @@ export function SettingsScreen() {
   const reminders = useReminders();
   const { records } = usePersonalDates();
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [openDates, setOpenDates] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    let alive = true;
+    void loadOpenDates().then((dates) => {
+      if (alive) setOpenDates(dates);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const reminderAction = reminderActionStats(records, openDates, { today: todayISO() });
   const exportText = React.useMemo(() => (exportOpen ? buildExport(records) : ''), [exportOpen, records]);
 
   const remindersOffDevice = reminders.permission === 'unsupported';
@@ -228,12 +244,23 @@ export function SettingsScreen() {
             detail="Offline, empty, error, conflict, and permission states, live"
             onPress={() => navigation.navigate('SystemStates')}
           />
+          <Row
+            icon="insights"
+            label="Reminder → action"
+            detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
+          />
+          <Text variant="caption" color="textMuted" style={{ paddingHorizontal: theme.spacing.md }}>
+            The one metric this product is judged on: of the reminders that came due in the last{' '}
+            {reminderAction.windowDays} days, how many led to the app being opened on the day. It is computed
+            from {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no
+            device id, nothing sent.
+          </Text>
           <Row icon="fact-check" label="Content review log" detail="Editorial console — not built yet" />
           {confirmWipe ? (
             <View style={{ rowGap: theme.spacing.sm, paddingVertical: theme.spacing.xs }}>
               <Text variant="caption" color="textSecondary">
-                This deletes every personal date on this device, including the samples, and will not restore
-                them. Nothing leaves the device either way.
+                This deletes every personal date on this device and cannot be undone. The catalogue and your
+                settings stay. Nothing leaves the device either way.
               </Text>
               <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
                 <Button

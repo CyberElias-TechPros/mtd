@@ -96,21 +96,26 @@ apps/mobile
 ├── index.ts                   Expo entry
 ├── app.json                   name, slug, scheme (mtd), bundle ids
 └── src
-    ├── components/            the component set + BrandMark, StateView, InlineBanner, Skeleton
+    ├── components/            the component set + BrandMark, StateView, InlineBanner, Skeleton, ErrorBoundary
     ├── data/
-    │   ├── personalDateStore.ts   the store contract + first-run seed
-    │   ├── store.native.ts        SQLite implementation (device)
+    │   ├── personalDateStore.ts   the store contract (nothing is seeded)
+    │   ├── sqliteStore.ts         the store logic, over a six-method engine
+    │   ├── store.native.ts        expo-sqlite adapter (device)
+    │   ├── storeContract.ts       the 11 cases both stores must pass
     │   ├── store.ts               localStorage implementation (web preview)
     │   ├── schema.ts              DDL, migrations, every query the store runs
+    │   ├── export.ts              the JSON export the user copies
     │   ├── personalDatesRepository.ts  one snapshot, shared by every screen
     ├── content/
-    │   ├── catalogue.ts           seed catalogue + ideas (27 records, 20 countries)
+    │   ├── catalogue.ts           48 curated records with sources + ideas
     │   └── contentRepository.ts   cache-first load, staleness, refresh seam
     ├── domain/
     │   ├── occurrence.ts          recurrence maths (pure, tested)
     │   ├── observance.ts          date rules, ranked search, coverage (pure, tested)
     │   ├── content.ts             freshness rules and banner wording (pure, tested)
     │   ├── reminders.ts           reminder planning (pure, tested)
+    │   ├── metrics.ts             reminder → action, the one metric (pure, tested)
+    │   ├── openHistory.ts         the stored open dates, capped (pure, tested)
     │   └── personalDate.ts        record, validation, labels (pure, tested)
     ├── hooks/                 usePersonalDates, useUpcomingPersonalDates, useReminders, useContent
     ├── notifications/

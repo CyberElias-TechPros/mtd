@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { AppState, View, ActivityIndicator } from 'react-native';
 import {
   NavigationContainer,
   DarkTheme,
@@ -15,6 +15,8 @@ import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { recordOpen } from './src/data/appOpens';
+import { todayISO } from './src/domain/occurrence';
 import { initReminders } from './src/notifications/reminderService';
 
 /** Maps our tokens onto React Navigation's theme so system UI matches the app. */
@@ -26,6 +28,21 @@ function ThemedApp() {
   // never opens Settings still gets their reminders re-planned after an update.
   React.useEffect(() => {
     void initReminders();
+  }, []);
+
+  /**
+   * The one metric needs one fact: was the app opened today? Recorded on launch
+   * and on every return to the foreground, written as a date to the local store,
+   * never sent anywhere (docs/01 §4). Failure is ignored on purpose — a metric is
+   * not worth a crash on launch.
+   */
+  React.useEffect(() => {
+    const note = () => void recordOpen(todayISO()).catch(() => undefined);
+    note();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') note();
+    });
+    return () => subscription.remove();
   }, []);
 
   const navTheme: NavTheme = {
