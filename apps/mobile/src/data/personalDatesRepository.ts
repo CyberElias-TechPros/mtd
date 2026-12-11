@@ -15,6 +15,7 @@ import {
   type PersonalDate,
   type PersonalDateDraft,
 } from '../domain/personalDate';
+import { mergeImport } from '../domain/import';
 import { getStore } from './store';
 import type { PersonalDateStore } from './personalDateStore';
 
@@ -98,6 +99,25 @@ export async function editDate(id: string, draft: PersonalDateDraft): Promise<Pe
 export async function removeDate(id: string): Promise<void> {
   await withStore((store) => store.remove(id));
   await load();
+}
+
+/**
+ * Restores records from an export. Additive and non-destructive: an import can
+ * add dates and can never overwrite or delete one that is already stored.
+ *
+ * The snapshot is loaded first, because merging against an empty snapshot would
+ * happily insert a second copy of everything.
+ */
+export async function importDates(records: PersonalDate[]): Promise<{ added: number; duplicates: number }> {
+  if (snapshot.status !== 'ready') await load();
+
+  const { added, duplicates } = mergeImport(snapshot.records, records);
+  for (const record of added) {
+    await withStore((store) => store.insert(record));
+  }
+  if (added.length > 0) await load();
+
+  return { added: added.length, duplicates };
 }
 
 /** Clears every date. There is nothing to restore: templates are the only starting point. */

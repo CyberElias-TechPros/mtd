@@ -1,5 +1,6 @@
 import React from 'react';
 import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 
@@ -15,16 +16,18 @@ export type TextFieldProps = {
   keyboardType?: KeyboardTypeOptions;
   maxLength?: number;
   returnKeyType?: 'done' | 'next' | 'search';
-  /** Dates and counts use the mono face, as the export does for date inputs. */
+  /** Dates and counts use the mono face, as an almanac's tables do. */
   mono?: boolean;
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
 };
 
 /**
- * Input from the export: 16 pt radius, raised surface, label above.
+ * Input. Flat label above, a soft raised field below, and a focus ring in the
+ * ember accent that appears as a second border rather than by changing weight,
+ * so the field does not shift when it gains focus.
  *
- * One deliberate change: the border uses `borderStrong` rather than the
- * decorative hairline. The export's input border is 1.6:1 against the canvas,
- * which fails the 3:1 non-text minimum for a control boundary.
+ * The border is `borderStrong`, not the decorative hairline: a control's
+ * boundary has to clear 3:1.
  */
 export function TextField({
   label,
@@ -39,50 +42,73 @@ export function TextField({
   maxLength,
   returnKeyType,
   mono = false,
+  icon,
 }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = React.useState(false);
 
-  const borderColor = error
-    ? theme.colors.danger
-    : focused
-      ? theme.colors.borderFocus
-      : theme.colors.borderStrong;
+  const borderColor = error ? theme.colors.danger : focused ? theme.colors.brand : theme.colors.borderStrong;
 
   return (
-    <View style={{ rowGap: theme.spacing.xs }}>
-      <Text variant="label" color="textSecondary">
-        {label}
+    <View style={{ rowGap: 6 }}>
+      <Text variant="eyebrow" color="textMuted">
+        {label.toUpperCase()}
       </Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={theme.colors.textMuted}
-        multiline={multiline}
-        autoFocus={autoFocus}
-        keyboardType={keyboardType}
-        maxLength={maxLength}
-        returnKeyType={returnKeyType}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        accessibilityLabel={label}
-        accessibilityHint={helper}
-        maxFontSizeMultiplier={2}
+
+      <View
         style={{
-          minHeight: multiline ? 96 : 48,
-          borderRadius: theme.radius.lg,
-          borderWidth: 1,
+          flexDirection: 'row',
+          alignItems: multiline ? 'flex-start' : 'center',
+          columnGap: theme.spacing.xs,
+          borderRadius: theme.radius.md,
+          borderWidth: focused ? 2 : 1,
           borderColor,
           backgroundColor: theme.colors.surfaceRaised,
-          color: theme.colors.textPrimary,
           paddingHorizontal: theme.spacing.sm,
-          paddingVertical: theme.spacing.sm,
-          fontFamily: mono ? theme.type.mono.fontFamily : theme.type.body.fontFamily,
-          fontSize: mono ? theme.type.mono.fontSize : theme.type.bodyLg.fontSize,
-          textAlignVertical: multiline ? 'top' : 'center',
+          ...(focused ? theme.shadows.soft : null),
         }}
-      />
+      >
+        {icon ? (
+          <MaterialIcons
+            name={icon}
+            size={18}
+            color={focused ? theme.colors.brand : theme.colors.textMuted}
+            style={{ marginTop: multiline ? 14 : 0 }}
+          />
+        ) : null}
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={theme.colors.textMuted}
+          multiline={multiline}
+          autoFocus={autoFocus}
+          keyboardType={keyboardType}
+          maxLength={maxLength}
+          returnKeyType={returnKeyType}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel={label}
+          accessibilityHint={helper}
+          maxFontSizeMultiplier={2}
+          style={{
+            flex: 1,
+            minHeight: multiline ? 100 : 50,
+            color: theme.colors.textPrimary,
+            paddingVertical: theme.spacing.sm,
+            fontFamily: mono ? theme.type.mono.fontFamily : theme.type.bodyLg.fontFamily,
+            fontSize: mono ? 14 : theme.type.bodyLg.fontSize,
+            lineHeight: mono ? 20 : 24,
+            textAlignVertical: multiline ? 'top' : 'center',
+          }}
+        />
+        {maxLength ? (
+          <Text variant="mono" color="textDisabled" style={{ marginTop: multiline ? 16 : 0 }}>
+            {value.length}/{maxLength}
+          </Text>
+        ) : null}
+      </View>
+
       {error ? (
         <Text variant="caption" color="danger" accessibilityRole="alert">
           {error}
@@ -90,11 +116,6 @@ export function TextField({
       ) : helper ? (
         <Text variant="caption" color="textMuted">
           {helper}
-        </Text>
-      ) : null}
-      {maxLength ? (
-        <Text variant="mono" color="textMuted" align="right">
-          {value.length}/{maxLength}
         </Text>
       ) : null}
     </View>

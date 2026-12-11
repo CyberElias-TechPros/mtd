@@ -134,7 +134,17 @@ export async function refreshCatalog({ now = new Date() }: { now?: Date } = {}):
 
 /**
  * Loads once per session: cache first (instant, possibly stale), then refreshes
- * in the background so the first screen is never waiting on content.
+ * **only when it needs to**.
+ *
+ * This used to refresh on every launch, which had two consequences, both bad:
+ * `stale` could never be observed (each load rewrote `fetchedAt` to now, so the
+ * freshness check downstream was always false), and every cold start wrote the
+ * whole catalogue back to disk for no reason. A cache with a seven-day window
+ * that is rewritten every time you open the app is not a cache.
+ *
+ * So: a fresh cache is used as-is; a missing, unreadable, old, or
+ * different-version cache is replaced. Pull-to-refresh on Home and Explore calls
+ * `refreshCatalog` directly, which is the way to force it.
  */
 export async function ensureCatalogLoaded(): Promise<void> {
   if (snapshot.status === 'ready' || loading) return loading ?? Promise.resolve();
@@ -155,6 +165,10 @@ export async function ensureCatalogLoaded(): Promise<void> {
           version: cached.version,
           error: null,
         });
+
+        // Fresh enough: the first paint is the answer, and there is nothing to
+        // write. The refresh below is for a cache that has actually aged out.
+        if (!stale) return;
       }
 
       await refreshCatalog();

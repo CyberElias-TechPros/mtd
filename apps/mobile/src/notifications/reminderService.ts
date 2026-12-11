@@ -14,7 +14,7 @@
  *    out is the OS settings screen.
  */
 import { AppState, type AppStateStatus } from 'react-native';
-import { planReminders, type ReminderPlan } from '../domain/reminders';
+import { planReminders, summariseSkipped, type ReminderPlan, type SkipReason } from '../domain/reminders';
 import { todayISO } from '../domain/occurrence';
 import {
   getSnapshot as getDatesSnapshot,
@@ -36,9 +36,23 @@ export type ReminderSnapshot = {
   enabled: boolean | null;
   permission: PermissionState | 'unknown';
   scheduled: number;
+  /**
+   * What the planner refused, by reason. `cap` is the one that used to be
+   * invisible: past 60 pending notifications the oldest dates were dropped in
+   * silence, and the user had no way to learn that half their reminders would
+   * never arrive.
+   */
+  skipped: Record<SkipReason, number>;
   nextFireDate: string | null;
   lastSyncAt: string | null;
   error: string | null;
+};
+
+const NO_SKIPS: Record<SkipReason, number> = {
+  'no-reminder': 0,
+  past: 0,
+  'once-passed': 0,
+  cap: 0,
 };
 
 const EMPTY: ReminderSnapshot = {
@@ -46,6 +60,7 @@ const EMPTY: ReminderSnapshot = {
   enabled: null,
   permission: 'unknown',
   scheduled: 0,
+  skipped: NO_SKIPS,
   nextFireDate: null,
   lastSyncAt: null,
   error: null,
@@ -57,8 +72,8 @@ const listeners = new Set<() => void>();
 let initPromise: Promise<void> | null = null;
 let reconcileInFlight: Promise<void> | null = null;
 let lastReconcileAt = 0;
-let appStateSubscribed = false;
-let datesSubscribed = false;
+let appStateSubscription: { remove: () => void } | null = null;
+let datesSubscription: (() => void) | null = null;
 let datesDebounce: ReturnType<typeof setTimeout> | null = null;
 
 function emit(next: Partial<ReminderSnapshot>): void {
@@ -79,7 +94,14 @@ export function getSnapshot(): ReminderSnapshot {
 
 function nowParts() {
   const now = new Date();
-  return { date: todayISO(now), hour: now.getHours(), minute: now.getMinutes() };
+  return {
+    date: todayISO(now),
+    hour: now.getHours(),
+    minute: now.getMinutes(),
+    // Seconds matter: without them a plan can be made for an instant inside the
+    // current minute that has already passed, and the OS never delivers it.
+    second: now.getSeconds(),
+  };
 }
 
 function readableError(error: unknown): string {
@@ -87,10 +109,19 @@ function readableError(error: unknown): string {
   return 'Reminders could not be updated. Your dates were not touched.';
 }
 
-function plansForCurrentState(): ReminderPlan[] {
-  if (!snapshot.enabled || snapshot.permission !== 'granted') return [];
+type PlanRun = { plans: ReminderPlan[]; skipped: Record<SkipReason, number> };
+
+function plansForCurrentState(): PlanRun {
+  if (!snapshot.enabled || snapshot.permission !== 'granted') {
+    return { plans: [], skipped: NO_SKIPS };
+  }
   const { records } = getDatesSnapshot();
-  return planReminders(records, { from: todayISO(), now: nowParts(), horizonDays: HORIZON_DAYS }).plans;
+  const { plans, skipped } = planReminders(records, {
+    from: todayISO(),
+    now: nowParts(),
+    horizonDays: HORIZON_DAYS,
+  });
+  return { plans, skipped: summariseSkipped(skipped) };
 }
 
 /**
@@ -110,6 +141,7 @@ export async function reconcileReminders(): Promise<void> {
         emit({
           status: 'ready',
           scheduled: 0,
+          skipped: NO_SKIPS,
           nextFireDate: null,
           lastSyncAt: new Date().toISOString(),
           error: null,
@@ -118,12 +150,13 @@ export async function reconcileReminders(): Promise<void> {
         return;
       }
 
-      const plans = plansForCurrentState();
+      const { plans, skipped } = plansForCurrentState();
       const outcome = await scheduler.sync(plans);
       emit({
         status: 'ready',
         permission: outcome.permission,
         scheduled: outcome.permission === 'granted' ? plans.length : 0,
+        skipped,
         nextFireDate: outcome.permission === 'granted' && plans[0] ? plans[0].fireDate : null,
         lastSyncAt: new Date().toISOString(),
         error: null,
@@ -140,10 +173,13 @@ export async function reconcileReminders(): Promise<void> {
 }
 
 function subscribeToForeground(): void {
-  if (appStateSubscribed) return;
-  appStateSubscribed = true;
+  if (appStateSubscription) return;
 
-  AppState.addEventListener('change', (state: AppStateStatus) => {
+  // Kept, not discarded. The subscription was created once and never removed,
+  // which is invisible in the app (there is exactly one, for the life of the
+  // process) and a leak in every test and every future remount. `dispose`
+  // below makes the lifetime explicit.
+  appStateSubscription = AppState.addEventListener('change', (state: AppStateStatus) => {
     if (state !== 'active') return;
     if (!snapshot.enabled || snapshot.permission !== 'granted') return;
     if (Date.now() - lastReconcileAt < FOREGROUND_THROTTLE_MS) return;
@@ -157,10 +193,9 @@ function subscribeToForeground(): void {
  * birthday that still fires is the worst version of this feature.
  */
 function subscribeToDateChanges(): void {
-  if (datesSubscribed) return;
-  datesSubscribed = true;
+  if (datesSubscription) return;
 
-  subscribeToDates(() => {
+  datesSubscription = subscribeToDates(() => {
     if (!snapshot.enabled || snapshot.permission !== 'granted') return;
     if (datesDebounce) clearTimeout(datesDebounce);
     datesDebounce = setTimeout(() => {
@@ -213,6 +248,7 @@ export async function setRemindersEnabled(next: boolean): Promise<void> {
         enabled: false,
         status: 'ready',
         scheduled: 0,
+        skipped: NO_SKIPS,
         nextFireDate: null,
         lastSyncAt: new Date().toISOString(),
       });
@@ -228,6 +264,7 @@ export async function setRemindersEnabled(next: boolean): Promise<void> {
         permission,
         status: 'ready',
         scheduled: 0,
+        skipped: NO_SKIPS,
         nextFireDate: null,
         error:
           permission === 'unsupported'
@@ -257,11 +294,31 @@ export async function openNotificationSettings(): Promise<void> {
   await getScheduler().openSettings();
 }
 
+/**
+ * Releases the app-lifetime subscriptions.
+ *
+ * Nothing in the shipping app calls this — the service is a singleton for the
+ * life of the process, and that is the correct lifetime. It exists so the
+ * subscriptions can be removed at all, which is what a test, a hot reload, or a
+ * future multi-window build needs.
+ */
+export function disposeReminderService(): void {
+  appStateSubscription?.remove();
+  appStateSubscription = null;
+
+  datesSubscription?.();
+  datesSubscription = null;
+
+  if (datesDebounce) clearTimeout(datesDebounce);
+  datesDebounce = null;
+
+  initPromise = null;
+}
+
 /** Test seam. */
 export function resetReminderServiceForTests(): void {
+  disposeReminderService();
   snapshot = EMPTY;
-  initPromise = null;
   reconcileInFlight = null;
   lastReconcileAt = 0;
-  appStateSubscribed = false;
 }

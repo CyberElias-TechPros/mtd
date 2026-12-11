@@ -8,23 +8,32 @@ two different totals.
 
 ## 1. What is built, today
 
-Nine destinations, all of them real screens in `apps/mobile/src/screens`, all of
-them reachable from the four tabs plus two stacks.
+**Nine screens are built**, all of them real components in
+`apps/mobile/src/screens`: five tabs (Home, Calendar, Explore, My Dates, Ideas)
+and a stack with four routes (Settings, Privacy, System states, Observance
+detail). The tenth destination in the inventory below — onboarding — is **not
+built**, and saying a bare total without that qualifier is what made this
+document contradict itself two paragraphs later.
 
 | Screen | Where | State |
 | --- | --- | --- |
-| Home | Tab 1 | Built: today, next dates, public days with a reviewed chip |
-| Calendar | Tab 2 | Built: month grid, day sheet, both halves on one grid |
+| Home | Tab 1 | Built: dark cover with today, merged timeline, intersections, an idea |
+| Calendar | Tab 2 | Built: month grid with event marks, selected day, both halves on one grid |
 | Explore | Tab 3 | Built: search, category filter, coverage panel |
 | Observance detail | Stack | Built: date rule, source links, *Remember this day* |
 | My Dates | Tab 4 | Built: list, add/edit sheet, templates, delete |
 | Ideas | Tab 5 (from My Dates) | Built: eight curated actions, no-cost option on each |
-| Settings | Stack | Built: reminders, export, reset, catalogue info |
+| Settings | Stack | Built: appearance, reminders, export, reset, internal states |
+| Privacy | Stack | Built: the whole policy, offline, rendered from `content/legal.ts` |
 | System states | Stack | Built: offline, stale cache, empty, error, permission |
 | Onboarding | — | **Not built.** Decided next (docs/03 §2). |
 
 Two things are deliberately shallow: search runs over a bundled index rather
 than a server, and Ideas is a fixed list rather than a recommendation feed.
+
+Every screen is wrapped in its own error boundary (`navigation/ScreenBoundary`),
+so a render failure costs one screen and leaves the tab bar — the way out —
+working.
 
 ## 2. The full inventory, by area
 

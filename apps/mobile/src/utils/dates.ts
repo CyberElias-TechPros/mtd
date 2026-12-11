@@ -20,13 +20,20 @@ export function toISO(year: number, month: number, day: number): ISODate {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/** Whole days from today (device-local calendar day) to the given date. */
-export function daysUntil(iso: ISODate): number {
-  const { year, month, day } = parts(iso);
-  const target = Date.UTC(year, month - 1, day);
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target - today) / 86400000);
+/**
+ * Whole days from `today` to the given date.
+ *
+ * `today` is a parameter rather than an implicit `new Date()` because a
+ * component that reads the clock without a dependency on the date cannot know
+ * when it changed — see `hooks/useToday`.
+ */
+export function daysUntil(iso: ISODate, today: ISODate = todayISO()): number {
+  const target = parts(iso);
+  const base = parts(today);
+  return Math.round(
+    (Date.UTC(target.year, target.month - 1, target.day) - Date.UTC(base.year, base.month - 1, base.day)) /
+      86400000,
+  );
 }
 
 /** Next occurrence of a recurring month/day, today included. */
@@ -38,8 +45,8 @@ export function nextOccurrence(month: number, day: number, from: Date = new Date
   return toISO(year, month, day);
 }
 
-export function relativeLabel(iso: ISODate): string {
-  const diff = daysUntil(iso);
+export function relativeLabel(iso: ISODate, today: ISODate = todayISO()): string {
+  const diff = daysUntil(iso, today);
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   if (diff === -1) return 'Yesterday';
@@ -69,4 +76,21 @@ export function formatMediumDate(iso: ISODate, locale = 'en-GB'): string {
 
 export function todayISO(from: Date = new Date()): ISODate {
   return toISO(from.getFullYear(), from.getMonth() + 1, from.getDate());
+}
+
+/**
+ * The calendar facts of a date, without a timezone in sight.
+ *
+ * `weekday` is 0–6 with Sunday at 0, the same numbering `Date#getDay` uses, so
+ * a screen can index a name table. Everything is UTC arithmetic over a date,
+ * which is what keeps "Monday" the same word in Lagos and Auckland.
+ */
+export function partsOf(iso: ISODate): {
+  year: number;
+  month: number;
+  day: number;
+  weekday: number;
+} {
+  const { year, month, day } = parts(iso);
+  return { year, month, day, weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay() };
 }

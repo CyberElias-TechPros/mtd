@@ -76,6 +76,13 @@ export const DATE_TEMPLATES: { id: string; label: string; draft: Partial<Persona
 
 export const NAME_MAX = 60;
 export const NOTE_MAX = 280;
+/**
+ * Relationship is free text, so it gets the same treatment as the note: a cap
+ * that the form, the validator, and the importer all agree on. Without it the
+ * field was the one unbounded string a user (or a pasted export) could grow
+ * without limit.
+ */
+export const RELATIONSHIP_MAX = 60;
 
 export function categoryLabel(category: PersonalCategory): string {
   return CATEGORIES.find((c) => c.value === category)?.label ?? 'Date';
@@ -159,7 +166,7 @@ export function draftFrom(record: PersonalDate): PersonalDateDraft {
   };
 }
 
-export type DraftField = 'name' | 'anchor' | 'reminderDaysBefore' | 'note';
+export type DraftField = 'name' | 'anchor' | 'reminderDaysBefore' | 'note' | 'relationship';
 
 export type ValidationResult = {
   valid: boolean;
@@ -194,6 +201,10 @@ export function validateDraft(
   }
 
   if (draft.note && draft.note.length > NOTE_MAX) errors.note = `Notes stop at ${NOTE_MAX} characters`;
+
+  const relationship = draft.relationship?.trim() ?? '';
+  if (relationship.length > RELATIONSHIP_MAX)
+    errors.relationship = `Keep this under ${RELATIONSHIP_MAX} characters`;
 
   const duplicate = existing.find(
     (record) => record.name.trim().toLowerCase() === name.toLowerCase() && record.anchor === draft.anchor,

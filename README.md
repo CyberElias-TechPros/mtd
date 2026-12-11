@@ -37,6 +37,9 @@ cd apps/mobile
 npm install
 npm start            # Expo dev server: press i, a, or w
 npm run check        # what CI runs
+
+cd ../..
+node site/scripts/check.mjs   # the four static pages, their links, and the policy
 ```
 
 `npm run check` is the gate:
@@ -44,17 +47,21 @@ npm run check        # what CI runs
 ```
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
-  → 99 tests (node:test, no device, no simulator)
+  → format (prettier)
+  → 154 tests (node:test, no device, no simulator; includes the Android channel
+    and iOS permission-enum checks)
   → 16 schema checks against a real SQLite engine
+  → design tokens (design/tokens.json must match src/theme/tokens.ts)
 ```
 
 The tests cover date rules (Easter both ways), occurrence arithmetic, reminder
-planning, search ranking, coverage, the data export, and — since the engine seam
-landed — the **shipping SQLite store itself**, run against `node:sqlite` in CI.
+planning, search ranking, coverage, the data export **and import**, record
+validation, the shared store view, and — since the engine seam landed — the
+**shipping SQLite store itself**, run against `node:sqlite` in CI.
 What they cannot cover is anything with a screen: no rendering, no screen reader,
 no notification delivery. That gap is stated in the docs rather than papered over.
 
-## The six documents
+## The nine documents
 
 | Doc | What it settles |
 | --- | --- |
@@ -64,6 +71,9 @@ no notification delivery. That gap is stated in the docs rather than papered ove
 | [04 · Design system](docs/04-design-system.md) | Tokens with measured contrast, targets (measured too), components |
 | [05 · Data and reminders](docs/05-data-and-reminders.md) | Schema v2, migrations, the store contract, notification rules |
 | [06 · Content and coverage](docs/06-content-and-coverage.md) | Date rules, cache, search, and coverage measured against 195 countries |
+| [07 · Android](docs/07-android.md) | Build profiles, manifest guarantees, notification channel, system chrome, device test list |
+| [08 · Launch](docs/08-launch.md) | What is left before this can be published, and who owns each item |
+| [09 · Store listing](docs/09-store-listing.md) | Play and App Store copy, measured; graphics, data-safety and rating answers |
 
 Earlier planning ran to fifteen documents and 5,000 lines — more prose than code.
 It is in the git history, not in the tree. Everything still true was folded into
@@ -72,21 +82,28 @@ these six.
 ## Repository map
 
 ```
+site/                 mtd.name.ng — four static pages, no build, no scripts
 apps/mobile/          the product: Expo + React Native + SQLite
   src/domain/         pure logic: dates, occurrences, reminders, observances
-  src/data/           the store contract, SQLite engine, cache, export
+  src/data/           the store contract, SQLite engine, cache, export + import
   src/content/        the curated catalogue and its read path
+  src/content/legal.ts  the privacy policy, as data, rendered in the app
   src/screens/        nine screens
   src/components/     the design system, in code
 design/               tokens.json, brand assets, Stitch exports
-docs/                 the six documents above
-.github/workflows/    CI: typecheck, lint, tests, schema, both exports
+docs/                 the nine documents above
+.github/workflows/    CI: typecheck, lint, format, tests, schema, tokens, both
+                      exports, and the Android manifest
 ```
 
 ## Two claims, and what backs them
 
 **"Nothing leaves the device."** There is no network code outside the source links
-on an observance page. The store is SQLite; the export is a text block the user
+on an observance page, and no analytics, crash reporter or third-party SDK
+anywhere in the app. The policy that says so is in three places —
+[`PRIVACY.md`](PRIVACY.md), the app's own Privacy screen, and
+<https://mtd.name.ng/privacy> — and `site/scripts/check.mjs` fails CI if any of
+them drifts from the others. The store is SQLite; the export is a text block the user
 copies. See docs/05 §1 and `SECURITY.md`.
 
 **"This is a curated start, not a world almanac."** 48 records across 20 of 195

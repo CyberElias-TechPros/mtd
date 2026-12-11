@@ -1,71 +1,107 @@
 /**
- * Design tokens — adopted from the Stitch export (batch 1) and mapped onto a
- * semantic layer. Material 3 tonal palette, Bodoni Moda / Inter / Source Code Pro.
+ * Design tokens — v0.4.0, "almanac".
  *
- * Provenance and merge decisions: docs/04 §7
- * Every text pair below is contrast-verified; see docs/04 §3.
+ * A printed-almanac language for a phone: warm paper, ink, one ember accent,
+ * gold hairlines, and a deep espresso hero that behaves like a cover. The
+ * previous version was correct and quiet to the point of disappearing — every
+ * surface was the same cream, every card the same 1 pt grey outline, nothing
+ * was allowed to be the loudest thing on screen.
  *
- * Two corrections were made to the export rather than copied:
- *  1. `borderStrong` (#83746F / #9D8D88) is used on interactive controls.
- *     The export used outline-variant for input borders, which is 1.6:1 against
- *     the canvas — below the 3:1 non-text minimum.
- *  2. `accent` is the tertiary teal, not the amber from my earlier draft. Amber
- *     is gone; nothing in the export used it.
+ * What changed and why:
+ *  1. A real accent ramp (ember / gold / rose / teal) so colour can carry
+ *     meaning: ember = you or the primary act, gold = a day worth marking,
+ *     rose = personal, teal = public, mint = reviewed.
+ *  2. Elevation. Cards now float on layered shadows instead of relying on a
+ *     hairline that measured 1.7:1 against white. Hairlines are decorative
+ *     again; controls use `borderStrong`, which is above 3:1.
+ *  3. Gradients as tokens, not ad-hoc hexes in screens, so every surface in
+ *     both schemes is defined in one place.
+ *  4. A larger editorial type scale. The serif is allowed to be big; Bodoni at
+ *     40 pt is the whole reason it is in the bundle.
+ *
+ * Contrast is verified in `docs/04` §3 and re-checked mechanically by
+ * `src/theme/contrast.test.ts`, which fails the gate if a text pair drops below
+ * AA. Tokens marked "decorative" are never used for text or for a control's
+ * boundary.
  */
 
 export type SchemeName = 'light' | 'dark';
 
 const light = {
-  // surfaces — Material 3 surface containers
-  canvas: '#FFF8F6',
-  surface: '#FBF2EF',
+  // surfaces — warm paper, white cards
+  canvas: '#FDF8F4',
+  surface: '#FFFFFF',
   surfaceRaised: '#FFFFFF',
-  surfaceSunken: '#F5ECE9',
-  overlay: 'rgba(31,27,25,0.48)',
+  surfaceSunken: '#F6EDE4',
+  /** A darker wash for inset wells, e.g. the month grid in Calendar. */
+  surfaceWell: '#F9F1E9',
+  overlay: 'rgba(26,17,13,0.52)',
 
   // text
-  textPrimary: '#1F1B19',
-  textSecondary: '#504440',
-  textMuted: '#6E5A53',
-  textDisabled: '#A99C97',
+  textPrimary: '#1D1613',
+  textSecondary: '#4A3A34',
+  textMuted: '#6B5750',
+  /**
+   * Was `#8C7B73`, which measured 3.8:1 on paper and 4.0:1 on a card — below AA
+   * for the one place it was actually used: the small all-caps footer line, which
+   * is content, not a disabled control. Disabled text is exempt from 1.4.3, but
+   * this token is used for text people read, so it is held to 4.5:1 on canvas,
+   * card, and sunken surfaces alike.
+   */
+  textDisabled: '#77675F',
 
-  // lines
-  borderSubtle: '#EFE6E4',
-  borderDefault: '#D5C3BD',
-  borderStrong: '#83746F',
-  borderFocus: '#43241A',
+  // lines — hairline is decorative, strong is for controls
+  borderSubtle: '#F2E7DD',
+  borderDefault: '#E3D2C5',
+  borderStrong: '#8A7568',
+  borderFocus: '#AF4326',
 
-  // brand — primary, warm terracotta
-  brand: '#43241A',
-  brandStrong: '#2E1810',
-  brandTint: '#F5DAD1',
+  // brand — ember, the one loud colour
+  brand: '#AF4326',
+  brandStrong: '#7C2B16',
+  brandTint: '#FBE3D8',
   onBrand: '#FFFFFF',
 
-  // tertiary teal — tonal surfaces, reviewed states, the accent
-  accentFill: '#C6EAE5',
-  accentText: '#00201E',
+  // accent — deep teal, the public half
+  accentFill: '#DCEBE6',
+  accentText: '#0B3B36',
 
   // semantics
-  success: '#1B5E20',
-  warning: '#8D4E00',
-  danger: '#BA1A1A',
-  info: '#0F322F',
+  success: '#1B6B3C',
+  warning: '#8A5200',
+  danger: '#AE2A1C',
+  info: '#12425C',
 
-  // occasion distinction
-  publicLabel: '#00201E',
-  publicTint: '#C6EAE5',
-  personalLabel: '#3D2D27',
-  personalTint: '#F5DAD1',
+  // named accents
+  ember: '#AF4326',
+  emberTint: '#FBE3D8',
+  gold: '#7C5A14',
+  goldTint: '#F6E8C9',
+  rose: '#A63E5E',
+  roseTint: '#F9E2E9',
+  teal: '#0E5E55',
+  tealTint: '#DCEBE6',
+
+  // occasion distinction — always paired with a word and a glyph
+  publicLabel: '#0B3B36',
+  publicTint: '#DCEBE6',
+  personalLabel: '#6E1B2C',
+  personalTint: '#F9E2E9',
 
   // content review status
-  reviewedBg: '#C6EAE5',
-  reviewedFg: '#00201E',
-  provisionalBg: '#FCEBD3',
-  provisionalFg: '#7A4300',
-  // error surfaces — added when the first in-screen error message appeared, so
-  // a failure is never a bare string on the canvas
-  dangerBg: '#FFDAD6',
-  dangerFg: '#410002',
+  reviewedBg: '#DCEBE6',
+  reviewedFg: '#0B3B36',
+  provisionalBg: '#F8EBCF',
+  provisionalFg: '#6B4500',
+
+  // error surfaces
+  dangerBg: '#FBE0DC',
+  dangerFg: '#4E0F08',
+
+  // hero — the dark cover card
+  heroInk: '#FBF1E9',
+  heroMuted: '#D9BFAF',
+  heroHairline: 'rgba(251,241,233,0.22)',
 } as const;
 
 export type ThemeColors = {
@@ -73,52 +109,166 @@ export type ThemeColors = {
 };
 
 const dark: ThemeColors = {
-  canvas: '#161311',
-  surface: '#1F1B19',
-  surfaceRaised: '#231F1D',
-  surfaceSunken: '#110D0C',
-  overlay: 'rgba(0,0,0,0.6)',
+  canvas: '#12100F',
+  surface: '#1B1716',
+  surfaceRaised: '#221D1B',
+  surfaceSunken: '#0C0A09',
+  surfaceWell: '#171312',
+  overlay: 'rgba(0,0,0,0.66)',
 
-  textPrimary: '#EAE1DE',
-  textSecondary: '#D5C3BD',
-  textMuted: '#9D8D88',
-  textDisabled: '#6E625D',
+  textPrimary: '#F4EBE5',
+  textSecondary: '#D9C9C0',
+  textMuted: '#AE9A91',
+  /** 3.5:1 before; 4.95:1 on a card now, and still visibly quieter than muted. */
+  textDisabled: '#94847B',
 
-  borderSubtle: '#2D2928',
-  borderDefault: '#504440',
-  borderStrong: '#9D8D88',
-  borderFocus: '#EDBBAB',
+  borderSubtle: '#2A2422',
+  borderDefault: '#3E3532',
+  borderStrong: '#8C7A70',
+  borderFocus: '#F2A88B',
 
-  brand: '#EDBBAB',
-  brandStrong: '#FFDBCF',
-  brandTint: '#57453F',
-  onBrand: '#47281D',
+  brand: '#F2A88B',
+  brandStrong: '#FFC9B4',
+  brandTint: '#4A2A20',
+  onBrand: '#3A1709',
 
-  accentFill: '#274845',
-  accentText: '#C6EAE5',
+  accentFill: '#1F3D39',
+  accentText: '#C9E8E1',
 
   success: '#8FD9A8',
-  warning: '#FFC46B',
-  danger: '#FFB4AB',
-  info: '#AACEC9',
+  warning: '#F6C177',
+  danger: '#FF9F94',
+  info: '#9CC9DC',
 
-  publicLabel: '#C6EAE5',
-  publicTint: '#274845',
-  personalLabel: '#F8DDD4',
-  personalTint: '#57453F',
+  ember: '#F2A88B',
+  emberTint: '#4A2A20',
+  gold: '#D9B36B',
+  goldTint: '#3A2E17',
+  rose: '#F0A2B8',
+  roseTint: '#3E1F29',
+  teal: '#79C7BB',
+  tealTint: '#1F3D39',
 
-  reviewedBg: '#274845',
-  reviewedFg: '#C6EAE5',
-  provisionalBg: '#4A3520',
-  provisionalFg: '#FFDCC2',
-  dangerBg: '#93000A',
-  dangerFg: '#FFDAD6',
+  publicLabel: '#C9E8E1',
+  publicTint: '#1F3D39',
+  personalLabel: '#F7C9D6',
+  personalTint: '#42222B',
+
+  reviewedBg: '#1F3D39',
+  reviewedFg: '#C9E8E1',
+  provisionalBg: '#3E2E18',
+  provisionalFg: '#F6D9AC',
+
+  dangerBg: '#5C1410',
+  dangerFg: '#FFDAD4',
+
+  heroInk: '#FBF1E9',
+  heroMuted: '#D9BFAF',
+  heroHairline: 'rgba(251,241,233,0.20)',
 };
 
 export const colorSchemes: Record<SchemeName, ThemeColors> = {
   light: light as ThemeColors,
   dark,
 };
+
+/**
+ * Gradients. Each entry is a stop list plus the direction React Native needs.
+ * The hero ramp goes espresso → ember and is the visual signature of the app:
+ * a dark cover on an otherwise paper-white page.
+ */
+export const gradients = {
+  light: {
+    hero: ['#2A1915', '#48211A', '#73331F'] as const,
+    goldRule: ['rgba(156,115,37,0)', 'rgba(156,115,37,0.55)', 'rgba(156,115,37,0)'] as const,
+    /** Aurora blobs behind headers. */
+    aurora: ['rgba(175,67,38,0.22)', 'rgba(175,67,38,0.05)', 'rgba(175,67,38,0)'] as const,
+    auroraCool: ['rgba(14,94,85,0.18)', 'rgba(14,94,85,0.04)', 'rgba(14,94,85,0)'] as const,
+    auroraGold: ['rgba(156,115,37,0.18)', 'rgba(156,115,37,0.04)', 'rgba(156,115,37,0)'] as const,
+  },
+  dark: {
+    hero: ['#241719', '#3C1C15', '#5B2A1B'] as const,
+    goldRule: ['rgba(217,179,107,0)', 'rgba(217,179,107,0.45)', 'rgba(217,179,107,0)'] as const,
+    aurora: ['rgba(242,168,139,0.20)', 'rgba(242,168,139,0.04)', 'rgba(242,168,139,0)'] as const,
+    auroraCool: ['rgba(121,199,187,0.16)', 'rgba(121,199,187,0.03)', 'rgba(121,199,187,0)'] as const,
+    auroraGold: ['rgba(217,179,107,0.16)', 'rgba(217,179,107,0.03)', 'rgba(217,179,107,0)'] as const,
+  },
+} as const;
+
+export type Gradients = (typeof gradients)[SchemeName];
+
+/**
+ * Elevation. On light paper a shadow is what separates a card from the page; in
+ * dark mode shadows are almost invisible, so the same names carry a lower
+ * opacity and lean on surface lightness instead.
+ */
+export const shadows = {
+  light: {
+    none: {},
+    soft: {
+      shadowColor: '#3A1E12',
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 3,
+    },
+    lifted: {
+      shadowColor: '#3A1E12',
+      shadowOpacity: 0.14,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 16 },
+      elevation: 9,
+    },
+    hero: {
+      shadowColor: '#5A2413',
+      shadowOpacity: 0.28,
+      shadowRadius: 32,
+      shadowOffset: { width: 0, height: 18 },
+      elevation: 14,
+    },
+    dock: {
+      shadowColor: '#2A1610',
+      shadowOpacity: 0.16,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: -6 },
+      elevation: 16,
+    },
+  },
+  dark: {
+    none: {},
+    soft: {
+      shadowColor: '#000000',
+      shadowOpacity: 0.3,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 2,
+    },
+    lifted: {
+      shadowColor: '#000000',
+      shadowOpacity: 0.42,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: 12 },
+      elevation: 8,
+    },
+    hero: {
+      shadowColor: '#000000',
+      shadowOpacity: 0.55,
+      shadowRadius: 30,
+      shadowOffset: { width: 0, height: 16 },
+      elevation: 12,
+    },
+    dock: {
+      shadowColor: '#000000',
+      shadowOpacity: 0.5,
+      shadowRadius: 22,
+      shadowOffset: { width: 0, height: -4 },
+      elevation: 14,
+    },
+  },
+} as const;
+
+export type Shadows = (typeof shadows)[SchemeName];
+export type ShadowName = keyof Shadows;
 
 /** Font families loaded in App.tsx. Names must match the useFonts keys. */
 export const fontFamily = {
@@ -138,35 +288,40 @@ export const spacing = {
   lg: 24,
   xl: 32,
   xxl: 40,
-  pageMargin: 24,
+  xxxl: 56,
+  pageMargin: 20,
 } as const;
 
 export const radius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 28,
+  xxl: 34,
   pill: 999,
 } as const;
 
 /**
- * Type scale from the export, mobile sizes. Display and headline are the
- * serif; title and below are Inter; dates and counts are Source Code Pro.
+ * Type scale. The serif carries display and headline sizes; the numerals in a
+ * date block are the serif too, at a size nothing else in the app reaches.
  */
 export const type = {
-  display: { fontFamily: fontFamily.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.25 },
-  h1: { fontFamily: fontFamily.display, fontSize: 26, lineHeight: 32, letterSpacing: -0.15 },
-  h2: { fontFamily: fontFamily.display, fontSize: 24, lineHeight: 30, letterSpacing: 0 },
-  h3: { fontFamily: fontFamily.title, fontSize: 18, lineHeight: 24, letterSpacing: -0.1 },
-  titleMd: { fontFamily: fontFamily.title, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
-  bodyLg: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
-  body: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
+  heroNumeral: { fontFamily: fontFamily.display, fontSize: 72, lineHeight: 74, letterSpacing: -2.4 },
+  numeral: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 42, letterSpacing: -1.2 },
+  display: { fontFamily: fontFamily.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
+  h1: { fontFamily: fontFamily.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  h2: { fontFamily: fontFamily.display, fontSize: 23, lineHeight: 29, letterSpacing: -0.2 },
+  h3: { fontFamily: fontFamily.title, fontSize: 17, lineHeight: 23, letterSpacing: -0.2 },
+  titleMd: { fontFamily: fontFamily.title, fontSize: 15, lineHeight: 21, letterSpacing: -0.1 },
+  bodyLg: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 25, letterSpacing: 0 },
+  body: { fontFamily: fontFamily.body, fontSize: 15, lineHeight: 23, letterSpacing: 0 },
   callout: { fontFamily: fontFamily.body, fontSize: 14, lineHeight: 21, letterSpacing: 0 },
-  caption: { fontFamily: fontFamily.body, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  label: { fontFamily: fontFamily.label, fontSize: 14, lineHeight: 20, letterSpacing: 0.1 },
+  caption: { fontFamily: fontFamily.body, fontSize: 13, lineHeight: 19, letterSpacing: 0 },
+  label: { fontFamily: fontFamily.label, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   labelSm: { fontFamily: fontFamily.label, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
-  mono: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
+  mono: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16, letterSpacing: 0.3 },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1.6 },
   overline: { fontFamily: fontFamily.label, fontSize: 12, lineHeight: 16, letterSpacing: 0.8 },
 } as const;
 
@@ -176,52 +331,56 @@ export const motion = {
   micro: 120,
   transition: 240,
   exit: 160,
-  sheet: 240,
-  max: 320,
+  sheet: 300,
+  max: 420,
+  /** Stagger between items when a screen enters. */
+  stagger: 55,
+} as const;
+
+/** Spring presets for the press-and-settle feel. */
+export const springs = {
+  press: { damping: 18, stiffness: 320, mass: 0.6 },
+  enter: { damping: 20, stiffness: 180, mass: 0.9 },
 } as const;
 
 export const sizing = {
   touchIOS: 44,
   touchAndroid: 48,
-  iconButton: 36,
-  rowComfortable: 56,
-  rowCompact: 44,
+  iconButton: 38,
+  rowComfortable: 60,
+  rowCompact: 48,
   gutter: 16,
-  pageMargin: 24,
+  pageMargin: 20,
+  /** Height of the floating dock, excluding the safe-area inset. */
+  dock: 62,
+  /** Extra bottom padding a scroll view needs so the dock never covers content. */
+  dockSpace: 108,
 } as const;
 
 /**
  * Brand asset colours — the logo's own palette, sampled from the supplied
  * master artwork. These are for the mark, the icon set, the splash, and print.
- * They do not replace semantic tokens: the app canvas stays the export's
- * #FFF8F6, which is within five units of the logo cream and already verified
- * for every text pair. Only `ribbon` is used decoratively in the UI.
+ * They do not replace semantic tokens.
  */
 export const brandAsset = {
   /** Logo ground. Icons, splash, and app-store art. */
   cream: '#FAF5F1',
   /** Bookmark ribbon. Decorative only: 1.9:1 on cream, never text or an icon. */
   ribbon: '#E7B49F',
-  /** Wordmark and arch line. Two units from `brand`, so `brand` wins in UI. */
+  /** Wordmark and arch line. */
   ink: '#3D251B',
-  /** The day itself. Matches the teal family the export already uses. */
+  /** The day itself. Matches the teal family tokens use. */
   dial: '#0D3630',
 } as const;
 
 /**
- * Layout contract. The app is one column capped at 448 pt; the Stitch web set
- * is a different shell (docs/02 §5) and needs a sidebar and
- * a wider stage. Declared here so the web shell has a contract before it is
- * built, and so no screen invents its own breakpoint.
+ * Layout contract. The app is one column capped at 448 pt; the web shell is a
+ * different shell (docs/02 §5) and needs a sidebar and a wider stage.
  */
 export const layout = {
-  /** Mobile reading measure, from the export's `max-w-md`. */
   appMaxWidth: 448,
-  /** Web content stage, from the export's `max-w-5xl`. */
   contentMaxWidth: 1024,
-  /** Web persistence nav rail, from the export's `w-64`. */
   sidebarWidth: 256,
-  /** Widths at which the web shell changes structure, in pt. */
   breakpoints: { compact: 0, medium: 768, expanded: 1024, wide: 1280 },
   pageMargin: { compact: 16, medium: 24, wide: 32 },
   columns: { compact: 1, medium: 2, expanded: 3 },
@@ -231,4 +390,4 @@ export const easing = {
   standard: [0.2, 0, 0, 1] as const,
   enter: [0, 0, 0, 1] as const,
   exit: [0.3, 0, 1, 1] as const,
-};
+} as const;

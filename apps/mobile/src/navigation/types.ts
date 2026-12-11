@@ -1,4 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, type NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 export type RootTabParamList = {
@@ -10,9 +10,12 @@ export type RootTabParamList = {
 };
 
 export type RootStackParamList = {
-  Tabs: undefined;
+  /** The tab navigator, addressable from a link (`mtd://dates`). */
+  Tabs: NavigatorScreenParams<RootTabParamList>;
   Settings: undefined;
   SystemStates: undefined;
+  /** The policy, offline. Store listings link to the web copy at mtd.name.ng. */
+  Privacy: undefined;
   ObservanceDetail: { id: string };
 };
 

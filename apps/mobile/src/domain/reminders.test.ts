@@ -14,6 +14,7 @@ import {
   isReminderId,
   planReminders,
   reminderId,
+  summariseSkipped,
   type NowParts,
 } from './reminders.ts';
 import type { PersonalDate } from './occurrence.ts';
@@ -178,4 +179,47 @@ test('notification copy reads as a sentence', () => {
     describeReminder({ name: 'Work anniversary', leadDays: 14 }),
     'Work anniversary is in 14 days',
   );
+});
+
+test('the same minute is not the same instant: 09:00:01 has passed, 09:00:00 has not', () => {
+  const birthday = record({ anchor: '1998-12-14', reminderDaysBefore: 4 });
+  const atSecond = (second: number) =>
+    planReminders([birthday], {
+      from: '2026-12-10',
+      now: { date: '2026-12-10', hour: 9, minute: 0, second },
+    }).plans.length;
+
+  assert.equal(atSecond(0), 1, 'the delivery instant itself is still ahead of us');
+  assert.equal(atSecond(1), 0, 'one second later it is in the past');
+  assert.equal(atSecond(59), 0);
+});
+
+test('skipped reminders are counted by reason, so the UI can explain the gap', () => {
+  const records = [
+    record({ id: 'pd_a', anchor: '1998-12-14', reminderDaysBefore: null }),
+    record({ id: 'pd_b', anchor: '1998-12-14', reminderDaysBefore: 4 }),
+    record({ id: 'pd_c', anchor: '2025-03-02', rule: 'once', reminderDaysBefore: 7 }),
+  ];
+
+  const { skipped } = planReminders(records, { from: '2026-12-10', now: noon });
+  const counts = summariseSkipped(skipped);
+
+  assert.equal(counts['no-reminder'], 1);
+  assert.equal(counts.past, 1);
+  assert.equal(counts['once-passed'], 1);
+  assert.equal(counts.cap, 0);
+});
+
+test('a plan dropped by the cap is counted, never silently discarded', () => {
+  const records = Array.from({ length: 8 }, (_, index) =>
+    record({
+      id: `pd_${index}`,
+      anchor: `1990-12-${String(index + 12).padStart(2, '0')}`,
+      reminderDaysBefore: 0,
+    }),
+  );
+
+  const { plans, skipped } = planReminders(records, { from: '2026-12-01', now: noon, max: 3 });
+  assert.equal(plans.length, 3);
+  assert.equal(summariseSkipped(skipped).cap, 5);
 });

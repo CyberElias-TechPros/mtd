@@ -1,0 +1,599 @@
+/*
+ * mtd.name.ng — one stylesheet, no build step, no third-party request.
+ *
+ * The palette is the app's palette (apps/mobile/src/theme/tokens.ts), because a
+ * product that looks one way in the store and another on its own site is two
+ * products. The faces are the system serif and the system sans rather than
+ * Bodoni and Inter: self-hosting two font families to render four pages would
+ * add megabytes and an external request, and this site's whole claim is that it
+ * loads nothing but itself.
+ *
+ * There is no JavaScript anywhere on this site. That is a design decision, not a
+ * limitation — see the Content-Security-Policy in vercel.json, which enforces it.
+ */
+
+:root {
+  --paper: #fdf8f4;
+  --card: #ffffff;
+  --sunken: #f6ede4;
+  --ink: #1d1613;
+  --secondary: #4a3a34;
+  --muted: #6b5750;
+  --hairline: #e3d2c5;
+  --subtle: #f2e7dd;
+  --ember: #af4326;
+  --ember-strong: #7c2b16;
+  --ember-tint: #fbe3d8;
+  --gold: #7c5a14;
+  --gold-tint: #f6e8c9;
+  --teal: #0e5e55;
+  --teal-tint: #dcebe6;
+  --shadow-soft: 0 8px 16px rgba(58, 30, 18, 0.08);
+  --shadow-lifted: 0 16px 28px rgba(58, 30, 18, 0.14);
+
+  --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --measure: 68ch;
+  --radius: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12100f;
+    --card: #1b1716;
+    --sunken: #0c0a09;
+    --ink: #f4ebe5;
+    --secondary: #d9c9c0;
+    --muted: #ae9a91;
+    --hairline: #3e3532;
+    --subtle: #2a2422;
+    --ember: #f2a88b;
+    --ember-strong: #ffc9b4;
+    --ember-tint: #4a2a20;
+    --gold: #d9b36b;
+    --gold-tint: #3a2e17;
+    --teal: #79c7bb;
+    --teal-tint: #1f3d39;
+    --shadow-soft: 0 8px 16px rgba(0, 0, 0, 0.3);
+    --shadow-lifted: 0 16px 28px rgba(0, 0, 0, 0.42);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 10;
+  background: var(--card);
+  color: var(--ink);
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ember);
+}
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  border-bottom: 1px solid var(--subtle);
+}
+
+.masthead .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.brand svg {
+  display: block;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-name {
+  font-family: var(--serif);
+  font-size: 19px;
+  letter-spacing: -0.2px;
+}
+
+.brand-domain {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  font-size: 14px;
+  color: var(--secondary);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.nav a:hover,
+.nav a:focus-visible {
+  color: var(--ember-strong);
+  border-bottom-color: currentColor;
+}
+
+.nav a[aria-current='page'] {
+  color: var(--ember-strong);
+  border-bottom-color: var(--ember);
+}
+
+/* ---------- type ---------- */
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(34px, 5.6vw, 56px);
+  letter-spacing: -1.4px;
+}
+
+h2 {
+  font-size: clamp(24px, 3.2vw, 31px);
+  margin-bottom: 10px;
+}
+
+h3 {
+  font-family: var(--sans);
+  font-size: 17px;
+  letter-spacing: -0.1px;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+p {
+  margin: 0 0 14px;
+}
+
+a {
+  color: var(--ember-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--ember);
+}
+
+strong {
+  font-weight: 600;
+}
+
+small {
+  font-size: 13px;
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.lede {
+  font-size: clamp(17px, 2vw, 20px);
+  color: var(--secondary);
+  max-width: 56ch;
+  margin: 18px 0 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.lede--wide {
+  max-width: 60ch;
+}
+
+/* Small layout helpers, so no page needs an inline style (the CSP forbids them). */
+.actions {
+  margin: 26px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cover-actions {
+  margin: 14px 0 0;
+}
+
+.stack {
+  margin-top: 22px;
+}
+
+/* ---------- layout blocks ---------- */
+
+main {
+  display: block;
+  padding-bottom: 72px;
+}
+
+section {
+  padding: 44px 0;
+  border-top: 1px solid var(--subtle);
+}
+
+section:first-of-type {
+  border-top: 0;
+}
+
+.hero {
+  padding: 56px 0 40px;
+}
+
+.hero-grid {
+  display: grid;
+  gap: 36px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-top: 22px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--subtle);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow-soft);
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+/* The dark cover, echoing the app's Home screen. */
+.cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 26px;
+  color: #fbf1e9;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(175, 67, 38, 0.55) 0%, rgba(115, 51, 31, 0) 60%),
+    linear-gradient(150deg, #2a1915 0%, #48211a 55%, #73331f 100%);
+  box-shadow: var(--shadow-lifted);
+}
+
+.cover .arch {
+  position: absolute;
+  inset: -40px -50px auto auto;
+  opacity: 0.5;
+}
+
+.cover .eyebrow {
+  color: #d9bfaf;
+}
+
+.cover .numeral {
+  font-family: var(--serif);
+  font-size: clamp(60px, 9vw, 82px);
+  line-height: 0.95;
+  letter-spacing: -3px;
+  color: #fbf1e9;
+  margin: 6px 0 2px;
+}
+
+.cover .cover-line {
+  font-family: var(--sans);
+  font-size: 15px;
+  color: #d9bfaf;
+  margin: 0;
+}
+
+.cover hr {
+  border: 0;
+  border-top: 1px solid rgba(251, 241, 233, 0.22);
+  margin: 16px 0;
+}
+
+.cover .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(251, 241, 233, 0.28);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #fbf1e9;
+}
+
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--sunken);
+  color: var(--secondary);
+}
+
+.pill--ember {
+  background: var(--ember-tint);
+  color: var(--ember-strong);
+}
+
+.pill--gold {
+  background: var(--gold-tint);
+  color: var(--gold);
+}
+
+.pill--teal {
+  background: var(--teal-tint);
+  color: var(--teal);
+}
+
+.rule {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(156, 115, 37, 0),
+    rgba(156, 115, 37, 0.55),
+    rgba(156, 115, 37, 0)
+  );
+}
+
+/* ---------- prose (policy, terms, support) ---------- */
+
+.prose {
+  max-width: var(--measure);
+}
+
+.prose h2 {
+  margin-top: 40px;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.prose h3 {
+  margin-top: 24px;
+}
+
+.prose ul,
+.prose ol {
+  margin: 0 0 16px;
+  padding-left: 1.15em;
+}
+
+.prose li {
+  margin-bottom: 8px;
+}
+
+.prose li::marker {
+  color: var(--muted);
+}
+
+.summary {
+  background: var(--teal-tint);
+  border-left: 3px solid var(--teal);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 28px;
+}
+
+.summary p:last-child {
+  margin-bottom: 0;
+}
+
+.notice {
+  background: var(--gold-tint);
+  border-left: 3px solid var(--gold);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin: 24px 0;
+}
+
+.notice p:last-child {
+  margin-bottom: 0;
+}
+
+dl.faq {
+  margin: 0;
+}
+
+dl.faq dt {
+  font-weight: 600;
+  margin-top: 22px;
+}
+
+dl.faq dd {
+  margin: 4px 0 0;
+  color: var(--secondary);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0;
+  font-size: 15px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--subtle);
+  vertical-align: top;
+}
+
+th {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- footer ---------- */
+
+footer {
+  border-top: 1px solid var(--subtle);
+  padding: 32px 0 48px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+footer a {
+  color: var(--secondary);
+  text-decoration: none;
+}
+
+footer a:hover,
+footer a:focus-visible {
+  color: var(--ember-strong);
+  text-decoration: underline;
+}
+
+.footer-links {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.footer-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Print: policies get printed. Black on white, no chrome. */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .masthead,
+  footer .footer-links,
+  .skip {
+    display: none;
+  }
+
+  .card,
+  .summary,
+  .notice {
+    border: 1px solid #ccc;
+    box-shadow: none;
+  }
+
+  h1,
+  h2 {
+    page-break-after: avoid;
+  }
+
+  a {
+    color: #000;
+    text-decoration: none;
+  }
+
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+    color: #444;
+  }
+}

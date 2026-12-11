@@ -3,12 +3,17 @@ import { AccessibilityInfo, useColorScheme } from 'react-native';
 import {
   colorSchemes,
   easing,
+  gradients,
   motion,
   radius,
+  shadows,
   sizing,
   spacing,
+  springs,
   type,
+  type Gradients,
   type SchemeName,
+  type Shadows,
   type ThemeColors,
 } from './tokens';
 
@@ -16,10 +21,13 @@ export type Theme = {
   scheme: SchemeName;
   dark: boolean;
   colors: ThemeColors;
+  gradients: Gradients;
+  shadows: Shadows;
   spacing: typeof spacing;
   radius: typeof radius;
   type: typeof type;
   motion: typeof motion;
+  springs: typeof springs;
   sizing: typeof sizing;
   easing: typeof easing;
   reduceMotion: boolean;
@@ -28,10 +36,16 @@ export type Theme = {
 const ThemeContext = createContext<Theme | null>(null);
 
 /**
- * Provides the active theme. Follows the OS appearance setting; an explicit
- * override can be wired to Settings → Appearance later (SET-08).
+ * Provides the active theme. Follows the OS appearance setting unless an
+ * explicit override is supplied (Settings → Appearance).
  */
-export function ThemeProvider({ children, override }: { children: React.ReactNode; override?: SchemeName }) {
+export function ThemeProvider({
+  children,
+  override,
+}: {
+  children: React.ReactNode;
+  override?: SchemeName | null;
+}) {
   const system = useColorScheme();
   const scheme: SchemeName = override ?? (system === 'dark' ? 'dark' : 'light');
 
@@ -53,10 +67,13 @@ export function ThemeProvider({ children, override }: { children: React.ReactNod
       scheme,
       dark: scheme === 'dark',
       colors: colorSchemes[scheme],
+      gradients: gradients[scheme],
+      shadows: shadows[scheme],
       spacing,
       radius,
       type,
       motion,
+      springs,
       sizing,
       easing,
       reduceMotion,

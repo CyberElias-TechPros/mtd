@@ -9,12 +9,15 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts",
+    "test": "node --import ./scripts/register-ts-resolve.mjs --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run verify:schema",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema && npm run tokens:check",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify:android": "expo prebuild --platform android --no-install && node scripts/assert-android-manifest.mjs",
+    "tokens:write": "node --no-warnings scripts/export-design-tokens.mjs",
+    "tokens:check": "node --no-warnings scripts/export-design-tokens.mjs --check"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",
@@ -26,10 +29,16 @@
     "@react-navigation/native": "^7.5.3",
     "@react-navigation/native-stack": "^7.21.2",
     "expo": "^58.1.2",
+    "expo-blur": "~58.0.6",
     "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-navigation-bar": "~58.0.4",
     "expo-notifications": "~58.1.11",
+    "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "^58.0.6",
+    "expo-system-ui": "~58.0.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-native": "0.89.0",
@@ -47,7 +56,7 @@
     "typescript": "~5.9.3"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.5.0"
   },
   "packageManager": "npm@10.9.8"
 }

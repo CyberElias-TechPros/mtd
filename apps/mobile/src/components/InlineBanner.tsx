@@ -1,108 +1,109 @@
-import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
-export type BannerTone = 'offline' | 'stale' | 'info' | 'warning' | 'error';
+type Tone = 'info' | 'stale' | 'offline' | 'error' | 'success' | 'warning';
 
 export type InlineBannerProps = {
-  tone: BannerTone;
+  tone?: Tone;
   title: string;
   body?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** A dismiss affordance, for a notice that is not going away on its own. */
   onDismiss?: () => void;
 };
 
 /**
- * Inline status banner for offline and stale-data states (`code-28`).
+ * A notice that sits in the page rather than floating over it.
  *
- * The export drew these as a tinted strip with an icon and a single text
- * action. Three additions, because the export's version was decorative:
- *
- *  - The banner is `polite` for assistive tech, not `alert`: losing the network
- *    is worth saying, not worth interrupting the reading position.
- *  - Copy states the consequence ("your saved dates still open"), not just the
- *    condition. A user who knows what still works does not force-quit.
- *  - The tone is carried by icon + wording as well as colour. Amber on cream
- *    alone is 2.1:1 and cannot be the only signal.
+ * The icon medallion is what makes it read as a considered note instead of a
+ * coloured strip: the tint, the glyph and the copy all agree, and the action is
+ * a text link on the right rather than a second button competing with the page.
  */
-export function InlineBanner({ tone, title, body, actionLabel, onAction, onDismiss }: InlineBannerProps) {
+export function InlineBanner({
+  tone = 'info',
+  title,
+  body,
+  actionLabel,
+  onAction,
+  onDismiss,
+}: InlineBannerProps) {
   const theme = useTheme();
 
-  const style: Record<
-    BannerTone,
+  const map: Record<
+    Tone,
     { bg: string; fg: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }
   > = {
-    offline: { bg: theme.colors.provisionalBg, fg: theme.colors.provisionalFg, icon: 'cloud-off' },
-    stale: { bg: theme.colors.surface, fg: theme.colors.warning, icon: 'history' },
-    info: { bg: theme.colors.reviewedBg, fg: theme.colors.reviewedFg, icon: 'info-outline' },
-    warning: { bg: theme.colors.provisionalBg, fg: theme.colors.provisionalFg, icon: 'warning-amber' },
-    // Errors are the one place a hard red earns its contrast: the label is
-    // "Could not save", and the icon and the wording both say so.
-    error: { bg: theme.colors.dangerBg, fg: theme.colors.dangerFg, icon: 'error-outline' },
+    info: { bg: theme.colors.tealTint, fg: theme.colors.teal, icon: 'info-outline' },
+    stale: { bg: theme.colors.goldTint, fg: theme.colors.gold, icon: 'schedule' },
+    offline: { bg: theme.colors.provisionalBg, fg: theme.colors.warning, icon: 'cloud-off' },
+    warning: { bg: theme.colors.provisionalBg, fg: theme.colors.warning, icon: 'priority-high' },
+    error: { bg: theme.colors.dangerBg, fg: theme.colors.danger, icon: 'error-outline' },
+    success: { bg: theme.colors.reviewedBg, fg: theme.colors.reviewedFg, icon: 'check-circle' },
   };
-  const s = style[tone];
+  const t = map[tone];
 
   return (
     <View
-      accessibilityRole="summary"
       style={{
         flexDirection: 'row',
         alignItems: 'flex-start',
         columnGap: theme.spacing.sm,
-        backgroundColor: s.bg,
+        backgroundColor: t.bg,
         borderRadius: theme.radius.md,
-        borderWidth: 1,
-        borderColor: tone === 'stale' ? theme.colors.borderDefault : 'transparent',
-        paddingVertical: theme.spacing.sm,
-        paddingHorizontal: theme.spacing.sm,
+        padding: theme.spacing.sm,
       }}
+      accessibilityRole="alert"
     >
-      <MaterialIcons name={s.icon} size={20} color={s.fg} style={{ marginTop: 1 }} />
+      <View
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: theme.radius.pill,
+          backgroundColor: 'rgba(255,255,255,0.55)',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <MaterialIcons name={t.icon} size={16} color={t.fg} />
+      </View>
       <View style={{ flex: 1, rowGap: 2 }}>
-        <Text variant="label" style={{ color: s.fg }}>
+        <Text variant="label" style={{ color: t.fg }}>
           {title}
         </Text>
         {body ? (
-          <Text variant="caption" style={{ color: s.fg, opacity: 0.92 }}>
+          <Text variant="caption" color="textSecondary">
             {body}
           </Text>
         ) : null}
-        {actionLabel ? (
-          <Pressable
-            onPress={onAction}
-            accessibilityRole="button"
-            accessibilityLabel={actionLabel}
-            hitSlop={8}
-            style={{
-              alignSelf: 'flex-start',
-              minHeight: theme.sizing.touchAndroid,
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="label" style={{ color: s.fg, textDecorationLine: 'underline' }}>
-              {actionLabel}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
-      {onDismiss ? (
-        <Pressable
-          onPress={onDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+      {actionLabel && onAction ? (
+        <Tappable
+          onPress={onAction}
+          accessibilityLabel={actionLabel}
+          scaleTo={0.94}
           hitSlop={8}
-          style={{
-            minWidth: theme.sizing.touchAndroid,
-            minHeight: theme.sizing.touchAndroid,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          borderlessRipple
         >
-          <MaterialIcons name="close" size={18} color={s.fg} />
-        </Pressable>
+          <Text variant="label" style={{ color: t.fg, textDecorationLine: 'underline' }}>
+            {actionLabel}
+          </Text>
+        </Tappable>
+      ) : null}
+
+      {onDismiss ? (
+        <Tappable
+          onPress={onDismiss}
+          accessibilityLabel="Dismiss"
+          scaleTo={0.9}
+          hitSlop={10}
+          borderlessRipple
+        >
+          <MaterialIcons name="close" size={16} color={t.fg} />
+        </Tappable>
       ) : null}
     </View>
   );

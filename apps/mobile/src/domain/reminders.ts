@@ -49,7 +49,19 @@ export type SkippedReminder = {
   reason: SkipReason;
 };
 
-export type NowParts = { date: ISODate; hour: number; minute: number };
+export type NowParts = {
+  date: ISODate;
+  hour: number;
+  minute: number;
+  /**
+   * Seconds. Optional so existing callers keep working, but the planner needs
+   * it: without seconds, "is this reminder in the past?" was answered with
+   * minute precision, so for the whole of 09:00:00–09:00:59 the plan still
+   * contained a notification for an instant that had already gone. Android
+   * accepts that schedule and then never shows it; the reminder is simply lost.
+   */
+  second?: number;
+};
 
 export function reminderId(recordId: string, occurrenceDate: ISODate): string {
   return `${REMINDER_ID_PREFIX}${recordId}:${occurrenceDate}`;
@@ -58,6 +70,27 @@ export function reminderId(recordId: string, occurrenceDate: ISODate): string {
 /** True when a fired notification was scheduled by this app. */
 export function isReminderId(id: string | null | undefined): boolean {
   return typeof id === 'string' && id.startsWith(REMINDER_ID_PREFIX);
+}
+
+/**
+ * Whether the reminder's delivery instant is behind us.
+ *
+ * Compared at the precision the instant is defined at — hour, minute *and*
+ * second — so a plan is never created for a moment that has already passed.
+ * Exactly 09:00:00 is still ahead of the delivery instant and stays schedulable.
+ */
+export function reminderMomentPassed(fireDate: ISODate, now: NowParts): boolean {
+  if (compareISO(fireDate, now.date) !== 0) return compareISO(fireDate, now.date) < 0;
+  if (now.hour !== REMINDER_HOUR) return now.hour > REMINDER_HOUR;
+  if (now.minute !== REMINDER_MINUTE) return now.minute > REMINDER_MINUTE;
+  return (now.second ?? 0) > 0;
+}
+
+/** How many plans were dropped, and why. Used by Settings to explain the gap. */
+export function summariseSkipped(skipped: SkippedReminder[]): Record<SkipReason, number> {
+  const counts: Record<SkipReason, number> = { 'no-reminder': 0, past: 0, 'once-passed': 0, cap: 0 };
+  for (const entry of skipped) counts[entry.reason] += 1;
+  return counts;
 }
 
 /**
@@ -102,12 +135,7 @@ export function planReminders(
       guard += 1;
       const fireDate = addDays(occurrence, -record.reminderDaysBefore);
 
-      const isPast =
-        compareISO(fireDate, now.date) < 0 ||
-        (fireDate === now.date &&
-          (now.hour > REMINDER_HOUR || (now.hour === REMINDER_HOUR && now.minute > REMINDER_MINUTE)));
-
-      if (isPast) {
+      if (reminderMomentPassed(fireDate, now)) {
         skipped.push({ recordId: record.id, name: record.name, occurrenceDate: occurrence, reason: 'past' });
       } else {
         plans.push({

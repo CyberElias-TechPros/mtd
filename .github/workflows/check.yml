@@ -35,6 +35,17 @@ jobs:
         working-directory: apps/mobile
         run: npm run lint
 
+      - name: Format
+        working-directory: apps/mobile
+        run: npm run format:check
+
+      # design/tokens.json is generated from src/theme/tokens.ts. It used to be
+      # maintained by hand and drifted a whole redesign behind, so the gate now
+      # compares them.
+      - name: Design tokens match the code
+        working-directory: apps/mobile
+        run: npm run tokens:check
+
       - name: Unit tests
         working-directory: apps/mobile
         run: npm test
@@ -50,3 +61,20 @@ jobs:
       - name: Bundle (web)
         working-directory: apps/mobile
         run: npx expo export --platform web --output-dir /tmp/dist-web
+
+      # The four static pages at mtd.name.ng: links resolve, nothing is served
+      # that the Content-Security-Policy would block, and the privacy policy
+      # still matches the copy inside the app. No dependencies, no build.
+      - name: Website and privacy policy
+        run: node site/scripts/check.mjs
+
+      # Generates the native project from app.json and asserts the manifest
+      # guarantees the product depends on (notification permission, the channel,
+      # backups off, predictive back, the mtd:// scheme).
+      - name: Android manifest guarantees
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npx expo prebuild --platform android --no-install
+          node scripts/assert-android-manifest.mjs

@@ -2,7 +2,7 @@
 
 Expo + React Native + TypeScript. This is the build foundation: the design system from the Stitch export, the official mark, core components, navigation, the dual-core Home, and the system and edge states. Screens beyond Home are deliberately thin.
 
-**Status:** personal dates, reminders, and a sourced public catalogue behind a caching layer. Notification *delivery* needs a device (§3); onboarding is the next step ([docs/03](../../docs/03-build-plan.md) §2).
+**Status:** personal dates, reminders, and a sourced public catalogue behind a caching layer. Notification _delivery_ needs a device (§3); onboarding is the next step ([docs/03](../../docs/03-build-plan.md) §2).
 
 ---
 
@@ -15,29 +15,30 @@ npx expo start          # then press a for Android, i for iOS, or scan with Expo
 npm run web             # browser preview on http://localhost:8081
 ```
 
-Requires Node 20+. `npm run typecheck` runs the TypeScript check.
+Requires Node 22.5+ (`node:sqlite` is used by the schema check and the store tests). `npm run check` runs typecheck, lint, format check, tests and the schema check.
 
 ## 2. What is built
 
-| Area | State |
-| --- | --- |
-| Design tokens | `src/theme/tokens.ts` — light + dark, contrast-checked values mirrored in `design/tokens.json` |
-| Theme | `src/theme/ThemeProvider.tsx` — follows OS appearance, honours reduced motion |
-| Components | `Text`, `Button`, `Card`, `Chip`, `DatePill`, `TextField`, `Sheet`, `SectionHeader`, `OccasionCard`, ``ErrorBoundary`, `Chip`, `InlineBanner` |
-| Brand | `BrandMark` / `BrandLockup` (react-native-svg), vector master at `design/brand/mark.svg`, icon / adaptive icon / splash / favicon in `assets/` |
-| States | `StateView` (empty, error, permission, conflict) and `InlineBanner` (offline, stale, info, warning), catalogued live in the internal System states screen |
-| Navigation | 5 tabs (Home, Calendar, Explore, My Dates, Ideas) + Settings, System states, and Observance detail on the stack |
-| Home | The three dual-core bands: today in the world, coming up for you, where they meet |
-| Explore | Ranked search over the cached catalogue (name, country, alias, category, description), category filters, computed coverage, stale-content banner |
-| Calendar | Combined agenda, public and personal in one truthful view |
-| My Dates | Stored list sorted by next occurrence, add/edit/remove with validation, recurrence, and reminder lead times |
-| Ideas | Curated list with budget, effort, and requirement flags |
-| Settings | Region, notifications, privacy, about |
-| Observance detail | Date rule, scope, sources, verification state, ways to mark it |
+| Area              | State                                                                                                                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Design tokens     | `src/theme/tokens.ts` — v0.4.0, light + dark, gradients + shadow levels; contrast is enforced by `theme/contrast.test.ts`                                                                                                                                                                        |
+| Theme             | `src/theme/ThemeProvider.tsx` — colours, gradients, shadows, motion; follows OS appearance (overridable in Settings), honours reduced motion; preference persisted in `theme/themePreference.ts`                                                                                                 |
+| Components        | `Page`, `PageHeader`, `Card`, `Chip`, `Button`, `Tappable`, `Reveal`, `SegmentedControl`, `DateBadge`, `DatePill`, `Sheet`, `TextField`, `ChoiceChips`, `SectionHeader`, `OccasionCard`, `StateView`, `InlineBanner`, `Skeleton`, `Sparkle`, `Aurora`, `AppTabBar`, `BrandMark`, `ErrorBoundary` |
+| Brand             | `BrandMark` / `BrandLockup` (react-native-svg), vector master at `design/brand/mark.svg`, icon / adaptive icon / splash / favicon in `assets/`                                                                                                                                                   |
+| Imagery           | Three empty-state scenes in `assets/illustrations/` (640 pt JPEG, 145 KB total), drawn in the palette; covers use engraved SVG instead of bitmaps                                                                                                                                                |
+| States            | `StateView` (empty, error, permission, conflict) and `InlineBanner` (offline, stale, info, warning), catalogued live in the internal System states screen                                                                                                                                        |
+| Navigation        | 5 tabs (Home, Calendar, Explore, My Dates, Ideas) + Settings, System states, and Observance detail on the stack                                                                                                                                                                                  |
+| Home              | Dark cover with today, a merged and filterable timeline, intersections in gold, one no-cost idea                                                                                                                                                                                                 |
+| Explore           | Ranked search over the cached catalogue (name, country, alias, category, description), category filters, computed coverage, stale-content banner                                                                                                                                                 |
+| Calendar          | Month grid with public/personal marks, month paging, selected day, both halves on one grid                                                                                                                                                                                                       |
+| My Dates          | Stored list sorted by next occurrence, add/edit/remove with validation, recurrence, and reminder lead times                                                                                                                                                                                      |
+| Ideas             | Curated list with budget, effort, and requirement flags                                                                                                                                                                                                                                          |
+| Settings          | Appearance (persisted), reminders, your data, about, internal states — no row that lies about what it does                                                                                                                                                                                       |
+| Observance detail | Date rule, scope, sources, verification state, ways to mark it                                                                                                                                                                                                                                   |
 
 | Data | `src/domain/occurrence.ts` (recurrence maths), `src/data/schema.ts` (SQLite DDL + queries), `store.native.ts` (SQLite), `store.ts` (localStorage, web preview), `personalDatesRepository.ts` (one shared snapshot) |
 | Content | `src/content/catalogue.ts` (48 curated records with sources), `contentRepository.ts` (cache-first load, staleness, refresh), `src/domain/observance.ts` (date rules, search, coverage) |
-| Reminders | `src/domain/reminders.ts` (planning, pure), `src/notifications/scheduler.native.ts` (expo-notifications), `scheduler.ts` (web: unsupported), `reminderService.ts` (reconcile on launch, foreground, and every edit) |
+| Reminders | `src/domain/reminders.ts` (planning, pure), `src/notifications/scheduler.native.ts` (expo-notifications), `androidChannels.ts` (channel constants asserted by `channels.test.ts`), `scheduler.ts` (web: unsupported), `reminderService.ts` (reconcile on launch, foreground, and every edit) |
 
 **Deliberately stubbed:** a remote content source (the seam exists), accounts, sync, calendar import/export, media, analytics. The catalogue covers 20 of 195 countries — [docs/06](../../docs/06-content-and-coverage.md) §6 explains how coverage is measured. Each is a later step in the build order, not an oversight. Persistence and recurrence are no longer on that list — see [docs/05](../../docs/05-data-and-reminders.md).
 
@@ -78,11 +79,11 @@ A reminder is derived, not stored: `fire date = next occurrence − lead days`, 
 
 The mark comes from the supplied logo, not from the export's letters "MTD". Three places, one geometry:
 
-| Where | What |
-| --- | --- |
-| `design/brand/mark.svg` | Vector master — edit this first |
-| `src/components/BrandMark.tsx` | In-app rendering (react-native-svg); same paths, themeable ink |
-| `design/brand/icons/` + `assets/` | Icon, adaptive icon, splash, favicon |
+| Where                             | What                                                           |
+| --------------------------------- | -------------------------------------------------------------- |
+| `design/brand/mark.svg`           | Vector master — edit this first                                |
+| `src/components/BrandMark.tsx`    | In-app rendering (react-native-svg); same paths, themeable ink |
+| `design/brand/icons/` + `assets/` | Icon, adaptive icon, splash, favicon                           |
 
 After changing the master, rerun `cd design/brand && npm install && npm run generate`. It rewrites both the design copies and `apps/mobile/assets/`, so nothing is hand-exported.
 
@@ -96,7 +97,7 @@ apps/mobile
 ├── index.ts                   Expo entry
 ├── app.json                   name, slug, scheme (mtd), bundle ids
 └── src
-    ├── components/            the component set + BrandMark, StateView, InlineBanner, Skeleton, ErrorBoundary
+    ├── components/            primitives (Page, Card, Chip, Button, Tappable, Reveal, Sheet, …), BrandMark, StateView, InlineBanner, Skeleton, ErrorBoundary
     ├── data/
     │   ├── personalDateStore.ts   the store contract (nothing is seeded)
     │   ├── sqliteStore.ts         the store logic, over a six-method engine
@@ -124,7 +125,7 @@ apps/mobile
     │   └── reminderService.ts     reconcile on launch, foreground, and edits
     ├── navigation/            tabs, stack, typed navigation
     ├── screens/               Home, Explore, Calendar, MyDates, Ideas, Settings, detail, system states
-    ├── theme/                 tokens + provider
+    ├── theme/                 tokens + provider + appearance preference
     └── utils/dates.ts         display formatting helpers
 scripts/                       verify-schema.mjs — the schema against real SQLite
 ```
@@ -141,3 +142,14 @@ The batch-2 web shell (sidebar, 1024 pt stage) is **specified, not built**. Its 
 4. **Onboarding** — country → first content → first personal date → reminder permission, in that order. Sets the country Home and Explore should filter by.
 5. **Remote catalogue** — replace the body of `refreshCatalog()`; the editorial console (ADM‑01/02/06) goes behind it.
 6. **Then** the remaining MVP screens from `docs/02-screens.md`.
+
+## 9. Android
+
+The app targets Android from the same codebase. Native configuration lives in
+`app.json` (permissions, adaptive + monochrome icon, splash, notification plugin,
+scheme), `eas.json` (build profiles), and `scripts/assert-android-manifest.mjs`
+(the nine manifest guarantees, run in CI). `npm run verify:android` generates
+`android/` and checks them locally.
+
+Full detail — channels, permission timing, edge-to-edge, predictive back, deep
+links, and the device test list — is in [docs/07-android.md](../../docs/07-android.md).

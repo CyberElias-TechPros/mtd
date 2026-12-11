@@ -5,7 +5,15 @@ import { Button } from './Button';
 import { Text } from './Text';
 import { colorSchemes, spacing, radius, type } from '../theme/tokens';
 
-type Props = { children: React.ReactNode };
+type Props = {
+  children: React.ReactNode;
+  /**
+   * Changing this clears the error. Screens pass their focus state, so leaving a
+   * crashed screen and coming back retries it instead of showing the same page
+   * until the app is restarted.
+   */
+  resetKey?: unknown;
+};
 type State = { error: Error | null };
 
 /**
@@ -23,6 +31,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  override componentDidUpdate(prev: Props): void {
+    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null });
   }
 
   override componentDidCatch(error: Error, info: React.ErrorInfo): void {

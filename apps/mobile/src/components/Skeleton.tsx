@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 
 export type SkeletonProps = {
@@ -10,41 +10,26 @@ export type SkeletonProps = {
 };
 
 /**
- * A loading placeholder that looks like the content it is standing in for.
+ * A loading placeholder that breathes instead of shimmering.
  *
- * Two rules:
- *  1. **Shape first.** The skeleton mirrors the real card geometry, so nothing
- *     jumps when data arrives. A spinner in the middle of the screen would.
- *  2. **Motion is optional.** The pulse stops entirely under reduced motion —
- *     it is decoration, and a looping opacity change is exactly the animation
- *     that setting exists to stop.
- *
- * The screen reader hears the container's own label ("Loading your dates"),
- * never the placeholders, which are hidden from accessibility.
+ * A moving gradient sweep needs a masked layer and a driver the native bridge
+ * cannot always take; an opacity pulse needs neither, reads as "content is
+ * coming" just as clearly, and cannot cause a repaint storm. Reduced motion
+ * holds it at a steady tint.
  */
-export function Skeleton({ width = '100%', height = 16, radius = 8, style }: SkeletonProps) {
+export function Skeleton({ width = '100%', height = 16, radius, style }: SkeletonProps) {
   const theme = useTheme();
-  const pulse = React.useRef(new Animated.Value(0.45)).current;
+  const pulse = React.useRef(new Animated.Value(0.55)).current;
 
   React.useEffect(() => {
     if (theme.reduceMotion) {
-      pulse.setValue(0.6);
+      pulse.setValue(0.7);
       return;
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0.45,
-          duration: 700,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
+        Animated.timing(pulse, { toValue: 1, duration: 780, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.55, duration: 780, useNativeDriver: true }),
       ]),
     );
     loop.start();
@@ -59,10 +44,8 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: Ske
         {
           width,
           height,
-          borderRadius: radius,
+          borderRadius: radius ?? theme.radius.sm,
           backgroundColor: theme.colors.surfaceSunken,
-          borderWidth: 1,
-          borderColor: theme.colors.borderSubtle,
           opacity: pulse,
         },
         style,
@@ -71,27 +54,27 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: Ske
   );
 }
 
-/** The shape of a personal-date card, used while the store opens. */
-export function PersonalDateCardSkeleton() {
+/** A card-shaped placeholder, so a loading list has the rhythm of the real one. */
+export function SkeletonCard({ rows = 2 }: { rows?: number }) {
   const theme = useTheme();
-
   return (
     <View
       style={{
         backgroundColor: theme.colors.surface,
         borderRadius: theme.radius.lg,
-        borderWidth: 1,
-        borderColor: theme.colors.borderDefault,
         padding: theme.spacing.md,
-        rowGap: theme.spacing.xs,
+        rowGap: theme.spacing.sm,
+        borderWidth: 1,
+        borderColor: theme.colors.borderSubtle,
       }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Skeleton width="55%" height={18} />
-        <Skeleton width={64} height={26} radius={theme.radius.pill} />
-      </View>
-      <Skeleton width="35%" height={14} />
-      <Skeleton width="70%" height={12} />
+      <Skeleton width="55%" height={18} />
+      {Array.from({ length: rows }).map((_, index) => (
+        <Skeleton key={index} width={index === rows - 1 ? '70%' : '90%'} height={12} />
+      ))}
     </View>
   );
 }
+
+/** Back-compat alias for the specimen screen: a placeholder the shape of a date card. */
+export const PersonalDateCardSkeleton = SkeletonCard;

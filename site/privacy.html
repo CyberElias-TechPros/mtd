@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy — Mark The Date</title>
+    <meta
+      name="description"
+      content="Mark The Date collects nothing. Your dates stay in a database on your own phone. This policy explains exactly what is stored, what is never collected, and the one way anything leaves the device."
+    />
+    <link rel="canonical" href="https://mtd.name.ng/privacy" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/mark-512.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Privacy policy — Mark The Date" />
+    <meta
+      property="og:description"
+      content="Nothing is collected. Your dates stay on your phone. The whole policy, in sentences."
+    />
+    <meta property="og:url" content="https://mtd.name.ng/privacy" />
+    <meta property="og:image" content="https://mtd.name.ng/icon-1024.png" />
+    <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Mark The Date, home">
+          <svg width="28" height="32" viewBox="0 0 30 34" aria-hidden="true" focusable="false">
+            <path
+              d="M5 33 V14 a10 10 0 0 1 20 0 V33"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            />
+            <circle cx="15" cy="8" r="2.2" fill="#AF4326" />
+          </svg>
+          <span class="brand-text">
+            <span class="brand-name">Mark The Date</span>
+            <span class="brand-domain">mtd.name.ng</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/privacy" aria-current="page">Privacy</a>
+          <a href="/support">Support</a>
+          <a href="/terms">Terms</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <section class="hero">
+          <p class="eyebrow">Privacy policy</p>
+          <h1>Nothing is collected.</h1>
+          <p class="lede">
+            Mark The Date is a calendar that keeps your dates in a database on your own phone. It has
+            no account, no server, no analytics and no network code. This page explains that claim in
+            detail, including the one way anything can leave the device — because you choosing to
+            send it is not the same as us taking it.
+          </p>
+          <p class="muted stack">
+            <small>
+              Version 1.0 · Effective 10 December 2026 · Applies to the Android app
+              <code>com.markthedate.app</code> and to mtd.name.ng
+            </small>
+          </p>
+        </section>
+
+        <section>
+          <div class="prose">
+            <div class="summary">
+              <p>
+                <strong>The short version.</strong> The app stores what you type into the app, on the
+                device, and sends none of it anywhere. There is no sign-in, so we never learn who you
+                are. There is no analytics or crash-reporting SDK, so we never learn how you use it.
+                Delete the app and it is gone.
+              </p>
+            </div>
+
+            <h2 id="who">1. Who we are</h2>
+            <p>
+              Mark The Date is an independent app published from Nigeria. For anything in this policy
+              — a question, a correction, a complaint — write to
+              <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>. A person reads it.
+            </p>
+            <p>
+              In the language of the GDPR, we are the data controller for the small amount of
+              personal data described in §7 (an email you send us). For everything else there is no
+              controller and no processor, because the data never reaches either.
+            </p>
+
+            <h2 id="stored">2. What the app stores, and where</h2>
+            <p>
+              Everything below is stored in a SQLite database inside the app's private storage on
+              your device. Your phone's operating system keeps other apps out of it. None of it is
+              transmitted.
+            </p>
+
+            <table>
+              <caption class="muted">
+                <small>What is kept, and why</small>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">What</th>
+                  <th scope="col">Why it exists</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    The dates you add: a name, an optional relationship
+                    ("Sister"), a kind of day, the date, how it repeats, the reminder lead time, an
+                    optional note, and a link to the public observance it came from, if any
+                  </td>
+                  <td>That is the product. It is the only reason the app exists.</td>
+                </tr>
+                <tr>
+                  <td>Settings: appearance (system, light or dark) and whether reminders are on</td>
+                  <td>So the app opens the way you left it.</td>
+                </tr>
+                <tr>
+                  <td>
+                    A cached copy of the public observance catalogue, with the time it was last read
+                  </td>
+                  <td>
+                    So the calendar opens instantly and offline, and can tell you honestly how old
+                    its public dates are.
+                  </td>
+                </tr>
+                <tr>
+                  <td>The calendar dates on which you opened the app</td>
+                  <td>
+                    One number, shown only to you in Settings: of the reminders that came due
+                    recently, how many led to you opening the app. It is stored as a date
+                    (<code>2026-12-10</code>), not a time, with no device identifier and no history
+                    beyond 90 days.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p>
+              Android's automatic backup is switched off for this app, so these records are not
+              copied into your Google account by the operating system. On iOS, when that version
+              ships, the system may include app data in an encrypted device backup unless you turn
+              iCloud Backup off — that is the operating system's behaviour, not ours, and it is worth
+              saying out loud.
+            </p>
+
+            <h2 id="never">3. What is never collected</h2>
+            <p>For completeness, because "we respect your privacy" is not a list:</p>
+            <ul>
+              <li>No name, email address, phone number or postal address.</li>
+              <li>No account, profile, password or identifier of any kind.</li>
+              <li>
+                No advertising identifier, no device identifier, no installation identifier, no
+                fingerprinting.
+              </li>
+              <li>No location, at any precision.</li>
+              <li>No contacts, calendar, photos, files, microphone or camera access.</li>
+              <li>No analytics, no event logging, no session recording, no A/B testing SDK.</li>
+              <li>No crash reporting: if the app fails, it fails on your phone and stays there.</li>
+              <li>No IP address reaches us from the app, because the app makes no network requests.</li>
+              <li>No advertising, no tracking pixels, no data sold or shared with anyone.</li>
+            </ul>
+
+            <h2 id="notifications">4. Reminders and notifications</h2>
+            <p>
+              Reminders are scheduled by your phone's operating system, not by a server, and they are
+              off until you switch them on. The notification permission is requested at the moment
+              you turn reminders on — never at launch — and if you refuse it, the app keeps working
+              and says so plainly.
+            </p>
+            <p>
+              A reminder shows the date's name ("Ada's birthday") and how far away it is. By default
+              Android may show that text on the lock screen. If that is too much for a shared desk or
+              a train seat, Android's own settings let you hide sensitive notification content for
+              this app: <em>Settings → Apps → Mark The Date → Notifications → Lock screen</em>.
+            </p>
+            <p>
+              Because delivery is the operating system's job, a reminder can be delayed by Doze mode,
+              a battery saver, or an aggressive manufacturer ROM. That is a limitation of the platform,
+              and it is stated in the <a href="/terms">terms</a> rather than buried.
+            </p>
+
+            <h2 id="leaving">5. The one way anything leaves the device</h2>
+            <p>
+              Observance pages list their sources — the United Nations, WHO, UNESCO and others. If
+              you tap one, your browser opens that organisation's website. At that point you are on
+              their site, under their privacy policy, and they may collect what any website collects.
+              The app itself does not tell us that you tapped it, or that you exist.
+            </p>
+            <p>
+              The same is true of the three links to this website inside the app (privacy, support,
+              terms): they open your browser. We receive an ordinary web request — see §8.
+            </p>
+            <p>
+              And if you export your dates and send the file to someone, that is you choosing to share
+              your own data. The app does not do it, and cannot.
+            </p>
+
+            <h2 id="control">6. Your controls</h2>
+            <ul>
+              <li>
+                <strong>Export.</strong> Settings → Export my dates writes a readable JSON copy of
+                everything the app holds. It is the whole of your data, and it is yours.
+              </li>
+              <li>
+                <strong>Restore.</strong> Settings → Restore from a backup reads that file back on a
+                new phone. It only adds dates; it never overwrites or deletes one.
+              </li>
+              <li>
+                <strong>Delete everything.</strong> Settings → Delete all personal dates empties the
+                database and cancels every scheduled reminder, immediately.
+              </li>
+              <li>
+                <strong>Uninstall.</strong> Removing the app removes its database. There is no copy
+                anywhere else, so there is nothing else to delete and no request to file.
+              </li>
+            </ul>
+            <p>
+              Because we hold no data about you, there is no access request to make and no erasure
+              request to wait for. That is the point of the design, not a loophole in it.
+            </p>
+
+            <h2 id="children">7. Children</h2>
+            <p>
+              The app is not directed at children under 13, and it collects no personal data from
+              anyone, of any age. A child using it would be storing dates on their own phone, exactly
+              as an adult would.
+            </p>
+
+            <h2 id="email">8. If you email us</h2>
+            <p>
+              Writing to <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> is the only way
+              we receive personal data, and it is voluntary. We get your email address, your message,
+              and whatever you choose to include — sometimes a screenshot of a date you are asking
+              about. We use it to answer you and nothing else: no mailing list, no marketing, no
+              sharing. It is kept in Google's Gmail (our email provider) until the conversation is
+              resolved, then deleted. Ask us to delete it sooner and we will.
+            </p>
+
+            <h2 id="website">9. This website</h2>
+            <p>
+              mtd.name.ng is four static pages. They load one stylesheet and a few images from this
+              domain. There is no JavaScript, no cookie, no analytics script, no embedded font, no
+              third-party request of any kind — and a
+              <code>Content-Security-Policy</code> response header forbids all of them, so the claim
+              is enforced rather than promised. You can check it in your browser's network tab.
+            </p>
+            <p>
+              Our hosting provider records standard web-server logs — IP address, user agent, path,
+              timestamp — to serve the pages, keep the service running and stop abuse. We do not use
+              them to build a profile, and we do not combine them with anything. They are kept for the
+              short period the host retains them and then discarded.
+            </p>
+
+            <h2 id="changes">10. Changes to this policy</h2>
+            <p>
+              If the app ever gains a feature that changes any of the above — an account, a sync, a
+              crash reporter — this page changes before that feature ships, with a new version number
+              and date at the top, and the change is described in the app's release notes. We will not
+              quietly widen a policy that says "nothing".
+            </p>
+
+            <h2 id="contact">11. Contact</h2>
+            <p>
+              <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> — for privacy questions,
+              data requests, corrections to an observance, or anything else. If you are unhappy with
+              our answer you are entitled to complain to your local data-protection authority; in
+              Nigeria that is the Nigeria Data Protection Commission.
+            </p>
+            <p class="muted">
+              <small>
+                This policy is also available inside the app, offline, at Settings → Privacy policy —
+                the same text, with a scroll bar instead of a web server.
+              </small>
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="footer-links">
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/support">Support</a>
+          <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>
+        </div>
+        <p class="footer-note">No cookies · no scripts · no analytics · © 2026 Mark The Date</p>
+      </div>
+    </footer>
+  </body>
+</html>
