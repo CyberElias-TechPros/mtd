@@ -1,0 +1,5 @@
+# mtd.name.ng — four static pages, no scripts, no analytics.
+User-agent: *
+Allow: /
+
+Sitemap: https://mtd.name.ng/sitemap.xml

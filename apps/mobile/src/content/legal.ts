@@ -1,0 +1,181 @@
+/**
+ * The privacy policy, as data.
+ *
+ * Two copies of this document exist and both are read by people deciding whether
+ * to install the app: the page at https://mtd.name.ng/privacy, which a store
+ * reviewer opens, and this one, which is rendered inside the app.
+ *
+ * The in-app copy is the one that matters most, and it is here rather than behind
+ * a link for a reason: a privacy policy that requires a network connection is a
+ * policy you cannot read on a plane, in a shop, or on the phone you are about to
+ * trust with your family's birthdays. It is also, quietly, a demonstration —
+ * nothing else in the app fetches a page, so opening this one proves the claim.
+ *
+ * `site/scripts/check.mjs` asserts that every heading here appears in
+ * `site/privacy.html`, so the two cannot drift apart in the dark.
+ */
+
+export type LegalBlock =
+  { kind: 'paragraph'; text: string } | { kind: 'bullets'; items: string[] } | { kind: 'note'; text: string };
+
+export type LegalSection = {
+  id: string;
+  /** Must match the corresponding heading on https://mtd.name.ng/privacy. */
+  title: string;
+  blocks: LegalBlock[];
+};
+
+export const PRIVACY_VERSION = '1.0';
+export const PRIVACY_EFFECTIVE = '10 December 2026';
+
+export const PRIVACY_SUMMARY =
+  'The app stores what you type into the app, on the device, and sends none of it anywhere. ' +
+  'There is no sign-in, so we never learn who you are. There is no analytics or crash-reporting ' +
+  'SDK, so we never learn how you use it. Delete the app and it is gone.';
+
+export const PRIVACY_SECTIONS: LegalSection[] = [
+  {
+    id: 'stored',
+    title: 'What the app stores, and where',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Everything is kept in a database inside the app’s private storage on your device. Your phone keeps other apps out of it. None of it is transmitted.',
+      },
+      {
+        kind: 'bullets',
+        items: [
+          'The dates you add: a name, an optional relationship, the kind of day, the date, how it repeats, the reminder lead time, an optional note, and a link to the observance it came from, if any.',
+          'Your settings: appearance, and whether reminders are on.',
+          'A cached copy of the public observance catalogue, with the time it was last read, so the calendar opens instantly and offline.',
+          'The calendar dates on which you opened the app — stored as a date, with no time, no device identifier, and no history beyond 90 days. It exists to show you one number in Settings.',
+        ],
+      },
+      {
+        kind: 'note',
+        text: 'Android’s automatic backup is switched off for this app, so these records are not copied into your Google account by the operating system.',
+      },
+    ],
+  },
+  {
+    id: 'never',
+    title: 'What is never collected',
+    blocks: [
+      {
+        kind: 'bullets',
+        items: [
+          'No name, email address, phone number or postal address.',
+          'No account, profile, password or identifier of any kind.',
+          'No advertising identifier, device identifier, or fingerprinting.',
+          'No location, at any precision.',
+          'No contacts, calendar, photos, files, microphone or camera.',
+          'No analytics, event logging or A/B testing.',
+          'No crash reporting: if the app fails, it fails on your phone and stays there.',
+          'No IP address reaches us from the app, because the app makes no network requests.',
+          'No advertising, and nothing sold or shared with anyone.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'notifications',
+    title: 'Reminders and notifications',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Reminders are scheduled by your phone, not by a server, and they are off until you switch them on. The notification permission is requested at the moment you turn reminders on — never at launch.',
+      },
+      {
+        kind: 'paragraph',
+        text: 'A reminder shows the date’s name and how far away it is. Android may show that on the lock screen. If that is too much for a shared desk, Android’s own settings can hide sensitive notification content for this app.',
+      },
+    ],
+  },
+  {
+    id: 'leaving',
+    title: 'The one way anything leaves the device',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Observance pages list their sources. Tapping one opens your browser on that organisation’s website, under their privacy policy. The app does not tell us that you tapped it.',
+      },
+      {
+        kind: 'paragraph',
+        text: 'The links to this website inside the app open your browser too. And if you export your dates and send the file to someone, that is you choosing to share your own data. The app does not do it, and cannot.',
+      },
+    ],
+  },
+  {
+    id: 'controls',
+    title: 'Your controls',
+    blocks: [
+      {
+        kind: 'bullets',
+        items: [
+          'Export my dates writes a readable JSON copy of everything the app holds.',
+          'Restore from a backup reads it back on a new phone. It only adds dates; it never overwrites or deletes one.',
+          'Delete all personal dates empties the database and cancels every scheduled reminder, immediately.',
+          'Uninstalling removes the database. There is no copy anywhere else, so there is nothing else to delete.',
+        ],
+      },
+      {
+        kind: 'paragraph',
+        text: 'Because we hold no data about you, there is no access request to make and no erasure request to wait for. That is the point of the design, not a loophole in it.',
+      },
+    ],
+  },
+  {
+    id: 'children',
+    title: 'Children',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'The app is not directed at children under 13, and it collects no personal data from anyone, of any age.',
+      },
+    ],
+  },
+  {
+    id: 'email',
+    title: 'If you email us',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Writing to support is the only way we receive personal data, and it is voluntary. We get your address, your message, and whatever you include. We use it to answer you and nothing else: no mailing list, no marketing, no sharing. It is deleted once the conversation is resolved, or sooner if you ask.',
+      },
+    ],
+  },
+  {
+    id: 'website',
+    title: 'This website',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'mtd.name.ng is four static pages with no JavaScript, no cookies, no analytics and no third-party requests. A Content-Security-Policy header forbids them, so the claim is enforced rather than promised.',
+      },
+      {
+        kind: 'paragraph',
+        text: 'Our host records standard web-server logs — IP address, user agent, path, timestamp — to serve the pages and stop abuse. They are not used to build a profile and are not combined with anything.',
+      },
+    ],
+  },
+  {
+    id: 'changes',
+    title: 'Changes to this policy',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'If a feature ever changes any of the above — an account, a sync, a crash reporter — this page changes before that feature ships, with a new version and date, and the change is described in the release notes. A policy that says “nothing” will not be quietly widened.',
+      },
+    ],
+  },
+  {
+    id: 'contact',
+    title: 'Contact',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Write to support@mtd.name.ng for privacy questions, data requests, corrections, or anything else. A person reads it. If you are unhappy with the answer you can complain to your local data-protection authority; in Nigeria, the Nigeria Data Protection Commission.',
+      },
+    ],
+  },
+];

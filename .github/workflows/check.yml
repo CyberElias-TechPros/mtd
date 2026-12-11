@@ -62,6 +62,12 @@ jobs:
         working-directory: apps/mobile
         run: npx expo export --platform web --output-dir /tmp/dist-web
 
+      # The four static pages at mtd.name.ng: links resolve, nothing is served
+      # that the Content-Security-Policy would block, and the privacy policy
+      # still matches the copy inside the app. No dependencies, no build.
+      - name: Website and privacy policy
+        run: node site/scripts/check.mjs
+
       # Generates the native project from app.json and asserts the manifest
       # guarantees the product depends on (notification permission, the channel,
       # backups off, predictive back, the mtd:// scheme).

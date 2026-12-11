@@ -57,6 +57,7 @@ const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       Settings: 'settings',
+      Privacy: 'privacy',
       ObservanceDetail: 'observance/:id',
     },
   },

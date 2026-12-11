@@ -8,12 +8,12 @@ two different totals.
 
 ## 1. What is built, today
 
-**Eight screens are built**, all of them real components in
+**Nine screens are built**, all of them real components in
 `apps/mobile/src/screens`: five tabs (Home, Calendar, Explore, My Dates, Ideas)
-and a stack with three routes (Settings, System states, Observance detail). The
-ninth destination in the inventory below — onboarding — is **not built**, and
-saying "nine" without that qualifier is what made this document contradict
-itself two paragraphs later.
+and a stack with four routes (Settings, Privacy, System states, Observance
+detail). The tenth destination in the inventory below — onboarding — is **not
+built**, and saying a bare total without that qualifier is what made this
+document contradict itself two paragraphs later.
 
 | Screen | Where | State |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ itself two paragraphs later.
 | My Dates | Tab 4 | Built: list, add/edit sheet, templates, delete |
 | Ideas | Tab 5 (from My Dates) | Built: eight curated actions, no-cost option on each |
 | Settings | Stack | Built: appearance, reminders, export, reset, internal states |
+| Privacy | Stack | Built: the whole policy, offline, rendered from `content/legal.ts` |
 | System states | Stack | Built: offline, stale cache, empty, error, permission |
 | Onboarding | — | **Not built.** Decided next (docs/03 §2). |
 

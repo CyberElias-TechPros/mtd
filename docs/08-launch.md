@@ -20,7 +20,10 @@ document that describes an older product.
 | App name | Mark The Date |
 | Android package | `com.markthedate.app` |
 | iOS bundle id | `com.markthedate.app`, `usesNonExemptEncryption: false` (the app encrypts nothing itself) |
-| Version | `0.1.0`, `versionCode 1` |
+| Version | `0.1.0` locally; the first published build should be **1.0.0** (docs/09) |
+| Website | **`https://mtd.name.ng`** — owned, built, not yet deployed (`site/`) |
+| Privacy policy | `https://mtd.name.ng/privacy`, and the same text inside the app |
+| Support | `https://mtd.name.ng/support` · `support@mtd.name.ng` |
 | Network code in the app | none |
 | Accounts, sync, analytics SDK, crash reporting | none |
 | Local storage | SQLite (`personal_dates`, `app_meta`), schema v2 |
@@ -42,9 +45,11 @@ These block real work further down, so they come first.
       shown publicly, and it is the first thing a curious user clicks.
 - [ ] `[you]` **Publisher identity.** A developer name for the stores ("Mark The
       Date" as a brand, or a personal/company name). Both stores verify it.
-- [ ] `[you]` **Support email and privacy-policy URL.** Google Play requires a
-      reachable privacy policy URL for *every* app, including one that collects
-      nothing. Apple requires the same in App Store Connect.
+- [x] `[repo]` **Privacy-policy and support URLs.** Written, generated and
+      checked: `https://mtd.name.ng/privacy` and `/support`.
+- [ ] `[you]` **A mailbox at `support@mtd.name.ng`.** Every page, the policy, the
+      support copy and the app's Settings screen point at it. It has to exist, or
+      the one promise the product makes ("a person reads it") is false.
 - [ ] `[you]` **Analytics and crash reporting: yes or no.** Saying yes changes
       the Play Data safety form, the Apple privacy label, and this document's
       "nothing leaves the device" claim. Saying no means bugs are only reported
@@ -58,6 +63,8 @@ These block real work further down, so they come first.
 
 ## 2. Accounts and money
 
+- [ ] `[you]` **DNS for `mtd.name.ng`.** Add the domain to Vercel, then the `A` /
+      `CNAME` records at `name.ng` — exact values in `site/README.md`.
 - [ ] `[you]` **Expo account + EAS project.** `eas.json` exists and is complete;
       EAS has never been initialised, so there is no `projectId`. One command:
       `npx eas init` in `apps/mobile`.
@@ -72,23 +79,76 @@ These block real work further down, so they come first.
 
 ---
 
+## 2b. Making `mtd.name.ng` an app-link domain (after the first build)
+
+Not configured yet, deliberately. Today `https://mtd.name.ng/privacy` opens the
+browser, which is the correct behaviour for a policy page. App links are what a
+future "share a date" link needs, and they require two files that cannot be
+written before a build exists.
+
+**Android** (`site/.well-known/assetlinks.json`) — the certificate fingerprint
+comes from EAS credentials after the first production build:
+
+```json
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.markthedate.app",
+      "sha256_cert_fingerprints": ["<SHA-256 from `eas credentials`>"]
+    }
+  }
+]
+```
+
+Then in `app.json`, inside `expo.android`:
+
+```json
+"intentFilters": [
+  {
+    "action": "VIEW",
+    "autoVerify": true,
+    "data": [{ "scheme": "https", "host": "mtd.name.ng", "pathPrefix": "/date" }],
+    "category": ["BROWSABLE", "DEFAULT"]
+  }
+]
+```
+
+The `pathPrefix` matters: verifying the whole domain would intercept `/privacy`
+and `/support` too, and a policy page that opens an app instead of showing text
+is a support ticket from every user who taps it in a store listing.
+
+**iOS** (`site/.well-known/apple-app-site-association`) — needs the Apple Team ID:
+
+```json
+{ "applinks": { "apps": [], "details": [{ "appID": "<TEAMID>.com.markthedate.app", "paths": ["/date/*"] }] } }
+```
+
+and in `app.json`, inside `expo.ios`: `"associatedDomains": ["applinks:mtd.name.ng"]`.
+
+Both files must be served as `application/json` with no redirect — Vercel does
+this for `.well-known` paths, but check with `curl -sI` after deploying. Verify
+Android with `adb shell pm get-app-links com.markthedate.app` (expect `verified`).
+
+---
+
 ## 3. Store listing: the part people skip and then fail review on
 
-Google Play, minimum viable listing:
+Google Play, minimum viable listing — **the copy is written and measured in
+[`docs/09-store-listing.md`](09-store-listing.md)**, ready to paste:
 
-- [ ] `[repo]` App name (≤30 chars), short description (≤80), full description (≤4000).
-- [ ] `[repo]` **App icon** 512×512 PNG, no alpha. The adaptive icon and
-      monochrome layer already exist in `assets/`.
+- [x] `[repo]` App name, short description (78/80), full description, release
+      notes, keywords, and the alt short description.
+- [ ] `[repo]` **App icon** 512×512 PNG, no alpha. The 1024² master exists; a 512²
+      export is a one-liner.
 - [ ] `[repo]` **Feature graphic** 1024×500 PNG.
-- [ ] `[repo]` **At least 2 phone screenshots** (up to 8), 16:9 or 9:16,
-      ≥1080 px on the long edge. These must show the current build: the Home
-      cover, the calendar, a date being added, a reminder.
-- [ ] `[you]` **Data safety form.** For this app the answers are unusually
-      good: no data collected, no data shared, data encrypted in transit (n/a),
-      users can request deletion (the app has *Delete all personal dates*, and
-      the data never leaves the device — say so in the free-text field).
-- [ ] `[you]` **Content rating questionnaire** (IARC). A calendar with
-      observances rates "Everyone"; the questionnaire still has to be answered.
+- [ ] `[repo]` **Two to eight phone screenshots** ≥1080 px on the long edge, taken
+      on a real device. `docs/09` §1 lists the five shots and their captions.
+- [ ] `[you]` **Data safety form.** The exact answers are in `docs/09` §1: no data
+      collected, no data shared, deletion explained in the free-text field.
+- [ ] `[you]` **Content rating questionnaire** (IARC) — answers and the expected
+      "Everyone / 3+" result are in `docs/09` §1.
 - [ ] `[you]` **Target audience** — 13+ or 18+, and *not* "children" (COPPA and
       Play's Families policy are a different, heavier track).
 - [ ] `[you]` **Ads: none**, **In-app purchases: none** — both are one-liners
@@ -111,14 +171,16 @@ Apple, if iOS is in scope:
 
 ## 4. Privacy and legal
 
-- [ ] `[repo]` A `PRIVACY.md` in the repository that says, in plain sentences:
-      no account, no server, no analytics, no third-party SDK; dates and settings
-      stored on the device; notification delivery by the OS; the four source
-      links on observance pages are the only way off the device; deleting all
-      dates in Settings erases them.
-- [ ] `[you]` Host that text at a URL both stores accept.
-- [ ] `[repo]` The same text inside the app (Settings → About → Privacy), so the
-      claim is checkable without a browser.
+- [x] `[repo]` **`PRIVACY.md`**, written in plain sentences, in the repository.
+- [x] `[repo]` **The same policy inside the app**, offline, at Settings → Privacy
+      policy — rendered from `src/content/legal.ts`, not a web view.
+- [x] `[repo]` **The published URL**, `https://mtd.name.ng/privacy`, generated
+      from the same text (`site/privacy.html`). `site/scripts/check.mjs` fails CI
+      if any of the three drifts from the others.
+- [ ] `[you]` **Deploy `site/`** and point the domain at it (`site/README.md`).
+      Until DNS resolves, the URL that both stores require returns nothing.
+- [x] `[repo]` **Terms of use**, `https://mtd.name.ng/terms`, and a support page
+      with the four causes of a missing reminder.
 - [ ] `[you]` **Trademark sanity check** on "Mark The Date" in the store listing
       — a five-minute search is cheaper than a rejection.
 - [ ] `[you]` **Content provenance note.** The catalogue cites a source and a
@@ -193,13 +255,19 @@ Listed so that "not built" is a decision rather than an omission:
 
 If the goal is "live on Play, this month":
 
-1. `eas init` → `projectId` in `app.json` → `eas build --profile production --platform android`.
-2. Write `PRIVACY.md`, host it, put the same text in Settings.
-3. Answer the Data safety and content-rating forms; upload icon, feature
-   graphic, and four screenshots.
-4. Run §5 on one real phone. Fix only what breaks.
-5. Internal testing for a week with five people who actually use birthdays.
-6. Staged rollout at 10%.
+1. **Point the domain at the site.** Add `mtd.name.ng` to Vercel, deploy `site/`
+   (no build command), add the `A`/`CNAME` records. `curl -sI
+   https://mtd.name.ng/privacy` must return 200 before anything else happens —
+   the store form will ask for that URL first.
+2. **Create `support@mtd.name.ng`.** Every page and the app itself point at it.
+3. `eas init` → `projectId` in `app.json` → `eas build --profile production
+   --platform android` → `eas submit`.
+4. Copy `docs/09-store-listing.md` into Play Console. Make the feature graphic and
+   five screenshots (the shot list and captions are in that document).
+5. Answer Data safety and content rating with the answers in `docs/09` §1.
+6. Run §5 on one real phone. Fix only what breaks.
+7. Internal testing for a week with five people who actually use birthdays, then
+   staged rollout at 10%.
 
-Steps 1–3 are a day of work. Step 4 is the only one that can surprise you, and
-it is the only one where a bug is still cheap to fix.
+Steps 1–5 are a day of work, and the words are already written. Step 6 is the
+only one that can surprise you, and the only one where a bug is still cheap.

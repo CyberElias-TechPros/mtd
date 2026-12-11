@@ -14,6 +14,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<RootTabParamList>;
   Settings: undefined;
   SystemStates: undefined;
+  /** The policy, offline. Store listings link to the web copy at mtd.name.ng. */
+  Privacy: undefined;
   ObservanceDetail: { id: string };
 };
 

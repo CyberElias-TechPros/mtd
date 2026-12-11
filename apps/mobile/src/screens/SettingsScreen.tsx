@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { Linking, ScrollView, Switch, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import {
@@ -33,6 +33,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
 import { MAX_SCHEDULED, REMINDER_HOUR } from '../domain/reminders';
 import { formatMediumDate } from '../utils/dates';
+import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '../constants/links';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -352,11 +353,38 @@ export function SettingsScreen() {
 
       <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="About" eyebrow="What this is" />
-        <Card>
+        <Group>
+          <Row
+            icon="lock-outline"
+            label="Privacy policy"
+            detail="The whole thing, on this device — nothing is collected"
+            onPress={() => navigation.navigate('Privacy')}
+            accent="teal"
+          />
+          <Row
+            icon="help-outline"
+            label="Support"
+            detail={`Common problems, and ${SUPPORT_EMAIL}`}
+            onPress={() => void Linking.openURL(SUPPORT_URL)}
+            accent="gold"
+          />
+          <Row
+            icon="description"
+            label="Terms of use"
+            detail="Short, and written to be read"
+            onPress={() => void Linking.openURL(TERMS_URL)}
+            accent="rose"
+          />
+        </Group>
+
+        <Card style={{ marginTop: theme.spacing.sm }}>
           <View style={{ rowGap: theme.spacing.xs, alignItems: 'flex-start' }}>
             <BrandLockup size={30} />
             <Text variant="caption" color="textMuted">
               Version 0.1.0 · a curated catalogue of 48 observances across 20 countries
+            </Text>
+            <Text variant="caption" color="textMuted">
+              mtd.name.ng · {SUPPORT_EMAIL}
             </Text>
             <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: 4 }}>
               <Chip label="No account" variant="success" size="sm" />
@@ -454,7 +482,8 @@ export function SettingsScreen() {
         footer={<Button label="Done" onPress={() => setExportOpen(false)} fullWidth />}
       >
         <Text variant="callout" color="textSecondary">
-          Nothing here was ever sent to a server, so this block is the whole of it. Press and hold to copy.
+          Nothing here was ever sent to a server, so this block is the whole of it. Press and hold to copy. It
+          is also the file Restore reads, and the same instructions live at {SITE_URL}.
         </Text>
         <Card variant="quiet" padded>
           <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>

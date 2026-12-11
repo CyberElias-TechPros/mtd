@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support — Mark The Date</title>
+    <meta
+      name="description"
+      content="Answers to the questions people actually ask about Mark The Date: reminders that do not arrive, moving to a new phone, deleting everything, and how to report a wrong date."
+    />
+    <link rel="canonical" href="https://mtd.name.ng/support" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/mark-512.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Support — Mark The Date" />
+    <meta property="og:url" content="https://mtd.name.ng/support" />
+    <meta property="og:image" content="https://mtd.name.ng/icon-1024.png" />
+    <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Mark The Date, home">
+          <svg width="28" height="32" viewBox="0 0 30 34" aria-hidden="true" focusable="false">
+            <path
+              d="M5 33 V14 a10 10 0 0 1 20 0 V33"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            />
+            <circle cx="15" cy="8" r="2.2" fill="#AF4326" />
+          </svg>
+          <span class="brand-text">
+            <span class="brand-name">Mark The Date</span>
+            <span class="brand-domain">mtd.name.ng</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="/">Home</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/support" aria-current="page">Support</a>
+          <a href="/terms">Terms</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <section class="hero">
+          <p class="eyebrow">Support</p>
+          <h1>A reminder that never arrived is a bug, not a mystery.</h1>
+          <p class="lede">
+            Most problems have four causes, and all four are on this page. If none of them is yours,
+            write to <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> — a person reads
+            it, and the answer is usually the same day.
+          </p>
+        </section>
+
+        <section>
+          <div class="prose">
+            <h2 id="reminders">1. Reminders are not arriving</h2>
+            <p>Work through these in order; the fourth one catches more people than the others.</p>
+            <dl class="faq">
+              <dt>Is the reminder switched on for that date?</dt>
+              <dd>
+                Reminders are per date, not global. Open the date in My Dates and check the
+                <em>Remind me</em> row — "No reminder" plans nothing at all.
+              </dd>
+
+              <dt>Is the master switch on, and is permission granted?</dt>
+              <dd>
+                Settings → Personal reminders. If notifications are blocked for the app, the row says
+                so and offers a link straight to the system settings page. Turn it on there, then
+                return and switch reminders on again.
+              </dd>
+
+              <dt>Is the lead time still in the future?</dt>
+              <dd>
+                A reminder fires at 09:00 local time, <em>lead-time days before</em> the date. If you
+                added a date with a 30-day lead and the date is in two weeks, 09:00 on the
+                thirty-days-before day has already passed — so nothing is scheduled, deliberately. The
+                date still appears; only the notification is skipped.
+              </dd>
+
+              <dt>Is the phone killing the app in the background?</dt>
+              <dd>
+                This is the big one. Many Android phones (Xiaomi, Samsung, Oppo, Vivo, Huawei) apply
+                aggressive battery management that suppresses scheduled alarms. Set the app to
+                <em>Unrestricted</em> / <em>Don't optimise</em> in the battery settings for Mark The
+                Date, and check that "Pause app activity if unused" is off. This is an operating-system
+                behaviour we cannot override, which is why the <a href="/terms">terms</a> call
+                reminders best-effort.
+              </dd>
+            </dl>
+            <div class="notice">
+              <p>
+                <strong>Android 13 and later:</strong> notifications also have their own on/off switch
+                per app, separate from the permission dialog. If Settings → Apps → Mark The Date →
+                Notifications shows everything off, nothing will arrive.
+              </p>
+            </div>
+
+            <h2 id="new-phone">2. Moving to a new phone</h2>
+            <ol>
+              <li>On the old phone: Settings → Export my dates. Copy the whole block (or the file).</li>
+              <li>Send it to yourself however you like — it is your data, and the app is not involved.</li>
+              <li>On the new phone: Settings → Restore from a backup, and paste it in.</li>
+            </ol>
+            <p>
+              Restore only adds dates; it never overwrites or deletes. Running it twice is safe: the
+              second time reports "nothing to add" and skips everything already there.
+            </p>
+            <p class="muted">
+              <small>
+                There is no cloud backup to restore from, because there is no cloud. This is the
+                trade-off the app makes, and it is stated in the same place as the benefit.
+              </small>
+            </p>
+
+            <h2 id="delete">3. Deleting everything</h2>
+            <p>
+              Settings → <em>Delete all personal dates</em> empties the database and cancels every
+              scheduled reminder. Uninstalling the app does the same thing by removing its storage.
+              There is no copy anywhere else — no server, no backup — so there is nothing further to
+              request and no account to close.
+            </p>
+
+            <h2 id="account">4. Why is there no account?</h2>
+            <p>
+              Because an account would exist to hold your data somewhere, and the entire design of
+              this app is that it isn't held anywhere. A sign-in would mean a server, a password
+              reset, a breach to survive, and a copy of your family's birthdays stored by someone who
+              is not you. The app is smaller and the promise is stronger without one.
+            </p>
+
+            <h2 id="wrong-date">5. An observance is wrong, or missing</h2>
+            <p>
+              Tell us and it is fixed. Include the observance name, the country or community, and a
+              source link if you have one. The catalogue is curated by hand — every record carries its
+              source and the date it was last reviewed — so a correction is a one-line change and a
+              review date, not a debate.
+            </p>
+
+            <h2 id="accessibility">6. Accessibility</h2>
+            <p>
+              The app targets WCAG AA contrast (4.5:1 for text, 3:1 for control boundaries, measured
+              by a test rather than an eye), honours the system's reduced-motion setting, works at
+              200% text size, and every control has a screen-reader label. Reminders are a memory aid
+              and the app is usable without them. If something blocks you, say so — that is a bug
+              with priority above any feature.
+            </p>
+
+            <h2 id="report">7. Reporting a bug</h2>
+            <p>Three things make a bug report actionable:</p>
+            <ul>
+              <li>What you did, step by step, and what you expected instead.</li>
+              <li>Your phone model, Android version, and the app version (Settings → About).</li>
+              <li>Whether the app showed an error, and what it said.</li>
+            </ul>
+            <p>
+              There is no crash reporting built in — deliberately — so your description is the only
+              diagnostic there is.
+            </p>
+
+            <h2 id="contact">8. Contact</h2>
+            <p>
+              <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>. Please include "Mark The
+              Date" in the subject. Privacy questions are answered by the same person, and the
+              <a href="/privacy">privacy policy</a> already answers most of them.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <div class="footer-links">
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/support">Support</a>
+          <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>
+        </div>
+        <p class="footer-note">No cookies · no scripts · no analytics · © 2026 Mark The Date</p>
+      </div>
+    </footer>
+  </body>
+</html>

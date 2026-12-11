@@ -9,6 +9,7 @@ import { IdeasScreen } from '../screens/IdeasScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { ObservanceDetailScreen } from '../screens/ObservanceDetailScreen';
 import { SystemStatesScreen } from '../screens/SystemStatesScreen';
+import { PrivacyScreen } from '../screens/PrivacyScreen';
 import { AppTabBar } from './AppTabBar';
 import { withScreenBoundary } from './ScreenBoundary';
 import type { RootStackParamList, RootTabParamList } from './types';
@@ -29,6 +30,7 @@ const screens = {
   Settings: withScreenBoundary(SettingsScreen, 'Settings'),
   ObservanceDetail: withScreenBoundary(ObservanceDetailScreen, 'ObservanceDetail'),
   SystemStates: withScreenBoundary(SystemStatesScreen, 'SystemStates'),
+  Privacy: withScreenBoundary(PrivacyScreen, 'Privacy'),
 };
 
 function Tabs() {
@@ -73,6 +75,7 @@ export function RootNavigator() {
       <Stack.Screen name="Tabs" component={Tabs} />
       <Stack.Screen name="Settings" component={screens.Settings} />
       <Stack.Screen name="SystemStates" component={screens.SystemStates} />
+      <Stack.Screen name="Privacy" component={screens.Privacy} />
       <Stack.Screen name="ObservanceDetail" component={screens.ObservanceDetail} />
     </Stack.Navigator>
   );
