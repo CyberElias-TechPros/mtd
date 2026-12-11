@@ -4,7 +4,11 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 
-export type Choice<T> = { value: T; label: string; icon?: React.ComponentProps<typeof MaterialIcons>['name'] };
+export type Choice<T> = {
+  value: T;
+  label: string;
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+};
 
 export type ChoiceChipsProps<T> = {
   label: string;
@@ -51,7 +55,7 @@ export function ChoiceChips<T extends string | number | null>({
                 flexDirection: 'row',
                 alignItems: 'center',
                 columnGap: 5,
-                minHeight: 40,
+                minHeight: theme.sizing.touchAndroid,
                 paddingHorizontal: theme.spacing.sm,
                 paddingVertical: theme.spacing.xs,
                 borderRadius: theme.radius.pill,
@@ -65,7 +69,10 @@ export function ChoiceChips<T extends string | number | null>({
               ) : option.icon ? (
                 <MaterialIcons name={option.icon} size={14} color={theme.colors.textSecondary} />
               ) : null}
-              <Text variant="label" style={{ color: selected ? theme.colors.onBrand : theme.colors.textPrimary }}>
+              <Text
+                variant="label"
+                style={{ color: selected ? theme.colors.onBrand : theme.colors.textPrimary }}
+              >
                 {option.label}
               </Text>
             </Pressable>

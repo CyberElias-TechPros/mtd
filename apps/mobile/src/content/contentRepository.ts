@@ -11,7 +11,7 @@
  * Why cache bundled data at all? Because the interesting behaviour is not the
  * fetch, it is the *staleness*. A catalogue served from disk with a fetch time
  * is what lets the app say "showing dates from 9 days ago" honestly, and it is
- * the same code path a network source will use (docs/13 §7).
+ * the same code path a network source will use (docs/06 §8).
  *
  * The cache lives in the existing key/value flags on both stores, so it works on
  * SQLite and on the web preview without a migration.

@@ -18,6 +18,13 @@ import {
 } from './reminders.ts';
 import type { PersonalDate } from './occurrence.ts';
 
+/** Indexed access in tests is deliberate; fail loudly if the plan is missing. */
+function at<T>(items: T[], index = 0): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`expected an item at index ${index}`);
+  return item;
+}
+
 function record(partial: Partial<PersonalDate> & Pick<PersonalDate, 'anchor'>): PersonalDate {
   return {
     id: partial.id ?? 'pd_1',
@@ -27,6 +34,7 @@ function record(partial: Partial<PersonalDate> & Pick<PersonalDate, 'anchor'>): 
     rule: partial.rule ?? 'annual',
     reminderDaysBefore: 'reminderDaysBefore' in partial ? (partial.reminderDaysBefore ?? null) : 7,
     note: null,
+    observanceId: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...partial,
@@ -41,10 +49,10 @@ test('a 14-day lead fires 14 days before, at 09:00', () => {
     now: noon,
   });
   assert.equal(plans.length, 1);
-  assert.equal(plans[0].occurrenceDate, '2026-12-25');
-  assert.equal(plans[0].fireDate, '2026-12-11');
-  assert.equal(plans[0].fireHour, 9);
-  assert.equal(plans[0].id, 'mtd:pd_1:2026-12-25');
+  assert.equal(at(plans).occurrenceDate, '2026-12-25');
+  assert.equal(at(plans).fireDate, '2026-12-11');
+  assert.equal(at(plans).fireHour, 9);
+  assert.equal(at(plans).id, 'mtd:pd_1:2026-12-25');
 });
 
 test('a reminder whose moment has passed today is skipped, not scheduled', () => {
@@ -52,22 +60,25 @@ test('a reminder whose moment has passed today is skipped, not scheduled', () =>
   // Occurrence 14 Dec, lead 4 → fires 10 Dec. At noon, 09:00 has gone.
   const { plans, skipped } = planReminders([birthday], { from: '2026-12-10', now: noon });
   assert.equal(plans.length, 0);
-  assert.equal(skipped[0].reason, 'past');
-  assert.equal(skipped[0].occurrenceDate, '2026-12-14');
+  assert.equal(at(skipped).reason, 'past');
+  assert.equal(at(skipped).occurrenceDate, '2026-12-14');
 });
 
 test('the same reminder is still schedulable at 08:59, and not at 09:01', () => {
   const birthday = record({ anchor: '1998-12-14', reminderDaysBefore: 4 });
   assert.equal(
-    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 8, minute: 59 } }).plans.length,
+    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 8, minute: 59 } }).plans
+      .length,
     1,
   );
   assert.equal(
-    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 9, minute: 1 } }).plans.length,
+    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 9, minute: 1 } }).plans
+      .length,
     0,
   );
   assert.equal(
-    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 9, minute: 0 } }).plans.length,
+    planReminders([birthday], { from: '2026-12-10', now: { date: '2026-12-10', hour: 9, minute: 0 } }).plans
+      .length,
     1,
     'exactly 09:00 is still ahead of the delivery instant',
   );
@@ -79,7 +90,7 @@ test('no reminder setting means no notification, and it is reported', () => {
     now: noon,
   });
   assert.equal(plans.length, 0);
-  assert.equal(skipped[0].reason, 'no-reminder');
+  assert.equal(at(skipped).reason, 'no-reminder');
 });
 
 test('a one-off date in the past plans nothing and says why', () => {
@@ -88,11 +99,18 @@ test('a one-off date in the past plans nothing and says why', () => {
     { from: '2026-12-10', now: noon },
   );
   assert.equal(plans.length, 0);
-  assert.equal(skipped[0].reason, 'once-passed');
+  assert.equal(at(skipped).reason, 'once-passed');
 });
 
 test('a monthly date plans every occurrence in the horizon, once each', () => {
-  const rent = record({ id: 'pd_rent', name: 'Rent', anchor: '2026-01-05', rule: 'monthly', reminderDaysBefore: 3, category: 'custom' });
+  const rent = record({
+    id: 'pd_rent',
+    name: 'Rent',
+    anchor: '2026-01-05',
+    rule: 'monthly',
+    reminderDaysBefore: 3,
+    category: 'custom',
+  });
   const { plans } = planReminders([rent], { from: '2026-12-10', now: noon, horizonDays: 90 });
 
   assert.deepEqual(
@@ -103,10 +121,28 @@ test('a monthly date plans every occurrence in the horizon, once each', () => {
 });
 
 test('the cap keeps the soonest reminders and reports the rest', () => {
-  const run = record({ id: 'pd_run', name: 'Run', anchor: '2026-01-01', rule: 'weekly', reminderDaysBefore: 1, category: 'custom' });
-  const service = record({ id: 'pd_service', name: 'Service', anchor: '2026-01-04', rule: 'weekly', reminderDaysBefore: 1, category: 'custom' });
+  const run = record({
+    id: 'pd_run',
+    name: 'Run',
+    anchor: '2026-01-01',
+    rule: 'weekly',
+    reminderDaysBefore: 1,
+    category: 'custom',
+  });
+  const service = record({
+    id: 'pd_service',
+    name: 'Service',
+    anchor: '2026-01-04',
+    rule: 'weekly',
+    reminderDaysBefore: 1,
+    category: 'custom',
+  });
   // Three years of two weekly dates: 312 plans, well past the pending limit.
-  const { plans, skipped } = planReminders([run, service], { from: '2026-12-10', now: noon, horizonDays: 1095 });
+  const { plans, skipped } = planReminders([run, service], {
+    from: '2026-12-10',
+    now: noon,
+    horizonDays: 1095,
+  });
 
   assert.equal(plans.length, MAX_SCHEDULED);
   assert.ok(skipped.some((s) => s.reason === 'cap'));
@@ -115,10 +151,16 @@ test('the cap keeps the soonest reminders and reports the rest', () => {
 });
 
 test('planning twice from the same state produces identical ids', () => {
-  const records = [record({ id: 'a', anchor: '1990-12-14' }), record({ id: 'b', anchor: '1962-12-25', reminderDaysBefore: 14 })];
+  const records = [
+    record({ id: 'a', anchor: '1990-12-14' }),
+    record({ id: 'b', anchor: '1962-12-25', reminderDaysBefore: 14 }),
+  ];
   const first = planReminders(records, { from: '2026-12-10', now: noon });
   const second = planReminders(records, { from: '2026-12-10', now: noon });
-  assert.deepEqual(first.plans.map((p) => p.id), second.plans.map((p) => p.id));
+  assert.deepEqual(
+    first.plans.map((p) => p.id),
+    second.plans.map((p) => p.id),
+  );
 });
 
 test('ids are prefixed, so other notifications are never cancelled by us', () => {
@@ -132,5 +174,8 @@ test('ids are prefixed, so other notifications are never cancelled by us', () =>
 test('notification copy reads as a sentence', () => {
   assert.equal(describeReminder({ name: "Ada's birthday", leadDays: 0 }), "Ada's birthday is today");
   assert.equal(describeReminder({ name: "Ada's birthday", leadDays: 1 }), "Ada's birthday is tomorrow");
-  assert.equal(describeReminder({ name: 'Work anniversary', leadDays: 14 }), 'Work anniversary is in 14 days');
+  assert.equal(
+    describeReminder({ name: 'Work anniversary', leadDays: 14 }),
+    'Work anniversary is in 14 days',
+  );
 });

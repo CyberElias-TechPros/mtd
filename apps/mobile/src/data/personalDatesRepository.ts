@@ -7,11 +7,16 @@
  * `useSyncExternalStore` — the supported React 18+ pattern for external stores,
  * and the reason My Dates and Home agree without a context provider.
  *
- * Load order on first use: seed (once per device) → list → ready.
+ * Load order on first use: list → ready. Nothing is seeded (docs/05 §5).
  */
-import { createRecord, updateRecord, type PersonalDate, type PersonalDateDraft } from '../domain/personalDate';
+import {
+  createRecord,
+  updateRecord,
+  type PersonalDate,
+  type PersonalDateDraft,
+} from '../domain/personalDate';
 import { getStore } from './store';
-import { seedIfNeeded, type PersonalDateStore } from './personalDateStore';
+import type { PersonalDateStore } from './personalDateStore';
 
 export type Snapshot = {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -50,17 +55,14 @@ async function withStore<T>(fn: (store: PersonalDateStore) => Promise<T>): Promi
   return fn(getStore());
 }
 
-export async function load({ seed = true }: { seed?: boolean } = {}): Promise<void> {
+export async function load(): Promise<void> {
   if (inFlight) return inFlight;
 
   setSnapshot({ ...snapshot, status: snapshot.status === 'idle' ? 'loading' : snapshot.status });
 
   inFlight = (async () => {
     try {
-      const records = await withStore(async (store) => {
-        if (seed) await seedIfNeeded(store);
-        return store.list();
-      });
+      const records = await withStore((store) => store.list());
       setSnapshot({ status: 'ready', records, error: null });
     } catch (error) {
       setSnapshot({ status: 'error', records: snapshot.records, error: messageFrom(error) });
@@ -80,7 +82,7 @@ export function ensureLoaded(): void {
 export async function addDate(draft: PersonalDateDraft): Promise<PersonalDate> {
   const record = createRecord(draft);
   await withStore((store) => store.insert(record));
-  await load({ seed: false });
+  await load();
   return record;
 }
 
@@ -89,19 +91,19 @@ export async function editDate(id: string, draft: PersonalDateDraft): Promise<Pe
   if (!existing) return null;
   const next = updateRecord(existing, draft);
   await withStore((store) => store.update(next));
-  await load({ seed: false });
+  await load();
   return next;
 }
 
 export async function removeDate(id: string): Promise<void> {
   await withStore((store) => store.remove(id));
-  await load({ seed: false });
+  await load();
 }
 
-/** Clears every date. The seed flag survives, so samples do not come back. */
+/** Clears every date. There is nothing to restore: templates are the only starting point. */
 export async function removeAllDates(): Promise<void> {
   await withStore((store) => store.wipe());
-  await load({ seed: false });
+  await load();
 }
 
 /** Test seam: forget the cached snapshot between test cases. */

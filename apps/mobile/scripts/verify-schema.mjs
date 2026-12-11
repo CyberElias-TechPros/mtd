@@ -34,9 +34,45 @@ function migrate() {
 }
 
 const inserted = [
-  ['seed_ada', "Ada's birthday", 'Sister', 'birthday', '1998-12-14', 'annual', 7, 'She prefers a call to a gift.', '2026-12-10T09:00:00.000Z', '2026-12-10T09:00:00.000Z'],
-  ['seed_mum', "Mum's birthday", 'Mother', 'birthday', '1962-12-25', 'annual', 14, null, '2026-12-10T09:00:00.000Z', '2026-12-10T09:00:00.000Z'],
-  ['pd_leap', 'Leap-day anniversary', null, 'anniversary', '2024-02-29', 'annual', 3, null, '2026-12-10T09:00:00.000Z', '2026-12-10T09:00:00.000Z'],
+  [
+    'pd_ada',
+    "Ada's birthday",
+    'Sister',
+    'birthday',
+    '1998-12-14',
+    'annual',
+    7,
+    'She prefers a call to a gift.',
+    null,
+    '2026-12-10T09:00:00.000Z',
+    '2026-12-10T09:00:00.000Z',
+  ],
+  [
+    'pd_mum',
+    "Mum's birthday",
+    'Mother',
+    'birthday',
+    '1962-12-25',
+    'annual',
+    14,
+    null,
+    'obs-christmas',
+    '2026-12-10T09:00:00.000Z',
+    '2026-12-10T09:00:00.000Z',
+  ],
+  [
+    'pd_leap',
+    'Leap-day anniversary',
+    null,
+    'anniversary',
+    '2024-02-29',
+    'annual',
+    3,
+    null,
+    null,
+    '2026-12-10T09:00:00.000Z',
+    '2026-12-10T09:00:00.000Z',
+  ],
 ];
 
 let checks = 0;
@@ -70,6 +106,12 @@ ok('list ordering');
 //    a zero-day reminder is not null.
 const leap = db.prepare(SQL.get).get('pd_leap');
 assert.equal(leap.relationship, null);
+assert.equal(leap.observance_id, null, 'a hand-typed date has no observance');
+assert.equal(
+  db.prepare(SQL.get).get('pd_mum').observance_id,
+  'obs-christmas',
+  'a date started from a public observance keeps the link',
+);
 assert.equal(leap.note, null);
 assert.equal(leap.reminder_days_before, 3);
 assert.equal(leap.anchor, '2024-02-29');
@@ -84,10 +126,11 @@ db.prepare(SQL.update).run(
   'annual',
   30,
   'She prefers a call to a gift.',
+  null,
   '2026-12-11T08:00:00.000Z',
-  'seed_ada',
+  'pd_ada',
 );
-const updated = db.prepare(SQL.get).get('seed_ada');
+const updated = db.prepare(SQL.get).get('pd_ada');
 assert.equal(updated.name, "Ada's birthday (edited)");
 assert.equal(updated.reminder_days_before, 30);
 assert.equal(updated.created_at, '2026-12-10T09:00:00.000Z', 'created_at is not rewritten');
@@ -108,10 +151,19 @@ const rejects = [
   ['unknown rule', ['x', 'Bad rule', null, 'birthday', '1990-01-01', 'hourly', null, null, 't', 't']],
   ['impossible date shape', ['x', 'Bad date', null, 'birthday', '1990-2-1', 'annual', null, null, 't', 't']],
   ['empty name', ['x', '   ', null, 'birthday', '1990-01-01', 'annual', null, null, 't', 't']],
-  ['reminder beyond a year', ['x', 'Long lead', null, 'birthday', '1990-01-01', 'annual', 400, null, 't', 't']],
+  [
+    'reminder beyond a year',
+    ['x', 'Long lead', null, 'birthday', '1990-01-01', 'annual', 400, null, 't', 't'],
+  ],
   ['negative reminder', ['x', 'Negative', null, 'birthday', '1990-01-01', 'annual', -1, null, 't', 't']],
-  ['note over 280 characters', ['x', 'Long note', null, 'birthday', '1990-01-01', 'annual', null, 'x'.repeat(281), 't', 't']],
-  ['duplicate primary key', ['seed_mum', 'Duplicate', null, 'birthday', '1990-01-01', 'annual', null, null, 't', 't']],
+  [
+    'note over 280 characters',
+    ['x', 'Long note', null, 'birthday', '1990-01-01', 'annual', null, 'x'.repeat(281), 't', 't'],
+  ],
+  [
+    'duplicate primary key',
+    ['pd_mum', 'Duplicate', null, 'birthday', '1990-01-01', 'annual', null, null, 't', 't'],
+  ],
 ];
 for (const [label, params] of rejects) {
   assert.throws(() => insert.run(...params), undefined, `${label} should be rejected`);

@@ -1,0 +1,40 @@
+# Licence
+
+Copyright © 2026 Mark The Date. All rights reserved.
+
+This repository is **source-available, not open source**. No licence is granted to
+use, copy, modify, merge, publish, distribute, sublicense, or sell copies of this
+software, its content or its assets, except as set out below.
+
+## What you may do without asking
+
+- Read the code and the documentation.
+- Run the app locally, from a checkout you made yourself, for evaluation.
+- Quote short excerpts for review, teaching or commentary, with attribution.
+- Open an issue or a pull request. By submitting one you grant the project a
+  perpetual, worldwide, royalty-free licence to use your contribution under this
+  same licence.
+
+## What is licensed separately
+
+- **The bundled catalogue** (`apps/mobile/src/content/catalogue.ts`) cites
+  third-party sources. The citation is a reference, not a grant: each source keeps
+  its own rights, and quotes from it are used under fair dealing for factual
+  reference. Do not redistribute the catalogue as a dataset.
+- **The brand assets** in `design/brand/` are the mark of the product and are not
+  licensed for reuse.
+- **The Stitch export** referenced in `docs/04` came from a third-party design
+  tool; keep its own terms in mind if you re-publish the screens.
+
+## No warranty
+
+The software is provided "as is", without warranty of any kind, express or
+implied, including merchantability, fitness for a particular purpose and
+non-infringement. The authors are not liable for any claim, damage or other
+liability arising from the software or its use.
+
+## If you want a different licence
+
+MIT, Apache-2.0 and AGPL-3.0 are each a one-file change and a one-line decision.
+That decision belongs to the owner of the project, not to whoever is writing the
+code that day, which is why this file states the default rather than picking one.

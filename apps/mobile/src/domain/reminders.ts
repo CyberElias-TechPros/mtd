@@ -11,13 +11,7 @@
  * it is applied when the OS notification is built, so the plan stays date-only
  * and daylight saving stays correct on the device.
  */
-import {
-  addDays,
-  compareISO,
-  nextOccurrence,
-  type ISODate,
-  type PersonalDate,
-} from './occurrence.ts';
+import { addDays, compareISO, nextOccurrence, type ISODate, type PersonalDate } from './occurrence.ts';
 
 /** Local hour reminders are delivered at. A user setting later. */
 export const REMINDER_HOUR = 9;
@@ -110,7 +104,8 @@ export function planReminders(
 
       const isPast =
         compareISO(fireDate, now.date) < 0 ||
-        (fireDate === now.date && (now.hour > REMINDER_HOUR || (now.hour === REMINDER_HOUR && now.minute > REMINDER_MINUTE)));
+        (fireDate === now.date &&
+          (now.hour > REMINDER_HOUR || (now.hour === REMINDER_HOUR && now.minute > REMINDER_MINUTE)));
 
       if (isPast) {
         skipped.push({ recordId: record.id, name: record.name, occurrenceDate: occurrence, reason: 'past' });

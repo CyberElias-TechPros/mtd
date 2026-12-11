@@ -1,15 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import {
-  ensureLoaded,
-  getSnapshot,
-  subscribe,
-  type Snapshot,
-} from '../data/personalDatesRepository';
-import {
-  todayISO,
-  upcomingOccurrences,
-  type Occurrence,
-} from '../domain/occurrence';
+import { ensureLoaded, getSnapshot, subscribe, type Snapshot } from '../data/personalDatesRepository';
+import { todayISO, upcomingOccurrences, type Occurrence } from '../domain/occurrence';
 
 /**
  * The stored personal dates, shared across every screen.

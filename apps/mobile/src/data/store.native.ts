@@ -1,46 +1,15 @@
 /**
  * SQLite store — the product's store on iOS and Android.
  *
- * Migrations are applied once, tracked by SQLite's own `user_version`, and each
- * migration runs inside a transaction so a failure leaves the database at the
- * version it started from rather than half-migrated.
- *
- * The statements here are exactly the ones `scripts/verify-schema.mjs` runs
- * against a real SQLite engine, so a schema change that breaks a query fails in
- * the check, not in a user's hands.
+ * This file is only the adapter: it hands `createSqliteStore` an engine built
+ * from `expo-sqlite`, plus the platform pragmas (WAL, foreign keys). Every query
+ * and the migration walk live in `sqliteStore.ts`, which is covered by tests
+ * against a real SQLite engine — the same statements `scripts/verify-schema.mjs`
+ * proves in CI.
  */
 import * as SQLite from 'expo-sqlite';
-import type { PersonalDate } from '../domain/personalDate';
 import type { PersonalDateStore } from './personalDateStore';
-import { MIGRATIONS, SCHEMA_VERSION, SQL } from './schema';
-
-type Row = {
-  id: string;
-  name: string;
-  relationship: string | null;
-  category: PersonalDate['category'];
-  anchor: string;
-  rule: PersonalDate['rule'];
-  reminder_days_before: number | null;
-  note: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-function toRecord(row: Row): PersonalDate {
-  return {
-    id: row.id,
-    name: row.name,
-    relationship: row.relationship,
-    category: row.category,
-    anchor: row.anchor,
-    rule: row.rule,
-    reminderDaysBefore: row.reminder_days_before,
-    note: row.note,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
+import { createSqliteStore, type SqlEngine } from './sqliteStore';
 
 const DB_NAME = 'mark-the-date.db';
 
@@ -52,9 +21,8 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
       const db = await SQLite.openDatabaseAsync(DB_NAME);
       await db.execAsync('PRAGMA journal_mode = WAL;');
       await db.execAsync('PRAGMA foreign_keys = ON;');
-      await migrate(db);
       return db;
-    })().catch((error) => {
+    })().catch((error: unknown) => {
       connection = null; // let the next call retry instead of caching a failure
       throw error;
     });
@@ -62,96 +30,30 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
   return connection;
 }
 
-async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
-  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  let version = row?.user_version ?? 0;
-
-  if (version > SCHEMA_VERSION) {
-    // A newer build wrote this database. Do not guess: fail loudly, keep the data.
-    throw new Error(
-      `This database was written by a newer version of the app (schema ${version}, this build supports ${SCHEMA_VERSION}).`,
-    );
-  }
-
-  for (const migration of MIGRATIONS) {
-    if (migration.version <= version) continue;
-    await db.withTransactionAsync(async () => {
-      for (const statement of migration.statements) {
-        await db.execAsync(statement);
-      }
-    });
-    await db.execAsync(`PRAGMA user_version = ${migration.version}`);
-    version = migration.version;
-  }
-}
-
-const store: PersonalDateStore = {
-  async list() {
+const engine: SqlEngine = {
+  async exec(sql) {
     const db = await open();
-    const rows = await db.getAllAsync<Row>(SQL.list);
-    return rows.map(toRecord);
+    await db.execAsync(sql);
   },
-
-  async get(id) {
+  async run(sql, params) {
     const db = await open();
-    const row = await db.getFirstAsync<Row>(SQL.get, id);
-    return row ? toRecord(row) : null;
+    await db.runAsync(sql, params as SQLite.SQLiteBindParams);
   },
-
-  async insert(record) {
+  async get<T>(sql: string, params: readonly unknown[]) {
     const db = await open();
-    await db.runAsync(
-      SQL.insert,
-      record.id,
-      record.name,
-      record.relationship,
-      record.category,
-      record.anchor,
-      record.rule,
-      record.reminderDaysBefore,
-      record.note,
-      record.createdAt,
-      record.updatedAt,
-    );
+    return (await db.getFirstAsync<T>(sql, params as SQLite.SQLiteBindParams)) ?? null;
   },
-
-  async update(record) {
+  async all<T>(sql: string, params: readonly unknown[]) {
     const db = await open();
-    await db.runAsync(
-      SQL.update,
-      record.name,
-      record.relationship,
-      record.category,
-      record.anchor,
-      record.rule,
-      record.reminderDaysBefore,
-      record.note,
-      record.updatedAt,
-      record.id,
-    );
+    return db.getAllAsync<T>(sql, params as SQLite.SQLiteBindParams);
   },
-
-  async remove(id) {
+  async transaction(fn) {
     const db = await open();
-    await db.runAsync(SQL.remove, id);
-  },
-
-  async wipe() {
-    const db = await open();
-    await db.runAsync(SQL.wipe);
-  },
-
-  async getFlag(key) {
-    const db = await open();
-    const row = await db.getFirstAsync<{ value: string }>(SQL.getMeta, key);
-    return row?.value ?? null;
-  },
-
-  async setFlag(key, value) {
-    const db = await open();
-    await db.runAsync(SQL.setMeta, key, value);
+    await db.withTransactionAsync(fn);
   },
 };
+
+const store: PersonalDateStore = createSqliteStore(engine);
 
 export function getStore(): PersonalDateStore {
   return store;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
@@ -15,6 +15,7 @@ import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
 import { addDate, editDate, load as reload, removeDate } from '../data/personalDatesRepository';
 import {
   CATEGORIES,
+  DATE_TEMPLATES,
   REMINDER_LEADS,
   RULES,
   draftFrom,
@@ -54,6 +55,19 @@ const REMINDER_CHOICES: { value: number | null; label: string }[] = [
     label: days === 0 ? 'On the day' : `${days} day${days === 1 ? '' : 's'}`,
   })),
 ];
+
+/**
+ * A template sets the *shape* of a date — category, rule, lead time — and never
+ * a name or an anchor. Everything it leaves out stays empty for the user.
+ */
+function pickDraftFields(draft?: Partial<PersonalDateDraft>): Partial<Form> {
+  if (!draft) return {};
+  return {
+    ...(draft.category ? { category: draft.category } : {}),
+    ...(draft.rule ? { rule: draft.rule } : {}),
+    ...(draft.reminderDaysBefore !== undefined ? { reminderDaysBefore: draft.reminderDaysBefore } : {}),
+  } as Partial<Form>;
+}
 
 function formToDraft(form: Form): PersonalDateDraft {
   return {
@@ -106,9 +120,9 @@ export function MyDatesScreen() {
   const validation = validateDraft(draft, { existing });
   const showErrors = submitted;
 
-  const openAdd = () => {
+  const openAdd = (template?: Partial<PersonalDateDraft>) => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, ...pickDraftFields(template) });
     setSubmitted(false);
     setSaveError(null);
     setConfirmRemove(false);
@@ -159,7 +173,6 @@ export function MyDatesScreen() {
     }
   };
 
-  const onlySamples = occurrences.length > 0 && occurrences.every((o) => o.record.id.startsWith('seed_'));
   const anchorIsValid = isISODate(draft.anchor);
 
   return (
@@ -196,13 +209,44 @@ export function MyDatesScreen() {
           detail={error ?? undefined}
         />
       ) : occurrences.length === 0 ? (
-        <StateView
-          icon="favorite-border"
-          title="No dates yet"
-          body="Add a birthday, an anniversary, or a day you want to remember. It stays on this device."
-          actionLabel="Add your first date"
-          onAction={openAdd}
-        />
+        <>
+          <StateView
+            icon="favorite-border"
+            title="No dates yet"
+            body="Add a birthday, an anniversary, or a day you want to remember. It stays on this device."
+            actionLabel="Add your first date"
+            onAction={() => openAdd()}
+          />
+          <View style={{ rowGap: theme.spacing.xs }}>
+            <Text variant="overline" color="textMuted">
+              OR START FROM A TEMPLATE
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+              {DATE_TEMPLATES.map((template) => (
+                <Pressable
+                  key={template.id}
+                  onPress={() => openAdd(template.draft)}
+                  accessibilityRole="button"
+                  accessibilityLabel={template.label}
+                  style={{
+                    minHeight: theme.sizing.touchAndroid,
+                    justifyContent: 'center',
+                    paddingHorizontal: theme.spacing.sm,
+                    borderRadius: theme.radius.pill,
+                    borderWidth: 1,
+                    borderColor: theme.colors.borderStrong,
+                    backgroundColor: theme.colors.surfaceRaised,
+                  }}
+                >
+                  <Text variant="label">{template.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text variant="caption" color="textMuted">
+              A template fills the form, then you fill the rest. Nothing is saved until you do.
+            </Text>
+          </View>
+        </>
       ) : (
         <>
           <View style={{ rowGap: theme.spacing.sm }}>
@@ -215,15 +259,10 @@ export function MyDatesScreen() {
               />
             ))}
           </View>
-          {onlySamples ? (
-            <Text variant="caption" color="textMuted">
-              These three are sample dates. Edit or delete them, and they will not come back.
-            </Text>
-          ) : null}
         </>
       )}
 
-      <Button label="Add a date" icon="add" onPress={openAdd} fullWidth />
+      <Button label="Add a date" icon="add" onPress={() => openAdd()} fullWidth />
 
       <Sheet visible={sheetOpen} onClose={close} title={editing ? 'Edit date' : 'Add a personal date'}>
         <TextField

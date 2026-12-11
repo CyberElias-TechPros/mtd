@@ -4,7 +4,7 @@
  * memorial differ in wording and in what we suggest, not in how they behave.
  *
  * Self-contained at runtime (types only from `occurrence`), so it can be tested
- * with `node --test` directly. See docs/11-data-model.md.
+ * with `node --test` directly. See docs/05.
  */
 
 // Explicit `.ts` extension: these domain modules are run directly by
@@ -22,6 +22,8 @@ export type PersonalDateDraft = {
   rule: RecurrenceRule;
   reminderDaysBefore: number | null;
   note: string | null;
+  /** Set when the draft came from a public observance ("Remember this day"). */
+  observanceId?: string | null;
 };
 
 export const CATEGORIES: { value: PersonalCategory; label: string; icon: string }[] = [
@@ -41,6 +43,36 @@ export const RULES: { value: RecurrenceRule; label: string; detail: string }[] =
 
 /** Lead times offered in the editor, in days. `null` is handled separately. */
 export const REMINDER_LEADS = [0, 1, 3, 7, 14, 30] as const;
+
+/**
+ * Starting points for an empty store.
+ *
+ * Replaces the seeded "Ada's birthday" the scaffold used to insert on first
+ * launch: a stranger opening the app should not find someone else's family in
+ * it. A template pre-fills the shape of the form and nothing else.
+ */
+export const DATE_TEMPLATES: { id: string; label: string; draft: Partial<PersonalDateDraft> }[] = [
+  {
+    id: 'birthday',
+    label: 'A birthday',
+    draft: { category: 'birthday', rule: 'annual', reminderDaysBefore: 7 },
+  },
+  {
+    id: 'anniversary',
+    label: 'An anniversary',
+    draft: { category: 'anniversary', rule: 'annual', reminderDaysBefore: 14 },
+  },
+  {
+    id: 'memorial',
+    label: 'A memorial',
+    draft: { category: 'memorial', rule: 'annual', reminderDaysBefore: 3 },
+  },
+  {
+    id: 'milestone',
+    label: 'A one-off date',
+    draft: { category: 'milestone', rule: 'once', reminderDaysBefore: 1 },
+  },
+];
 
 export const NAME_MAX = 60;
 export const NOTE_MAX = 280;
@@ -87,6 +119,7 @@ export function createRecord(
     rule: draft.rule,
     reminderDaysBefore: draft.reminderDaysBefore,
     note: draft.note?.trim() || null,
+    observanceId: draft.observanceId ?? null,
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -106,6 +139,9 @@ export function updateRecord(
     rule: draft.rule,
     reminderDaysBefore: draft.reminderDaysBefore,
     note: draft.note?.trim() || null,
+    // Editing the words of a date does not unlink it from its observance, and a
+    // plain edit cannot invent the link either.
+    observanceId: draft.observanceId ?? record.observanceId,
     updatedAt: now.toISOString(),
   };
 }
@@ -119,6 +155,7 @@ export function draftFrom(record: PersonalDate): PersonalDateDraft {
     rule: record.rule,
     reminderDaysBefore: record.reminderDaysBefore,
     note: record.note,
+    observanceId: record.observanceId,
   };
 }
 
@@ -159,8 +196,7 @@ export function validateDraft(
   if (draft.note && draft.note.length > NOTE_MAX) errors.note = `Notes stop at ${NOTE_MAX} characters`;
 
   const duplicate = existing.find(
-    (record) =>
-      record.name.trim().toLowerCase() === name.toLowerCase() && record.anchor === draft.anchor,
+    (record) => record.name.trim().toLowerCase() === name.toLowerCase() && record.anchor === draft.anchor,
   );
   if (duplicate && name.length > 0) {
     warnings.push(`You already have “${duplicate.name}” on this date`);

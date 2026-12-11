@@ -22,6 +22,13 @@ import {
   type PersonalDate,
 } from './occurrence.ts';
 
+/** Indexed access in tests is deliberate; fail loudly if the list is empty. */
+function at<T>(items: T[], index = 0): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`expected an item at index ${index}`);
+  return item;
+}
+
 function record(partial: Partial<PersonalDate> & Pick<PersonalDate, 'anchor'>): PersonalDate {
   return {
     id: partial.id ?? 'pd_test',
@@ -31,6 +38,7 @@ function record(partial: Partial<PersonalDate> & Pick<PersonalDate, 'anchor'>): 
     rule: partial.rule ?? 'annual',
     reminderDaysBefore: partial.reminderDaysBefore ?? null,
     note: null,
+    observanceId: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...partial,
@@ -118,8 +126,11 @@ test('upcomingOccurrences sorts across records and expands monthly repeats', () 
     list.slice(0, 4).map((o) => `${o.date} ${o.record.name}`),
     ['2026-12-14 Ada', '2027-01-01 Rent', '2027-01-02 Mum', '2027-02-01 Rent'],
   );
-  assert.equal(list[0].daysAway, 4);
-  assert.equal(list.some((o) => o.isToday), false);
+  assert.equal(at(list).daysAway, 4);
+  assert.equal(
+    list.some((o) => o.isToday),
+    false,
+  );
 });
 
 test('upcomingOccurrences respects the horizon', () => {

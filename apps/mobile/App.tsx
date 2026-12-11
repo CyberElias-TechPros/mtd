@@ -1,6 +1,11 @@
 import React from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { NavigationContainer, DarkTheme, DefaultTheme, type Theme as NavTheme } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+  type Theme as NavTheme,
+} from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -9,6 +14,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { initReminders } from './src/notifications/reminderService';
 
 /** Maps our tokens onto React Navigation's theme so system UI matches the app. */
@@ -66,11 +72,13 @@ function FontGate({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <FontGate>
-        <ThemeProvider>
-          <ThemedApp />
-        </ThemeProvider>
-      </FontGate>
+      <ErrorBoundary>
+        <FontGate>
+          <ThemeProvider>
+            <ThemedApp />
+          </ThemeProvider>
+        </FontGate>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

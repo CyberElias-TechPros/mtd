@@ -21,10 +21,10 @@ import { useAppNavigation } from '../navigation/types';
 const FILTERS = ['All', 'Personal', 'World', 'Service'];
 
 /**
- * Home is the merge point for both halves (docs/06 §4), rendered in the
+ * Home is the merge point for both halves (docs/01 §6), rendered in the
  * visual language of the Stitch export:
  *
- *   1. Today in the world   — arch hero card, verified chip, mono scope
+ *   1. Today in the world   — arch hero card, reviewed chip, mono scope
  *   2. Coming up for you    — divided list with mono countdown pills
  *   3. Where they meet      — our dual-core band, absent from the export
  *   4. Thoughtful action    — no-cost idea
@@ -53,7 +53,10 @@ export function HomeScreen() {
    * this band appears the moment a user adds a 25 December birthday.
    */
   const overlaps = React.useMemo(() => {
-    const found: { occurrence: (typeof occurrences)[number]; observance: ReturnType<typeof observancesOnDate>[number] }[] = [];
+    const found: {
+      occurrence: (typeof occurrences)[number];
+      observance: ReturnType<typeof observancesOnDate>[number];
+    }[] = [];
     const seen = new Set<string>();
     for (const occurrence of occurrences) {
       const match = observancesOnDate(observances, occurrence.date)[0];
@@ -95,6 +98,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('MyDates')}
             accessibilityRole="button"
             accessibilityLabel="Add personal date"
+            hitSlop={8}
             style={{
               width: theme.sizing.iconButton,
               height: theme.sizing.iconButton,
@@ -110,6 +114,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('Settings')}
             accessibilityRole="button"
             accessibilityLabel="Settings"
+            hitSlop={8}
             style={{
               width: theme.sizing.iconButton,
               height: theme.sizing.iconButton,
@@ -138,11 +143,21 @@ export function HomeScreen() {
         </View>
       ) : null}
 
-      <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, rowGap: theme.spacing.lg }}>
+      <View
+        style={{
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: theme.spacing.md,
+          rowGap: theme.spacing.lg,
+        }}
+      >
         {/* Greeting + filter chips */}
         <View style={{ rowGap: theme.spacing.sm }}>
           <Text variant="display">{headline}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ columnGap: theme.spacing.xs }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ columnGap: theme.spacing.xs }}
+          >
             {FILTERS.map((f, i) => (
               <Chip key={f} label={f} variant={i === 0 ? 'filled' : 'outlined'} />
             ))}
@@ -177,10 +192,12 @@ export function HomeScreen() {
                   >
                     <MaterialIcons name="public" size={44} color={theme.colors.textMuted} />
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
                     <Chip
-                      label={o.verification === 'verified' ? 'Verified' : 'Provisional'}
-                      variant={o.verification === 'verified' ? 'tonal' : 'warning'}
+                      label={o.review === 'reviewed' ? 'Reviewed' : 'Provisional'}
+                      variant={o.review === 'reviewed' ? 'tonal' : 'warning'}
                     />
                     <Text variant="mono" color="textMuted">
                       {o.scope.toUpperCase()}
@@ -190,7 +207,10 @@ export function HomeScreen() {
                   <Text variant="caption" color="textSecondary">
                     {o.description}
                   </Text>
-                  <SourceLine name={o.sources[0]?.name ?? 'No source recorded'} reviewed={o.sources[0]?.reviewed} />
+                  <SourceLine
+                    name={o.sources[0]?.name ?? 'No source recorded'}
+                    reviewed={o.sources[0]?.reviewed}
+                  />
                 </View>
               </Card>
             ))
@@ -205,7 +225,11 @@ export function HomeScreen() {
 
         {/* Band 2 — coming up for you */}
         <View>
-          <SectionHeader title="Upcoming personal dates" actionLabel="+ Add" onAction={() => navigation.navigate('MyDates')} />
+          <SectionHeader
+            title="Upcoming personal dates"
+            actionLabel="+ Add"
+            onAction={() => navigation.navigate('MyDates')}
+          />
           <Card padded={false} tone="lowest">
             {personal.length === 0 ? (
               <View style={{ padding: theme.spacing.md, rowGap: theme.spacing.xs }}>
@@ -249,7 +273,14 @@ export function HomeScreen() {
               {overlaps.map((o) => (
                 <Card key={o.occurrence.record.id + o.observance.id} tone="high">
                   <View style={{ rowGap: theme.spacing.xs }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap' }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        columnGap: theme.spacing.xs,
+                        flexWrap: 'wrap',
+                      }}
+                    >
                       <Chip label="Personal" variant="personal" />
                       <MaterialIcons name="add" size={13} color={theme.colors.textMuted} />
                       <Chip label="Public" variant="public" />
@@ -259,8 +290,8 @@ export function HomeScreen() {
                       {o.occurrence.record.name} falls on {o.observance.name}
                     </Text>
                     <Text variant="caption" color="textSecondary">
-                      {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan
-                      the personal occasion around the closures.
+                      {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan the
+                      personal occasion around the closures.
                     </Text>
                   </View>
                 </Card>
@@ -273,7 +304,11 @@ export function HomeScreen() {
         {action ? (
           <View>
             <SectionHeader title="Thoughtful action" />
-            <Card tone="lowest" onPress={() => navigation.navigate('Ideas')} accessibilityLabel={action.title}>
+            <Card
+              tone="lowest"
+              onPress={() => navigation.navigate('Ideas')}
+              accessibilityLabel={action.title}
+            >
               <View style={{ rowGap: theme.spacing.xs }}>
                 <Chip label={`${action.budget ?? 'Any budget'} · ${action.effort} effort`} variant="tonal" />
                 <Text variant="h3">{action.title}</Text>
@@ -284,7 +319,6 @@ export function HomeScreen() {
             </Card>
           </View>
         ) : null}
-
 
         <Text variant="mono" color="textMuted">
           SAMPLE CONTENT · NOT A VERIFIED CATALOGUE

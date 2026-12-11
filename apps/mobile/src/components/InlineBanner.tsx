@@ -4,7 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 
-export type BannerTone = 'offline' | 'stale' | 'info' | 'warning';
+export type BannerTone = 'offline' | 'stale' | 'info' | 'warning' | 'error';
 
 export type InlineBannerProps = {
   tone: BannerTone;
@@ -31,11 +31,17 @@ export type InlineBannerProps = {
 export function InlineBanner({ tone, title, body, actionLabel, onAction, onDismiss }: InlineBannerProps) {
   const theme = useTheme();
 
-  const style: Record<BannerTone, { bg: string; fg: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }> = {
+  const style: Record<
+    BannerTone,
+    { bg: string; fg: string; icon: React.ComponentProps<typeof MaterialIcons>['name'] }
+  > = {
     offline: { bg: theme.colors.provisionalBg, fg: theme.colors.provisionalFg, icon: 'cloud-off' },
     stale: { bg: theme.colors.surface, fg: theme.colors.warning, icon: 'history' },
-    info: { bg: theme.colors.verifiedBg, fg: theme.colors.verifiedFg, icon: 'info-outline' },
+    info: { bg: theme.colors.reviewedBg, fg: theme.colors.reviewedFg, icon: 'info-outline' },
     warning: { bg: theme.colors.provisionalBg, fg: theme.colors.provisionalFg, icon: 'warning-amber' },
+    // Errors are the one place a hard red earns its contrast: the label is
+    // "Could not save", and the icon and the wording both say so.
+    error: { bg: theme.colors.dangerBg, fg: theme.colors.dangerFg, icon: 'error-outline' },
   };
   const s = style[tone];
 
@@ -70,7 +76,11 @@ export function InlineBanner({ tone, title, body, actionLabel, onAction, onDismi
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
             hitSlop={8}
-            style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', marginTop: 2 }}
+            style={{
+              alignSelf: 'flex-start',
+              minHeight: theme.sizing.touchAndroid,
+              justifyContent: 'center',
+            }}
           >
             <Text variant="label" style={{ color: s.fg, textDecorationLine: 'underline' }}>
               {actionLabel}
@@ -84,7 +94,12 @@ export function InlineBanner({ tone, title, body, actionLabel, onAction, onDismi
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           hitSlop={8}
-          style={{ minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            minWidth: theme.sizing.touchAndroid,
+            minHeight: theme.sizing.touchAndroid,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <MaterialIcons name="close" size={18} color={s.fg} />
         </Pressable>

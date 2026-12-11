@@ -25,12 +25,7 @@ import {
   type ISODate,
 } from './occurrence.ts';
 
-export type ObservanceCategory =
-  | 'public-holiday'
-  | 'religious'
-  | 'awareness'
-  | 'cultural'
-  | 'commemoration';
+export type ObservanceCategory = 'public-holiday' | 'religious' | 'awareness' | 'cultural' | 'commemoration';
 
 export type ObservanceScope = 'international' | 'national' | 'regional';
 
@@ -42,12 +37,13 @@ export type DateRule =
   /** Days from Easter, e.g. Good Friday is -2, Mothering Sunday -21. */
   | { kind: 'easter-offset'; days: number; computus: 'western' | 'orthodox' }
   /** A calendar we do not compute yet. Reported, never guessed. */
-  | { kind: 'lunar'; calendar: 'islamic' | 'hebrew' | 'hindu' | 'ethiopian' };
+  | { kind: 'lunar'; calendar: 'islamic' | 'hebrew' | 'hindu' | 'ethiopian' | 'chinese' };
 
 export type Source = {
   name: string;
   type: string;
-  url?: string;
+  /** Required, not optional: a record whose source cannot be opened is a rumour. */
+  url: string;
   /** When an editor last checked the source. */
   reviewed: ISODate;
 };
@@ -63,7 +59,7 @@ export type Observance = {
   /** How the date is decided, in words a user can check. */
   dateRuleText: string;
   description: string;
-  verification: 'verified' | 'provisional';
+  review: 'reviewed' | 'provisional';
   sources: Source[];
   /** Free-text search aids: local names, spellings, related words. */
   aliases?: string[];
@@ -164,15 +160,13 @@ export function unsupportedReason(rule: DateRule): string | null {
     hebrew: 'Hebrew',
     hindu: 'Hindu (lunisolar)',
     ethiopian: 'Ethiopian',
+    chinese: 'Chinese (lunisolar)',
   };
   return `${calendars[rule.calendar]} calendar dates depend on observation or local tables, which this build does not carry yet.`;
 }
 
 /** Next occurrence on or after `from`, plus the latest year searched. */
-export function nextOccurrenceOf(
-  rule: DateRule,
-  from: ISODate,
-): ISODate | null {
+export function nextOccurrenceOf(rule: DateRule, from: ISODate): ISODate | null {
   const start = parseISO(from);
   if (!start) return null;
   for (let year = start.year; year <= start.year + 8; year += 1) {
@@ -209,7 +203,9 @@ export function upcomingObservances(
 
 /** Observances that fall on a given calendar day. */
 export function observancesOnDate(observances: Observance[], iso: ISODate): Observance[] {
-  return observances.filter((observance) => occurrenceInYear(observance.dateRule, Number(iso.slice(0, 4))) === iso);
+  return observances.filter(
+    (observance) => occurrenceInYear(observance.dateRule, Number(iso.slice(0, 4))) === iso,
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -244,53 +240,76 @@ export type SearchFilters = {
   country?: string;
 };
 
+/** One record, with every field normalised once instead of on every keystroke. */
+export type SearchEntry = {
+  observance: Observance;
+  name: string;
+  country: string;
+  category: string;
+  aliases: string;
+  description: string;
+  rule: string;
+};
+
 /**
- * Ranked search. Every term must match somewhere, and the ranking puts a name
- * match above a description match — searching "christ" should return Christmas
- * before a commemoration that mentions Christians in its text.
+ * Builds the index. Call it when the catalogue changes, not when the query does:
+ * normalising 48 records on every keypress is the difference between a search
+ * that feels local and one that feels like a request.
  */
-export function searchObservances(
+export function buildSearchIndex(
   observances: Observance[],
+  countryNames: Record<string, string> = {},
+): SearchEntry[] {
+  return observances.map((observance) => ({
+    observance,
+    name: normalise(observance.name),
+    country: normalise(observance.countries.map((code) => countryNames[code] ?? code).join(' ')),
+    category: normalise(categoryLabel(observance.category)),
+    aliases: normalise((observance.aliases ?? []).join(' ')),
+    description: normalise(observance.description),
+    rule: normalise(observance.dateRuleText),
+  }));
+}
+
+/**
+ * Ranked search over a prebuilt index. Every term must match somewhere, and the
+ * ranking puts a name match above a description match — searching "christ"
+ * should return Christmas before a commemoration that mentions Christians in its
+ * text.
+ */
+export function searchIndex(
+  index: SearchEntry[],
   query: string,
   { categories, country }: SearchFilters = {},
-  countryNames: Record<string, string> = {},
 ): Observance[] {
   const terms = normalise(query).split(' ').filter(Boolean);
 
-  const scored = observances
-    .filter((observance) => {
-      if (categories && categories.length > 0 && !categories.includes(observance.category)) return false;
-      if (country && !observance.countries.includes(country)) return false;
+  const scored = index
+    .filter((entry) => {
+      if (categories && categories.length > 0 && !categories.includes(entry.observance.category)) {
+        return false;
+      }
+      if (country && !entry.observance.countries.includes(country)) return false;
       return true;
     })
-    .map((observance) => {
-      const name = normalise(observance.name);
-      const haystacks = {
-        name,
-        country: normalise(observance.countries.map((code) => countryNames[code] ?? code).join(' ')),
-        category: normalise(categoryLabel(observance.category)),
-        aliases: normalise((observance.aliases ?? []).join(' ')),
-        description: normalise(observance.description),
-        rule: normalise(observance.dateRuleText),
-      };
-
+    .map((entry) => {
       let score = 0;
       for (const term of terms) {
         let termScore = 0;
-        if (haystacks.name === term) termScore = 100;
-        else if (haystacks.name.startsWith(term)) termScore = 80;
-        else if (haystacks.name.includes(term)) termScore = 60;
-        else if (haystacks.aliases.includes(term)) termScore = 45;
-        else if (haystacks.country.includes(term)) termScore = 40;
-        else if (haystacks.category.includes(term)) termScore = 30;
-        else if (haystacks.rule.includes(term)) termScore = 20;
-        else if (haystacks.description.includes(term)) termScore = 10;
+        if (entry.name === term) termScore = 100;
+        else if (entry.name.startsWith(term)) termScore = 80;
+        else if (entry.name.includes(term)) termScore = 60;
+        else if (entry.aliases.includes(term)) termScore = 45;
+        else if (entry.country.includes(term)) termScore = 40;
+        else if (entry.category.includes(term)) termScore = 30;
+        else if (entry.rule.includes(term)) termScore = 20;
+        else if (entry.description.includes(term)) termScore = 10;
 
-        if (termScore === 0) return { observance, score: 0 }; // one unmatched term fails the record
+        if (termScore === 0) return { observance: entry.observance, score: 0 }; // one unmatched term fails the record
         score += termScore;
       }
 
-      return { observance, score };
+      return { observance: entry.observance, score };
     })
     .filter((entry) => terms.length === 0 || entry.score > 0);
 
@@ -299,13 +318,23 @@ export function searchObservances(
     .map((entry) => entry.observance);
 }
 
+/** Convenience wrapper for one-off searches: builds the index, then queries it. */
+export function searchObservances(
+  observances: Observance[],
+  query: string,
+  filters: SearchFilters = {},
+  countryNames: Record<string, string> = {},
+): Observance[] {
+  return searchIndex(buildSearchIndex(observances, countryNames), query, filters);
+}
+
 /* ------------------------------------------------------------------ */
 /* Coverage                                                            */
 /* ------------------------------------------------------------------ */
 
 export type CoverageStats = {
   total: number;
-  verified: number;
+  reviewed: number;
   provisional: number;
   /** Observances that apply everywhere rather than in named countries. */
   international: number;
@@ -314,8 +343,16 @@ export type CoverageStats = {
   byCategory: { category: ObservanceCategory; label: string; count: number }[];
   byCountry: { code: string; name: string; count: number }[];
   countriesCovered: number;
+  /** Countries this build ships metadata for. Not "the countries of the world". */
   countriesKnown: number;
-  /** Known countries with no records — the honest list, not a footnote. */
+  /**
+   * UN member states, plus observers. Fixed, so the product can say "20 of 195"
+   * instead of the flattering "20 of 20".
+   */
+  countriesInWorld: number;
+  /** Covered countries as a share of that larger number, 0–1. */
+  shareOfWorld: number;
+  /** Shipped countries with no records of their own — the honest list, not a footnote. */
   countriesMissing: { code: string; name: string }[];
 };
 
@@ -329,6 +366,9 @@ export type CoverageStats = {
  * twenty countries — it is one global record. Blurring the two would let a
  * catalogue of UN days claim to cover Japan.
  */
+/** 193 UN member states plus the two permanent observers. */
+export const COUNTRIES_IN_WORLD = 195;
+
 export function coverageStats(observances: Observance[], countries: Country[]): CoverageStats {
   const national = observances.filter((observance) => observance.scope !== 'international');
   const counts = new Map<string, number>();
@@ -352,10 +392,12 @@ export function coverageStats(observances: Observance[], countries: Country[]): 
 
   return {
     total: observances.length,
-    verified: observances.filter((o) => o.verification === 'verified').length,
-    provisional: observances.filter((o) => o.verification === 'provisional').length,
+    reviewed: observances.filter((o) => o.review === 'reviewed').length,
+    provisional: observances.filter((o) => o.review === 'provisional').length,
     international: observances.filter((o) => o.scope === 'international').length,
-    unsupportedRules: observances.filter((o) => occurrenceInYear(o.dateRule, new Date().getUTCFullYear()) === null).length,
+    unsupportedRules: observances.filter(
+      (o) => occurrenceInYear(o.dateRule, new Date().getUTCFullYear()) === null,
+    ).length,
     byCategory: categories
       .map((category) => ({
         category,
@@ -366,6 +408,8 @@ export function coverageStats(observances: Observance[], countries: Country[]): 
     byCountry,
     countriesCovered: byCountry.length,
     countriesKnown: countries.length,
+    countriesInWorld: COUNTRIES_IN_WORLD,
+    shareOfWorld: byCountry.length / COUNTRIES_IN_WORLD,
     countriesMissing: countries
       .filter((country) => !counts.has(country.code))
       .map(({ code, name }) => ({ code, name })),

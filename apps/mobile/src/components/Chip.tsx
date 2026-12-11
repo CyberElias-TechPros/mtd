@@ -4,15 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 
-type Variant =
-  | 'filled'
-  | 'outlined'
-  | 'tonal'
-  | 'public'
-  | 'personal'
-  | 'neutral'
-  | 'success'
-  | 'warning';
+type Variant = 'filled' | 'outlined' | 'tonal' | 'public' | 'personal' | 'neutral' | 'success' | 'warning';
 
 export type ChipProps = {
   label: string;
@@ -41,7 +33,7 @@ export function Chip({ label, variant = 'neutral', icon, style }: ChipProps) {
     public: { bg: colors.publicTint, fg: colors.publicLabel, icon: 'public' },
     personal: { bg: colors.personalTint, fg: colors.personalLabel, icon: 'person-outline' },
     neutral: { bg: colors.surfaceSunken, fg: colors.textSecondary },
-    success: { bg: colors.verifiedBg, fg: colors.verifiedFg, icon: 'check-circle' },
+    success: { bg: colors.reviewedBg, fg: colors.reviewedFg, icon: 'check-circle' },
     warning: { bg: colors.provisionalBg, fg: colors.provisionalFg, icon: 'error-outline' },
   };
   const tone = map[variant];

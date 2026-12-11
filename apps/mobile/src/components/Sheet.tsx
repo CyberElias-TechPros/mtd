@@ -14,7 +14,7 @@ export type SheetProps = {
 
 /**
  * Bottom sheet. Honours reduced motion: a slide becomes a cross-fade, which is
- * the same information without vestibular cost (docs/08 §5).
+ * the same information without vestibular cost (docs/04 §4).
  */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const theme = useTheme();
@@ -39,13 +39,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
   });
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable
           onPress={onClose}
@@ -96,12 +90,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             <Text variant="h3" style={{ flexShrink: 1 }}>
               {title}
             </Text>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              hitSlop={12}
-            >
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
               <MaterialIcons name="close" size={22} color={theme.colors.textMuted} />
             </Pressable>
           </View>

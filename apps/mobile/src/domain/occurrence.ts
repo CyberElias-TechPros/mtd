@@ -28,6 +28,13 @@ export type PersonalDate = {
   /** Days of lead time for the reminder. `null` means no reminder. */
   reminderDaysBefore: number | null;
   note: string | null;
+  /**
+   * The public observance this date was started from, if any — `obs-christmas`
+   * and not "Christmas Day". Kept so the app can offer the idea layer and the
+   * source without asking the user to retype anything, and `null` for dates the
+   * user typed themselves.
+   */
+  observanceId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -118,7 +125,7 @@ export function compareISO(a: ISODate, b: ISODate): number {
  *    observed on **28 February** in non-leap years: it is the nearest day
  *    inside the month, and it keeps the reminder rhythm intact. (Cultures
  *    differ; 1 March is the other convention, and this is a settings question,
- *    not a bug — see docs/11 §4.)
+ *    not a bug — see docs/05 §1.)
  *  - **monthly** — same day each month, clamped to the end of shorter months
  *    (a 31st becomes the 28th, 29th, or 30th as needed). Clamping is better
  *    than skipping: a rent reminder must not vanish in February.
@@ -126,10 +133,7 @@ export function compareISO(a: ISODate, b: ISODate): number {
  *    without a weekday type.
  *  - **once** — the anchor itself, and nothing after it.
  */
-export function nextOccurrence(
-  record: Pick<PersonalDate, 'anchor' | 'rule'>,
-  from: ISODate,
-): ISODate | null {
+export function nextOccurrence(record: Pick<PersonalDate, 'anchor' | 'rule'>, from: ISODate): ISODate | null {
   const anchor = parseISO(record.anchor);
   const start = parseISO(from);
   if (!anchor || !start) return null;
@@ -198,7 +202,9 @@ export function upcomingOccurrences(
     }
   }
 
-  return found.sort((a, b) => compareISO(a.date, b.date) || a.record.name.localeCompare(b.record.name)).slice(0, max);
+  return found
+    .sort((a, b) => compareISO(a.date, b.date) || a.record.name.localeCompare(b.record.name))
+    .slice(0, max);
 }
 
 /** Records with an occurrence on the given day. */

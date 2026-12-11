@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
@@ -11,13 +10,7 @@ import type { Observance } from '../domain/observance';
 import { reminderLabel, type PersonalDate } from '../domain/personalDate';
 
 /** Source line — provenance is part of the card, not buried in a detail screen. */
-export function SourceLine({
-  name,
-  reviewed,
-}: {
-  name: string;
-  reviewed?: string;
-}) {
+export function SourceLine({ name, reviewed }: { name: string; reviewed?: string }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
@@ -41,7 +34,7 @@ export type PublicOccasionCardProps = {
 };
 
 /**
- * Public half: outline chip, globe icon, explicit verification state.
+ * Public half: outline chip, globe icon, explicit review state.
  * The chip carries a word and an icon so the distinction never relies on colour.
  */
 export function PublicOccasionCard({ observance, date, onPress }: PublicOccasionCardProps) {
@@ -50,7 +43,7 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${observance.name}, ${observance.scope}, ${observance.verification}`}
+      accessibilityLabel={`${observance.name}, ${observance.scope}, ${observance.review}`}
     >
       <View style={{ rowGap: theme.spacing.xs }}>
         <View
@@ -64,14 +57,25 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
           <Text variant="h3" style={{ flexShrink: 1 }}>
             {observance.name}
           </Text>
-          {date ? <DatePill date={date} /> : <Chip label="Lunar calendar" variant="neutral" icon="nights-stay" />}
+          {date ? (
+            <DatePill date={date} />
+          ) : (
+            <Chip label="Lunar calendar" variant="neutral" icon="nights-stay" />
+          )}
         </View>
 
-        <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Public" variant="public" />
           <Chip
-            label={observance.verification === 'verified' ? 'Verified' : 'Provisional'}
-            variant={observance.verification === 'verified' ? 'success' : 'warning'}
+            label={observance.review === 'reviewed' ? 'Reviewed' : 'Provisional'}
+            variant={observance.review === 'reviewed' ? 'success' : 'warning'}
           />
         </View>
 
@@ -100,10 +104,7 @@ export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCa
   const reminder = reminderLabel(personalDate.reminderDaysBefore);
 
   return (
-    <Card
-      onPress={onPress}
-      accessibilityLabel={`${personalDate.name}, private, ${reminder}`}
-    >
+    <Card onPress={onPress} accessibilityLabel={`${personalDate.name}, private, ${reminder}`}>
       <View style={{ rowGap: theme.spacing.xs }}>
         <View
           style={{
@@ -119,7 +120,14 @@ export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCa
           <DatePill date={date} />
         </View>
 
-        <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Personal" variant="personal" />
           {personalDate.relationship ? <Chip label={personalDate.relationship} variant="neutral" /> : null}
         </View>
@@ -158,7 +166,15 @@ export function IntersectionRow({ personalName, observanceName, date, note, onPr
   return (
     <Card onPress={onPress} accessibilityLabel={`${personalName} falls on ${observanceName}. ${note}`}>
       <View style={{ rowGap: theme.spacing.xs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Personal" variant="personal" />
           <MaterialIcons name="add" size={14} color={theme.colors.textMuted} />
           <Chip label="Public" variant="public" />

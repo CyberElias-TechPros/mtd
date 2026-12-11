@@ -209,7 +209,13 @@ export async function setRemindersEnabled(next: boolean): Promise<void> {
     if (!next) {
       await getStore().setFlag(FLAG_ENABLED, 'false');
       await scheduler.cancelAll();
-      emit({ enabled: false, status: 'ready', scheduled: 0, nextFireDate: null, lastSyncAt: new Date().toISOString() });
+      emit({
+        enabled: false,
+        status: 'ready',
+        scheduled: 0,
+        nextFireDate: null,
+        lastSyncAt: new Date().toISOString(),
+      });
       return;
     }
 

@@ -14,7 +14,9 @@ import {
   observancesOnDate,
   occurrenceInYear,
   orthodoxEaster,
+  buildSearchIndex,
   searchObservances,
+  searchIndex,
   unsupportedReason,
   upcomingObservances,
   westernEaster,
@@ -22,6 +24,13 @@ import {
   type Observance,
 } from './observance.ts';
 import { BUNDLED_OBSERVANCES, COUNTRIES, COUNTRY_NAMES } from '../content/catalogue.ts';
+
+/** Indexed access in tests is deliberate; fail loudly if the fixture is empty. */
+function at<T>(items: T[], index = 0): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`expected an item at index ${index}`);
+  return item;
+}
 
 function observance(partial: Partial<Observance> & Pick<Observance, 'dateRule'>): Observance {
   return {
@@ -32,7 +41,7 @@ function observance(partial: Partial<Observance> & Pick<Observance, 'dateRule'>)
     countries: [],
     dateRuleText: 'Test rule',
     description: '',
-    verification: 'verified',
+    review: 'reviewed',
     sources: [],
     ...partial,
   };
@@ -109,15 +118,19 @@ test('upcoming respects the horizon, sorts by date, and skips lunar rules', () =
   assert.deepEqual(dates, [...dates].sort(), 'sorted by date');
   assert.ok(dates.every((date) => date <= '2027-01-19'));
   assert.ok(!list.some((entry) => entry.observance.id === 'obs-diwali'), 'uncomputable dates are omitted');
-  assert.equal(list[0].observance.id, 'obs-human-rights-day', 'today comes first');
+  assert.equal(at(list).observance.id, 'obs-human-rights-day', 'today comes first');
 });
 
 test('observancesOnDate finds every observance sharing a day', () => {
   const onChristmas = observancesOnDate(BUNDLED_OBSERVANCES, '2026-12-25').map((o) => o.id);
   assert.deepEqual(onChristmas, ['obs-christmas']);
 
-  const boxingAndKwanzaa = observancesOnDate(BUNDLED_OBSERVANCES, '2026-12-26').map((o) => o.id).sort();
-  assert.deepEqual(boxingAndKwanzaa, ['obs-boxing-day', 'obs-kwanzaa']);
+  // Two national records share 26 January, which is the case a single-record
+  // "today" card would quietly drop.
+  const onAustraliaDay = observancesOnDate(BUNDLED_OBSERVANCES, '2026-01-26')
+    .map((o) => o.id)
+    .sort();
+  assert.deepEqual(onAustraliaDay, ['obs-australia-day', 'obs-republic-day-in']);
 });
 
 test('normalise strips accents, case, and punctuation', () => {
@@ -127,37 +140,89 @@ test('normalise strips accents, case, and punctuation', () => {
 
 test('search ranks a name match above a description match', () => {
   const results = searchObservances(BUNDLED_OBSERVANCES, 'christ', {}, COUNTRY_NAMES);
-  assert.equal(results[0].id, 'obs-christmas');
+  assert.equal(at(results).id, 'obs-christmas');
   assert.ok(results.some((o) => o.id === 'obs-orthodox-christmas'));
 });
 
 test('search matches countries, aliases, and category words', () => {
-  assert.ok(searchObservances(BUNDLED_OBSERVANCES, 'nigeria', {}, COUNTRY_NAMES).some((o) => o.id === 'obs-independence-ng'));
-  assert.ok(searchObservances(BUNDLED_OBSERVANCES, 'reveillon', {}, COUNTRY_NAMES).some((o) => o.id === 'obs-new-year'));
+  assert.ok(
+    searchObservances(BUNDLED_OBSERVANCES, 'nigeria', {}, COUNTRY_NAMES).some(
+      (o) => o.id === 'obs-independence-ng',
+    ),
+  );
+  assert.ok(
+    searchObservances(BUNDLED_OBSERVANCES, 'reveillon', {}, COUNTRY_NAMES).some(
+      (o) => o.id === 'obs-new-year',
+    ),
+  );
   assert.ok(searchObservances(BUNDLED_OBSERVANCES, 'public holiday', {}, COUNTRY_NAMES).length > 5);
-  assert.ok(searchObservances(BUNDLED_OBSERVANCES, 'thanksgiving', {}, COUNTRY_NAMES)[0].id === 'obs-thanksgiving');
+  assert.ok(
+    at(searchObservances(BUNDLED_OBSERVANCES, 'thanksgiving', {}, COUNTRY_NAMES)).id === 'obs-thanksgiving',
+  );
 });
 
 test('search narrows by category and country, and returns nothing honestly', () => {
-  const religiousOnly = searchObservances(BUNDLED_OBSERVANCES, '', { categories: ['religious'] }, COUNTRY_NAMES);
+  const religiousOnly = searchObservances(
+    BUNDLED_OBSERVANCES,
+    '',
+    { categories: ['religious'] },
+    COUNTRY_NAMES,
+  );
   assert.ok(religiousOnly.length > 0);
   assert.ok(religiousOnly.every((o) => o.category === 'religious'));
 
   const usOnly = searchObservances(BUNDLED_OBSERVANCES, '', { country: 'US' }, COUNTRY_NAMES);
   assert.ok(usOnly.every((o) => o.countries.includes('US')));
 
-  assert.deepEqual(searchObservances(BUNDLED_OBSERVANCES, 'harvest festival of the sea', {}, COUNTRY_NAMES), []);
+  assert.deepEqual(
+    searchObservances(BUNDLED_OBSERVANCES, 'harvest festival of the sea', {}, COUNTRY_NAMES),
+    [],
+  );
+});
+
+test('the search index is built once and answers the same as the wrapper', () => {
+  const index = buildSearchIndex(BUNDLED_OBSERVANCES, COUNTRY_NAMES);
+  const wrapper = searchObservances(BUNDLED_OBSERVANCES, 'nigeria', {}, COUNTRY_NAMES);
+  const indexed = searchIndex(index, 'nigeria');
+  assert.deepEqual(
+    indexed.map((o) => o.id),
+    wrapper.map((o) => o.id),
+  );
+
+  // Normalisation happens at build time, so an entry carries no accents.
+  const christmas = index.find((entry) => entry.observance.id === 'obs-christmas');
+  assert.ok(christmas && !/[^a-z0-9 ]/.test(christmas.name));
+
+  // Filtering still works off the index, and searching does not mutate it.
+  const usOnly = searchIndex(index, '', { country: 'US' });
+  assert.ok(usOnly.length > 0 && usOnly.every((o) => o.countries.includes('US')));
+  const before = index.length;
+  searchIndex(index, 'diwali');
+  assert.equal(index.length, before);
 });
 
 test('coverage reports what is missing, not only what is present', () => {
   const stats = coverageStats(BUNDLED_OBSERVANCES, COUNTRIES);
   assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
-  assert.equal(stats.verified + stats.provisional, stats.total);
+  assert.equal(stats.reviewed + stats.provisional, stats.total);
   assert.equal(stats.countriesKnown, COUNTRIES.length);
-  assert.ok(stats.countriesCovered > 0 && stats.countriesCovered < stats.countriesKnown);
-  assert.ok(stats.countriesMissing.some((c) => c.code === 'JP'), 'Japan has no national records yet, and says so');
-  assert.ok(stats.countriesMissing.some((c) => c.code === 'BR'), 'an international day recognised in Brazil is not coverage of Brazil');
-  assert.ok(!stats.countriesMissing.some((c) => c.code === 'NG'));
+  assert.equal(stats.countriesCovered, COUNTRIES.length, 'every shipped country has a record of its own');
+  assert.deepEqual(stats.countriesMissing, [], 'so the shipped gap list is empty, and says so');
+  assert.equal(stats.countriesInWorld, 195);
+  assert.ok(stats.shareOfWorld < 0.11, '20 countries is a tenth of the world, not all of it');
+
+  // The gap list still works when there is a gap: drop Japan and ask again.
+  const withoutJapan = BUNDLED_OBSERVANCES.filter((o) => !o.countries.includes('JP'));
+  const gap = coverageStats(withoutJapan, COUNTRIES);
+  assert.ok(
+    gap.countriesMissing.some((c) => c.code === 'JP'),
+    'a country with no records of its own is reported as missing',
+  );
+  assert.ok(
+    !gap.countriesMissing.some((c) => c.code === 'US'),
+    'international days do not cover a country — only its own records do',
+  );
+  assert.equal(gap.countriesCovered, COUNTRIES.length - 1);
   assert.equal(stats.international, BUNDLED_OBSERVANCES.filter((o) => o.scope === 'international').length);
   assert.ok(stats.unsupportedRules >= 3, 'lunar rules are counted as unsupported');
   assert.equal(
@@ -177,7 +242,11 @@ test('every bundled record is well formed', () => {
       assert.ok(COUNTRY_NAMES[code], `${record.id} references unknown country ${code}`);
     }
     if (record.scope === 'international') {
-      assert.equal(record.countries.length === 0 || record.countries.length > 2, true, `${record.id} scope mismatch`);
+      assert.equal(
+        record.countries.length === 0 || record.countries.length > 2,
+        true,
+        `${record.id} scope mismatch`,
+      );
     }
   }
 });

@@ -1,7 +1,7 @@
-import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
+import { brandAsset } from '../theme/tokens';
 import { Text } from './Text';
 
 /**
@@ -42,9 +42,10 @@ export function BrandMark({ size = 32, variant = 'brand', color, accessibilityLa
   const theme = useTheme();
   const mono = variant === 'mono' || color !== undefined;
 
-  const ink = color ?? (mono ? theme.colors.textPrimary : theme.dark ? theme.colors.textPrimary : '#3D251B');
-  const ribbon = color ?? '#E7B49F';
-  const dial = color ?? (theme.dark ? theme.colors.accentText : '#0D3630');
+  // One source of truth for the logo's own colours: `brandAsset` in tokens.ts.
+  const ink = color ?? (mono || theme.dark ? theme.colors.textPrimary : brandAsset.ink);
+  const ribbon = color ?? brandAsset.ribbon;
+  const dial = color ?? (theme.dark ? theme.colors.accentText : brandAsset.dial);
 
   // Stroke weights are in art units (512 wide); keep them visually constant.
   const archWidth = 9;
@@ -81,13 +82,7 @@ export function BrandMark({ size = 32, variant = 'brand', color, accessibilityLa
  * serif already loaded by the app, so it stays crisp at every size and in both
  * schemes. Use it once per screen at most — it is an identity, not a header.
  */
-export function BrandLockup({
-  size = 28,
-  showWordmark = true,
-}: {
-  size?: number;
-  showWordmark?: boolean;
-}) {
+export function BrandLockup({ size = 28, showWordmark = true }: { size?: number; showWordmark?: boolean }) {
   const theme = useTheme();
 
   return (

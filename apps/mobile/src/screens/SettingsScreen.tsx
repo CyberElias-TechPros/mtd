@@ -9,6 +9,9 @@ import { SectionHeader } from '../components/SectionHeader';
 import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
 import { removeAllDates } from '../data/personalDatesRepository';
+import { buildExport } from '../data/export';
+import { usePersonalDates } from '../hooks/usePersonalDates';
+import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { InlineBanner } from '../components/InlineBanner';
 import { useReminders } from '../hooks/useReminders';
@@ -39,7 +42,11 @@ function Row({ icon, label, detail, value, onValueChange, onPress, disabled = fa
         paddingVertical: theme.spacing.xs,
       }}
     >
-      <MaterialIcons name={icon} size={20} color={disabled ? theme.colors.textDisabled : theme.colors.textSecondary} />
+      <MaterialIcons
+        name={icon}
+        size={20}
+        color={disabled ? theme.colors.textDisabled : theme.colors.textSecondary}
+      />
       <View style={{ flex: 1, rowGap: 2 }}>
         <Text variant="body">{label}</Text>
         {detail ? (
@@ -79,13 +86,18 @@ export function SettingsScreen() {
   const [observances, setObservances] = React.useState(false);
   const [analytics, setAnalytics] = React.useState(false);
   const reminders = useReminders();
+  const { records } = usePersonalDates();
+  const [exportOpen, setExportOpen] = React.useState(false);
+  const exportText = React.useMemo(() => (exportOpen ? buildExport(records) : ''), [exportOpen, records]);
 
   const remindersOffDevice = reminders.permission === 'unsupported';
   const reminderDetail = (() => {
     if (remindersOffDevice) return 'Delivered by the mobile app. Nothing is scheduled in the browser';
-    if (reminders.permission === 'denied') return 'Blocked in system settings — reminders cannot be delivered';
+    if (reminders.permission === 'denied')
+      return 'Blocked in system settings — reminders cannot be delivered';
     if (reminders.enabled === null) return 'Reading your setting…';
-    if (!reminders.enabled) return 'Off — nothing is scheduled. Turning this on asks for notification permission';
+    if (!reminders.enabled)
+      return 'Off — nothing is scheduled. Turning this on asks for notification permission';
     if (reminders.scheduled === 0) return 'On, but no dates currently fall inside the reminder window';
     const next = reminders.nextFireDate
       ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
@@ -144,9 +156,7 @@ export function SettingsScreen() {
               title={reminders.enabled ? 'Reminders need attention' : 'Reminders'}
               body={reminders.error}
               actionLabel={reminders.permission === 'denied' ? 'Open system settings' : undefined}
-              onAction={
-                reminders.permission === 'denied' ? () => void reminders.openSettings() : undefined
-              }
+              onAction={reminders.permission === 'denied' ? () => void reminders.openSettings() : undefined}
             />
           </View>
         ) : null}
@@ -161,7 +171,12 @@ export function SettingsScreen() {
         <SectionHeader title="Privacy" />
         <Card>
           <Row icon="phone-android" label="Where my data lives" detail="Personal dates on this device only" />
-          <Row icon="download" label="Export my data" detail="Available even with no account" />
+          <Row
+            icon="download"
+            label="Export my dates"
+            detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · no account needed`}
+            onPress={() => setExportOpen(true)}
+          />
           <Row
             icon="analytics"
             label="Share anonymous diagnostics"
@@ -188,6 +203,22 @@ export function SettingsScreen() {
         </Card>
       </View>
 
+      <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} title="Export your dates">
+        <Text variant="callout" color="textSecondary">
+          Everything below is on this device only. Nothing was ever sent to a server, so this file is a
+          complete copy of what we hold about you.
+        </Text>
+        <Card tone="high">
+          <Text variant="mono" selectable style={{ color: theme.colors.textPrimary }}>
+            {exportText}
+          </Text>
+        </Card>
+        <Text variant="caption" color="textMuted">
+          Press and hold the text to copy it. A share-sheet export arrives with accounts; a copyable block
+          works on every platform, including this preview.
+        </Text>
+      </Sheet>
+
       <View>
         <SectionHeader title="Internal" />
         <Card>
@@ -197,12 +228,12 @@ export function SettingsScreen() {
             detail="Offline, empty, error, conflict, and permission states, live"
             onPress={() => navigation.navigate('SystemStates')}
           />
-          <Row icon="fact-check" label="Content verification log" detail="Editorial console — not built yet" />
+          <Row icon="fact-check" label="Content review log" detail="Editorial console — not built yet" />
           {confirmWipe ? (
             <View style={{ rowGap: theme.spacing.sm, paddingVertical: theme.spacing.xs }}>
               <Text variant="caption" color="textSecondary">
-                This deletes every personal date on this device, including the samples, and will not
-                restore them. Nothing leaves the device either way.
+                This deletes every personal date on this device, including the samples, and will not restore
+                them. Nothing leaves the device either way.
               </Text>
               <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
                 <Button

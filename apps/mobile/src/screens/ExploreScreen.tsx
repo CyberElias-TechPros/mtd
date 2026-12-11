@@ -15,7 +15,8 @@ import { useContent } from '../hooks/useContent';
 import {
   coverageStats,
   nextOccurrenceOf,
-  searchObservances,
+  buildSearchIndex,
+  searchIndex,
   type ObservanceCategory,
 } from '../domain/observance';
 import { COUNTRIES, COUNTRY_NAMES } from '../content/catalogue';
@@ -37,7 +38,7 @@ const FILTERS: { value: Filter; label: string }[] = [
  * Explore — search over the cached catalogue, with the two things a calendar
  * product must never hide: how much it covers, and how old its data is.
  *
- * The catalogue is real data with real date rules (docs/13). Records whose dates
+ * The catalogue is real data with real date rules (docs/06). Records whose dates
  * depend on a lunar calendar are shown, labelled, and explicitly not dated —
  * a guessed date in a calendar is worse than a stated gap.
  */
@@ -52,15 +53,12 @@ export function ExploreScreen() {
   const [refreshing, setRefreshing] = React.useState(false);
 
   const today = todayISO();
+  // Built when the catalogue changes, not when the query does.
+  const index = React.useMemo(() => buildSearchIndex(observances, COUNTRY_NAMES), [observances]);
+
   const results = React.useMemo(
-    () =>
-      searchObservances(
-        observances,
-        query,
-        filter === 'all' ? {} : { categories: [filter] },
-        COUNTRY_NAMES,
-      ),
-    [observances, query, filter],
+    () => searchIndex(index, query, filter === 'all' ? {} : { categories: [filter] }),
+    [index, query, filter],
   );
 
   const coverage = React.useMemo(() => coverageStats(observances, COUNTRIES), [observances]);
@@ -127,23 +125,24 @@ export function ExploreScreen() {
 
       <ChoiceChips label="Category" options={FILTERS} value={filter} onChange={setFilter} />
 
-      {/* Coverage honesty is a feature, not a disclaimer (docs/05 §4 J) */}
+      {/* Coverage honesty is a feature, not a disclaimer (docs/02 §4) */}
       <Card>
         <View style={{ rowGap: theme.spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text variant="h3">Coverage</Text>
             <Text variant="mono" color="textMuted">
-              {coverage.countriesCovered}/{coverage.countriesKnown} COUNTRIES
+              {coverage.countriesCovered} OF {coverage.countriesInWorld} COUNTRIES
             </Text>
           </View>
           <Text variant="callout" color="textSecondary">
             {coverage.total} records: {coverage.international} international and{' '}
-            {coverage.total - coverage.international} national. {coverage.verified} verified,{' '}
-            {coverage.provisional} provisional. This is a seed catalogue, not a finished one.
+            {coverage.total - coverage.international} national. {coverage.reviewed} reviewed,{' '}
+            {coverage.provisional} provisional. Every record cites a source you can open. This is a curated
+            start, not a world almanac.
           </Text>
           <Text variant="caption" color="textMuted">
-            A country counts as covered only when it has its own national records. An international
-            day recognised in twenty countries is one record, not twenty.
+            A country counts as covered only when it has its own national records. An international day
+            recognised in twenty countries is one record, not twenty.
           </Text>
           {coverage.countriesMissing.length > 0 ? (
             <Text variant="caption" color="textMuted">
@@ -152,8 +151,9 @@ export function ExploreScreen() {
           ) : null}
           {coverage.unsupportedRules > 0 ? (
             <Text variant="caption" color="textMuted">
-              {coverage.unsupportedRules} records date by lunar calendar (Eid, Diwali, Hanukkah,
-              Ramadan). Those dates are shown as rules, not as dates, until sighting tables land.
+              {coverage.unsupportedRules} records date by a lunar calendar this build does not carry, so they
+              are listed without a date rather than given a guessed one. Those dates are shown as rules, not
+              as dates, until sighting tables land.
             </Text>
           ) : null}
         </View>
@@ -199,7 +199,6 @@ export function ExploreScreen() {
           </View>
         )}
       </View>
-
     </ScrollView>
   );
 }

@@ -17,6 +17,16 @@ import { Linking, Platform } from 'react-native';
 import { isReminderId, type ReminderPlan } from '../domain/reminders';
 import type { PermissionState, ReminderScheduler, SyncOutcome } from './scheduler';
 
+/**
+ * `AndroidImportance.DEFAULT`, by value.
+ *
+ * The enum is declared in `NotificationChannelManager.types` and is not
+ * re-exported from the package root, so namespace access fails type resolution
+ * and deep-importing `build/` internals breaks on SDK upgrades. The numeric
+ * value is stable (0 UNKNOWN, 1 MIN, 2 LOW, 3 DEFAULT, 4 HIGH, 5 MAX).
+ */
+const ANDROID_IMPORTANCE_DEFAULT = 3;
+
 const CHANNEL_ID = 'personal-dates';
 
 /**
@@ -43,7 +53,7 @@ async function ensureChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Personal dates',
     description: 'Reminders for birthdays, anniversaries, and other dates you saved',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: ANDROID_IMPORTANCE_DEFAULT,
     sound: null,
     vibrationPattern: [0, 180],
     lightColor: '#43241A',
@@ -53,6 +63,7 @@ async function ensureChannel(): Promise<void> {
 /** The plan's calendar day and hour as a local instant, DST-correct. */
 export function planToLocalDate(plan: Pick<ReminderPlan, 'fireDate' | 'fireHour' | 'fireMinute'>): Date {
   const [year, month, day] = plan.fireDate.split('-').map(Number);
+  if (!year || !month || !day) throw new Error(`Reminder plan has no valid date: ${plan.fireDate}`);
   return new Date(year, month - 1, day, plan.fireHour, plan.fireMinute, 0, 0);
 }
 

@@ -5,7 +5,7 @@
  * else, so screens never branch on platform. The record shape is identical to
  * SQLite's, which is why the same domain code and the same screens work on both.
  *
- * This is not the shipping web store: when the web shell is built (docs/10 §7)
+ * This is not the shipping web store: when the web shell is built (docs/02 §5)
  * it talks to the server, not to a browser's five megabytes.
  */
 import type { PersonalDate } from '../domain/personalDate';

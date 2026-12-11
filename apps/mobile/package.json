@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
-    "check": "npm run typecheck && npm test && npm run verify:schema"
+    "check": "npm run typecheck && npm run lint && npm test && npm run verify:schema",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",
@@ -38,6 +41,13 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.3",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~9.0.0",
+    "prettier": "^3.10.2",
     "typescript": "~5.9.3"
-  }
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "packageManager": "npm@10.9.8"
 }

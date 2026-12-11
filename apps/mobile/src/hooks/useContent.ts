@@ -14,7 +14,7 @@ import { upcomingObservances, type ObservanceOccurrence } from '../domain/observ
  *
  * The first paint comes from cache (or the bundle), so no screen waits on
  * content; the refresh runs behind it. A stale cache is reported rather than
- * hidden — see docs/13 §4.
+ * hidden — see docs/06 §4.
  */
 export function useContent(): ContentSnapshot & { refresh: () => Promise<void> } {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
