@@ -13,13 +13,13 @@ them reachable from the four tabs plus two stacks.
 
 | Screen | Where | State |
 | --- | --- | --- |
-| Home | Tab 1 | Built: today, next dates, public days with a reviewed chip |
-| Calendar | Tab 2 | Built: month grid, day sheet, both halves on one grid |
+| Home | Tab 1 | Built: dark cover with today, merged timeline, intersections, an idea |
+| Calendar | Tab 2 | Built: month grid with event marks, selected day, both halves on one grid |
 | Explore | Tab 3 | Built: search, category filter, coverage panel |
 | Observance detail | Stack | Built: date rule, source links, *Remember this day* |
 | My Dates | Tab 4 | Built: list, add/edit sheet, templates, delete |
 | Ideas | Tab 5 (from My Dates) | Built: eight curated actions, no-cost option on each |
-| Settings | Stack | Built: reminders, export, reset, catalogue info |
+| Settings | Stack | Built: appearance, reminders, export, reset, internal states |
 | System states | Stack | Built: offline, stale cache, empty, error, permission |
 | Onboarding | — | **Not built.** Decided next (docs/03 §2). |
 

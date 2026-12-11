@@ -9,28 +9,54 @@
     "newArchEnabled": true,
     "assetBundlePatterns": ["**/*"],
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FAF5F1"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.markthedate.app"
     },
     "android": {
       "package": "com.markthedate.app",
-      "edgeToEdgeEnabled": true,
+      "versionCode": 1,
+      "predictiveBackGestureEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
+      "allowBackup": false,
+      "permissions": ["POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "VIBRATE"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FAF5F1"
-      }
+        "backgroundColor": "#FDF8F4",
+        "monochromeImage": "./assets/notification-icon.png"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [],
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FDF8F4",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#12100F"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#AF4326",
+          "defaultChannel": "personal-dates"
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": false
     }

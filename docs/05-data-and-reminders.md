@@ -111,12 +111,14 @@ the user does.
 - Identifier: `mtd:<recordId>:<occurrenceDate>` — stable, so reconcile can cancel
   exactly what it created and nothing else. Notifications not starting `mtd:` are
   never touched.
-- Horizon: the next 12 months; at most **60** scheduled at once (iOS caps pending
+- Horizon: the next **180 days**; at most **60** scheduled at once (iOS caps pending
   local notifications near 64, and starving the newest for the oldest is the wrong
   trade).
-- Channel: `personal-dates`, default importance (numeric 3 — the enum is not
-  re-exported from the package root, and deep-importing `build/` breaks on an SDK
-  upgrade).
+- Channel: `personal-dates`, importance **HIGH** — a timed reminder the user
+  switched on earns a heads-up. The constants live in
+  `src/notifications/androidChannels.ts` and `channels.test.ts` asserts them
+  against the SDK's own enum, because the first version passed `3` believing it
+  meant DEFAULT when it meant MIN (delivered, silent, unseen). See docs/07 §3.
 
 | Situation | Behaviour |
 | --- | --- |

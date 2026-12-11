@@ -50,3 +50,14 @@ jobs:
       - name: Bundle (web)
         working-directory: apps/mobile
         run: npx expo export --platform web --output-dir /tmp/dist-web
+
+      # Generates the native project from app.json and asserts the manifest
+      # guarantees the product depends on (notification permission, the channel,
+      # backups off, predictive back, the mtd:// scheme).
+      - name: Android manifest guarantees
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npx expo prebuild --platform android --no-install
+          node scripts/assert-android-manifest.mjs

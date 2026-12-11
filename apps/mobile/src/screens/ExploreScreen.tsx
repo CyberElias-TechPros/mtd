@@ -1,16 +1,20 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, TextInput, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
-import { TextField } from '../components/TextField';
+import { Card } from '../components/Card';
+import { Chip } from '../components/Chip';
+import { Page } from '../components/Page';
+import { PageHeader } from '../components/PageHeader';
+import { Reveal } from '../components/Reveal';
+import { Tappable } from '../components/Tappable';
 import { PublicOccasionCard } from '../components/OccasionCard';
 import { SectionHeader } from '../components/SectionHeader';
-import { Card } from '../components/Card';
-import { ChoiceChips } from '../components/ChoiceChips';
 import { StateView } from '../components/StateView';
 import { InlineBanner } from '../components/InlineBanner';
-import { Skeleton } from '../components/Skeleton';
+import { SkeletonCard } from '../components/Skeleton';
+import { Button } from '../components/Button';
 import { useContent } from '../hooks/useContent';
 import {
   coverageStats,
@@ -22,6 +26,7 @@ import {
 import { COUNTRIES, COUNTRY_NAMES } from '../content/catalogue';
 import { todayISO } from '../domain/occurrence';
 import { useAppNavigation } from '../navigation/types';
+import emptySearchArt from '../../assets/illustrations/empty-search.jpg';
 
 type Filter = 'all' | ObservanceCategory;
 
@@ -34,34 +39,37 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'commemoration', label: 'Commemorations' },
 ];
 
+const PAGE_SIZE = 12;
+
 /**
- * Explore — search over the cached catalogue, with the two things a calendar
- * product must never hide: how much it covers, and how old its data is.
+ * Explore — the public half, and the honest account of how much of the world
+ * this build actually knows about.
  *
- * The catalogue is real data with real date rules (docs/06). Records whose dates
- * depend on a lunar calendar are shown, labelled, and explicitly not dated —
- * a guessed date in a calendar is worse than a stated gap.
+ * Three things carry the screen: a search field that looks like a search field,
+ * a coverage bar that states the limit without apologising for it, and result
+ * cards built around the date rather than around the title.
  */
 export function ExploreScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
   const { status, observances, stale, ageLabel, refresh, error } = useContent();
 
   const [query, setQuery] = React.useState('');
   const [filter, setFilter] = React.useState<Filter>('all');
+  const [visible, setVisible] = React.useState(PAGE_SIZE);
   const [refreshing, setRefreshing] = React.useState(false);
 
   const today = todayISO();
-  // Built when the catalogue changes, not when the query does.
   const index = React.useMemo(() => buildSearchIndex(observances, COUNTRY_NAMES), [observances]);
-
   const results = React.useMemo(
     () => searchIndex(index, query, filter === 'all' ? {} : { categories: [filter] }),
     [index, query, filter],
   );
-
   const coverage = React.useMemo(() => coverageStats(observances, COUNTRIES), [observances]);
+
+  React.useEffect(() => {
+    setVisible(PAGE_SIZE);
+  }, [query, filter]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -73,122 +81,193 @@ export function ExploreScreen() {
   };
 
   const loading = status === 'idle' || status === 'loading';
+  const covered = coverage.countriesCovered / coverage.countriesInWorld;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.colors.canvas }}
-      contentContainerStyle={{
-        paddingTop: insets.top + theme.spacing.md,
-        paddingHorizontal: theme.spacing.md,
-        paddingBottom: theme.spacing.xxl,
-        rowGap: theme.spacing.lg,
-      }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={{ rowGap: theme.spacing.xxs }}>
-        <Text variant="h1">Explore</Text>
-        <Text variant="callout" color="textMuted">
-          Public observances only. Personal dates stay in My Dates.
-        </Text>
-      </View>
+    <Page aurora="cool" refreshing={refreshing} onRefresh={() => void onRefresh()}>
+      <PageHeader
+        eyebrow="The public half"
+        title="Explore"
+        subtitle={`${observances.length} sourced observances. Your own dates stay in Dates.`}
+      />
 
       {stale ? (
-        <InlineBanner
-          tone="stale"
-          title={ageLabel}
-          body="Observance dates rarely change. Refreshing checks the catalogue for reviewed updates."
-          actionLabel={refreshing ? 'Refreshing…' : 'Refresh now'}
-          onAction={() => void onRefresh()}
-        />
+        <View style={{ marginBottom: theme.spacing.md }}>
+          <InlineBanner
+            tone="stale"
+            title={ageLabel}
+            body="Observance dates rarely change. Refreshing checks for reviewed updates."
+            actionLabel={refreshing ? 'Refreshing…' : 'Refresh'}
+            onAction={() => void onRefresh()}
+          />
+        </View>
       ) : null}
 
       {status === 'error' ? (
-        <StateView
-          icon="cloud-off"
-          tone="offline"
-          title="The catalogue couldn't be read"
-          body="Your personal dates are unaffected. This only covers the public calendar."
+        <InlineBanner
+          tone="error"
+          title="The catalogue could not be read"
+          body={error ?? 'Your personal dates are unaffected.'}
           actionLabel="Try again"
           onAction={() => void onRefresh()}
-          detail={error ?? undefined}
         />
       ) : null}
 
-      <TextField
-        label="Search observances"
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Name, country, or word — try “Nigeria” or “lights”"
-        returnKeyType="search"
-        helper="Searches names, countries, categories, and descriptions. Accents and case do not matter."
-      />
-
-      <ChoiceChips label="Category" options={FILTERS} value={filter} onChange={setFilter} />
-
-      {/* Coverage honesty is a feature, not a disclaimer (docs/02 §4) */}
-      <Card>
-        <View style={{ rowGap: theme.spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Text variant="h3">Coverage</Text>
-            <Text variant="mono" color="textMuted">
-              {coverage.countriesCovered} OF {coverage.countriesInWorld} COUNTRIES
-            </Text>
-          </View>
-          <Text variant="callout" color="textSecondary">
-            {coverage.total} records: {coverage.international} international and{' '}
-            {coverage.total - coverage.international} national. {coverage.reviewed} reviewed,{' '}
-            {coverage.provisional} provisional. Every record cites a source you can open. This is a curated
-            start, not a world almanac.
-          </Text>
-          <Text variant="caption" color="textMuted">
-            A country counts as covered only when it has its own national records. An international day
-            recognised in twenty countries is one record, not twenty.
-          </Text>
-          {coverage.countriesMissing.length > 0 ? (
-            <Text variant="caption" color="textMuted">
-              Nothing yet for {coverage.countriesMissing.map((c) => c.name).join(', ')}.
-            </Text>
-          ) : null}
-          {coverage.unsupportedRules > 0 ? (
-            <Text variant="caption" color="textMuted">
-              {coverage.unsupportedRules} records date by a lunar calendar this build does not carry, so they
-              are listed without a date rather than given a guessed one. Those dates are shown as rules, not
-              as dates, until sighting tables land.
-            </Text>
+      {/* Search */}
+      <Reveal index={0}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: theme.spacing.xs,
+            backgroundColor: theme.colors.surface,
+            borderRadius: theme.radius.pill,
+            borderWidth: 1,
+            borderColor: query.length > 0 ? theme.colors.brand : theme.colors.borderSubtle,
+            paddingHorizontal: theme.spacing.md,
+            height: 52,
+            ...theme.shadows.soft,
+          }}
+        >
+          <MaterialIcons name="search" size={20} color={theme.colors.textMuted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Country, day, or a word like “lights”"
+            placeholderTextColor={theme.colors.textMuted}
+            returnKeyType="search"
+            accessibilityLabel="Search observances"
+            accessibilityHint="Searches names, countries, categories and descriptions"
+            maxFontSizeMultiplier={2}
+            style={{
+              flex: 1,
+              color: theme.colors.textPrimary,
+              fontFamily: theme.type.body.fontFamily,
+              fontSize: 15,
+              paddingVertical: 0,
+            }}
+          />
+          {query.length > 0 ? (
+            <Tappable
+              onPress={() => setQuery('')}
+              accessibilityLabel="Clear search"
+              scaleTo={0.9}
+              hitSlop={10}
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: theme.radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.colors.surfaceSunken,
+              }}
+            >
+              <MaterialIcons name="close" size={14} color={theme.colors.textSecondary} />
+            </Tappable>
           ) : null}
         </View>
-      </Card>
 
-      <View>
+        {/* Category rail */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            columnGap: theme.spacing.xs,
+            paddingVertical: theme.spacing.sm,
+            paddingHorizontal: theme.spacing.pageMargin,
+          }}
+          style={{ marginHorizontal: -theme.spacing.pageMargin }}
+        >
+          {FILTERS.map((option) => (
+            <Chip
+              key={option.value}
+              label={option.label}
+              variant="outline"
+              size="md"
+              selected={filter === option.value}
+              onPress={() => setFilter(option.value)}
+            />
+          ))}
+        </ScrollView>
+      </Reveal>
+
+      {/* Coverage */}
+      <Reveal index={1}>
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Text variant="eyebrow" color="textMuted">
+              COVERAGE
+            </Text>
+            <Text variant="mono" color="textSecondary">
+              {coverage.countriesCovered} / {coverage.countriesInWorld} COUNTRIES
+            </Text>
+          </View>
+
+          <View
+            style={{
+              height: 8,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.colors.surfaceSunken,
+              marginTop: theme.spacing.xs,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                width: `${Math.max(4, Math.round(covered * 100))}%`,
+                height: '100%',
+                borderRadius: theme.radius.pill,
+                backgroundColor: theme.colors.teal,
+              }}
+            />
+          </View>
+
+          <Text variant="caption" color="textMuted" style={{ marginTop: theme.spacing.xs }}>
+            {coverage.total} records · {coverage.international} international · {coverage.reviewed} reviewed ·{' '}
+            {coverage.provisional} provisional. A country counts only when it has its own national records.
+          </Text>
+
+          {coverage.countriesMissing.length > 0 ? (
+            <Text variant="caption" color="textDisabled" numberOfLines={2} style={{ marginTop: 4 }}>
+              Not yet covered: {coverage.countriesMissing.map((country) => country.name).join(', ')}.
+            </Text>
+          ) : null}
+        </Card>
+      </Reveal>
+
+      {/* Results */}
+      <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader
+          eyebrow={query.trim() ? 'Search results' : 'The catalogue'}
           title={
             query.trim()
-              ? `${results.length} result${results.length === 1 ? '' : 's'}`
-              : `${results.length} observance${results.length === 1 ? '' : 's'}`
+              ? `${results.length} match${results.length === 1 ? '' : 'es'}`
+              : `${results.length} observances`
           }
           meta={status === 'ready' ? ageLabel.toUpperCase() : undefined}
         />
 
         {loading ? (
           <View style={{ rowGap: theme.spacing.sm }} accessibilityLabel="Loading the catalogue">
-            <Skeleton height={96} radius={theme.radius.lg} />
-            <Skeleton height={96} radius={theme.radius.lg} />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
           </View>
         ) : results.length === 0 ? (
           <StateView
-            icon="search-off"
+            illustration={emptySearchArt}
             title={query.trim() ? `Nothing matches “${query.trim()}”` : 'Nothing in this category'}
             body={
               query.trim()
-                ? 'Only the seeded countries are covered so far. Try a broader word, a country name, or clear the category.'
-                : 'Clear the category filter to see everything in the catalogue.'
+                ? 'Only the seeded countries are covered. Try a broader word, or clear the category.'
+                : 'Clear the category to see everything the catalogue holds.'
             }
             actionLabel={filter !== 'all' ? 'Show everything' : undefined}
             onAction={filter !== 'all' ? () => setFilter('all') : undefined}
           />
         ) : (
           <View style={{ rowGap: theme.spacing.sm }}>
-            {results.map((observance) => (
+            {results.slice(0, visible).map((observance) => (
               <PublicOccasionCard
                 key={observance.id}
                 observance={observance}
@@ -196,9 +275,19 @@ export function ExploreScreen() {
                 onPress={() => navigation.navigate('ObservanceDetail', { id: observance.id })}
               />
             ))}
+
+            {results.length > visible ? (
+              <View style={{ alignItems: 'center', marginTop: theme.spacing.xs }}>
+                <Button
+                  label={`Show ${Math.min(PAGE_SIZE, results.length - visible)} more`}
+                  variant="secondary"
+                  onPress={() => setVisible((current) => Math.min(current + PAGE_SIZE, results.length))}
+                />
+              </View>
+            ) : null}
           </View>
         )}
-      </View>
-    </ScrollView>
+      </Reveal>
+    </Page>
   );
 }

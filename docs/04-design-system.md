@@ -118,3 +118,52 @@ action; no unlabelled badges.
 What is **not** verified here: an actual screen reader pass on a device, and
 dynamic type at 200% on Android. Both are on the list in docs/03 §2 and neither
 should be claimed until someone has done them.
+
+---
+
+## 9. v0.4.0 — "almanac"
+
+The first version of this system was correct and quiet to the point of
+disappearing: one cream canvas, one card with a 1 pt grey outline, no
+elevation, no imagery, no motion. It read as a form, not a product. v0.4.0
+keeps the semantics and changes the language.
+
+### 9.1 What changed
+
+| Area | Before | Now |
+| --- | --- | --- |
+| Palette | cream + terracotta, one accent | ember (primary), gold (a day worth marking), rose (personal), teal (public), mint (reviewed) |
+| Elevation | none; a 1.7:1 hairline | three shadow levels (`soft`, `lifted`, `hero`) plus a frosted dock |
+| Colour fields | flat fills | tokenised gradients: hero ramp, gold rules, page wash, aurora blooms |
+| Type | 30 pt display ceiling | 72 pt hero numeral, 34 pt display, mono eyebrows at 1.6 tracking |
+| Imagery | a Material glyph in an arch | three drawn scenes for empty states, plus engraving-style SVG in the covers |
+| Motion | sheet fade only | staggered reveals, spring press on every control, animated segmented indicator, staggered dock, save burst, exit animation |
+| Chrome | stock tab bar, fixed 64 pt | floating frosted dock, safe-area derived, filled/outlined icons |
+| Feedback | none | haptics on selection, save and delete |
+
+### 9.2 Rules that still hold
+
+1. **Contrast is measured, not asserted.** `src/theme/contrast.test.ts` fails
+   the gate if any text pair drops below 4.5:1 or any control boundary below
+   3:1. Two pairs failed in the previous palette (a 1.7:1 card outline and a
+   2.66:1 disabled label); the gold accent failed the first draft of this one.
+2. **Colour never carries meaning alone.** Public/personal, reviewed/provisional
+   and every category still ship a word and a glyph.
+3. **Motion is decoration.** Anything that moves also exists without moving:
+   `Reveal`, `Sparkle`, the sheet and the segmented indicator all read
+   `reduceMotion` and hold still.
+4. **The hero is the exception, not the rule.** One dark surface per screen at
+   most (Home, and the observance cover). Everything else is paper.
+
+### 9.3 New components
+
+`Page`, `PageHeader`, `Aurora`, `Reveal`, `Tappable`, `Sparkle`,
+`SegmentedControl`, `DateBadge`, `AppTabBar`, `SkeletonCard`, and a rewritten
+`Card` / `Chip` / `Button` / `Sheet` / `TextField` / `StateView` /
+`InlineBanner` / `DatePill` / `SectionHeader` / `OccasionCard`.
+
+### 9.4 Imagery
+
+`assets/illustrations/` holds three 640 pt JPEGs (145 KB total) drawn in the
+palette for the empty states: dates, search, ideas. They are empty-state art
+only — a photograph would imply the catalogue is photographic, and it is not.

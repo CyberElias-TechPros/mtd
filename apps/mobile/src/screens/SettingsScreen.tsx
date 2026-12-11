@@ -1,7 +1,13 @@
-import React from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import React, { useSyncExternalStore } from 'react';
+import { ScrollView, Switch, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
+import {
+  getThemePreference,
+  setThemePreference,
+  subscribeThemePreference,
+  type ThemePreference,
+} from '../theme/themePreference';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
@@ -17,57 +23,118 @@ import { usePersonalDates } from '../hooks/usePersonalDates';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { InlineBanner } from '../components/InlineBanner';
+import { Page } from '../components/Page';
+import { PageHeader } from '../components/PageHeader';
+import { Reveal } from '../components/Reveal';
+import { Tappable } from '../components/Tappable';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
 import { REMINDER_HOUR } from '../domain/reminders';
 import { formatMediumDate } from '../utils/dates';
 
+type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+
 type RowProps = {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   label: string;
   detail?: string;
   value?: boolean;
-  onValueChange?: (v: boolean) => void;
+  onValueChange?: (value: boolean) => void;
   onPress?: () => void;
   disabled?: boolean;
+  /** A small note on the right instead of a control, e.g. a "Later" chip. */
+  trailing?: React.ReactNode;
+  /** `ember` draws attention to a row that owns a real decision. */
+  accent?: 'ember' | 'gold' | 'teal' | 'rose';
 };
 
-function Row({ icon, label, detail, value, onValueChange, onPress, disabled = false }: RowProps) {
+/**
+ * One settings row: a tinted icon medallion, the label, the consequence, and
+ * whatever control the row owns.
+ *
+ * The medallion is not decoration — it is what lets the eye find a row by
+ * colour before reading it, which matters in a list of eleven rows where eight
+ * of them start with the same shape.
+ */
+function Row({
+  icon,
+  label,
+  detail,
+  value,
+  onValueChange,
+  onPress,
+  disabled = false,
+  trailing,
+  accent = 'ember',
+}: RowProps) {
   const theme = useTheme();
-  const interactive = !disabled && (onValueChange !== undefined || onPress !== undefined);
 
-  const content = (
+  const tint =
+    accent === 'gold'
+      ? theme.colors.goldTint
+      : accent === 'teal'
+        ? theme.colors.tealTint
+        : accent === 'rose'
+          ? theme.colors.roseTint
+          : theme.colors.emberTint;
+  const ink =
+    accent === 'gold'
+      ? theme.colors.gold
+      : accent === 'teal'
+        ? theme.colors.teal
+        : accent === 'rose'
+          ? theme.colors.personalLabel
+          : theme.colors.brandStrong;
+
+  const body = (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         columnGap: theme.spacing.sm,
-        minHeight: 48,
+        minHeight: theme.sizing.rowComfortable,
         paddingVertical: theme.spacing.xs,
       }}
     >
-      <MaterialIcons
-        name={icon}
-        size={20}
-        color={disabled ? theme.colors.textDisabled : theme.colors.textSecondary}
-      />
-      <View style={{ flex: 1, rowGap: 2 }}>
-        <Text variant="body">{label}</Text>
+      <View
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: theme.radius.sm,
+          backgroundColor: disabled ? theme.colors.surfaceSunken : tint,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <MaterialIcons name={icon} size={18} color={disabled ? theme.colors.textMuted : ink} />
+      </View>
+
+      <View style={{ flex: 1, rowGap: 1 }}>
+        <Text variant="titleMd" color={disabled ? 'textMuted' : 'textPrimary'}>
+          {label}
+        </Text>
         {detail ? (
           <Text variant="caption" color="textMuted">
             {detail}
           </Text>
         ) : null}
       </View>
+
       {onValueChange !== undefined ? (
         <Switch
           value={value}
           onValueChange={onValueChange}
           disabled={disabled}
+          accessibilityRole="switch"
           accessibilityLabel={label}
-          accessibilityState={{ disabled }}
-          trackColor={{ true: theme.colors.brand, false: theme.colors.borderDefault }}
+          accessibilityState={{ checked: value === true, disabled }}
+          trackColor={{ true: theme.colors.brand, false: theme.colors.borderStrong }}
+          thumbColor={theme.dark ? '#F4EBE5' : '#FFFFFF'}
+          ios_backgroundColor={theme.colors.borderStrong}
         />
-      ) : interactive ? (
+      ) : trailing ? (
+        trailing
+      ) : onPress && !disabled ? (
         <MaterialIcons name="chevron-right" size={20} color={theme.colors.textMuted} />
       ) : null}
     </View>
@@ -75,23 +142,56 @@ function Row({ icon, label, detail, value, onValueChange, onPress, disabled = fa
 
   if (onPress && onValueChange === undefined && !disabled) {
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
-        {content}
-      </Pressable>
+      <Tappable onPress={onPress} accessibilityLabel={label} accessibilityHint={detail} scaleTo={0.99}>
+        {body}
+      </Tappable>
     );
   }
-  return content;
+
+  return body;
 }
 
+function Group({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const rows = React.Children.toArray(children);
+
+  return (
+    <Card padded={false} style={{ paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xxs }}>
+      {rows.map((row, index) => (
+        <View key={index}>
+          {index > 0 ? (
+            <View style={{ height: 1, backgroundColor: theme.colors.borderSubtle, marginStart: 42 }} />
+          ) : null}
+          {row}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/**
+ * Settings.
+ *
+ * Every row here either does the thing it says or says plainly that the thing
+ * is not built. Nothing pretends: the two switches that changed local state and
+ * persisted nothing are gone, and so are the invented "Country: Nigeria" and
+ * "Time zone: West Africa Time" rows, which read the device for nobody.
+ *
+ * What replaced them is real: an appearance control that persists, a reminder
+ * switch with its actual consequence spelled out, and an export you can copy.
+ */
 export function SettingsScreen() {
   const theme = useTheme();
   const navigation = useAppNavigation();
-  const [observances, setObservances] = React.useState(false);
-  const [analytics, setAnalytics] = React.useState(false);
+
   const reminders = useReminders();
   const { records } = usePersonalDates();
+  const preference = useSyncExternalStore(subscribeThemePreference, getThemePreference, getThemePreference);
+
   const [exportOpen, setExportOpen] = React.useState(false);
   const [openDates, setOpenDates] = React.useState<string[]>([]);
+  const [confirmWipe, setConfirmWipe] = React.useState(false);
+  const [wiping, setWiping] = React.useState(false);
 
   React.useEffect(() => {
     let alive = true;
@@ -108,42 +208,43 @@ export function SettingsScreen() {
 
   const remindersOffDevice = reminders.permission === 'unsupported';
   const reminderDetail = (() => {
-    if (remindersOffDevice) return 'Delivered by the mobile app. Nothing is scheduled in the browser';
+    if (remindersOffDevice) return 'Delivered by the mobile app. Nothing is scheduled in the browser.';
     if (reminders.permission === 'denied')
-      return 'Blocked in system settings — reminders cannot be delivered';
+      return 'Blocked in system settings — reminders cannot be delivered.';
     if (reminders.enabled === null) return 'Reading your setting…';
-    if (!reminders.enabled)
-      return 'Off — nothing is scheduled. Turning this on asks for notification permission';
-    if (reminders.scheduled === 0) return 'On, but no dates currently fall inside the reminder window';
+    if (!reminders.enabled) return 'Off — nothing is scheduled. Turning this on asks for permission first.';
+    if (reminders.scheduled === 0) return 'On, but no dates fall inside the reminder window.';
     const next = reminders.nextFireDate
       ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
       : '';
     return `${reminders.scheduled} reminder${reminders.scheduled === 1 ? '' : 's'} scheduled${next}`;
   })();
-  const [confirmWipe, setConfirmWipe] = React.useState(false);
-  const [wiping, setWiping] = React.useState(false);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.colors.canvas }}
-      contentContainerStyle={{
-        padding: theme.spacing.md,
-        paddingBottom: theme.spacing.xxl,
-        rowGap: theme.spacing.lg,
-      }}
-    >
-      <View>
-        <SectionHeader title="Region and language" />
-        <Card>
-          <Row icon="language" label="Country" detail="Nigeria" />
-          <Row icon="translate" label="Language" detail="English (United Kingdom)" />
-          <Row icon="schedule" label="Time zone" detail="Automatic — West Africa Time" />
-        </Card>
-      </View>
+    <Page aurora="warm">
+      <PageHeader
+        eyebrow="Everything is optional"
+        title="Settings"
+        subtitle="Nothing here needs an account."
+      />
 
-      <View>
-        <SectionHeader title="Notifications" />
-        <Card>
+      <Reveal index={0}>
+        <SectionHeader title="Appearance" eyebrow="Follows your phone by default" />
+        <SegmentedControl<ThemePreference>
+          label="Appearance"
+          segments={[
+            { value: 'system', label: 'System', icon: 'brightness-auto' },
+            { value: 'light', label: 'Light', icon: 'light-mode' },
+            { value: 'dark', label: 'Dark', icon: 'dark-mode' },
+          ]}
+          value={preference}
+          onChange={(next) => void setThemePreference(next)}
+        />
+      </Reveal>
+
+      <Reveal index={1} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="Reminders" eyebrow="Only when you ask" />
+        <Group>
           <Row
             icon="notifications-none"
             label="Personal reminders"
@@ -156,15 +257,17 @@ export function SettingsScreen() {
             icon="schedule"
             label="Reminder time"
             detail={`${String(REMINDER_HOUR).padStart(2, '0')}:00 local time, on the day the lead time lands`}
+            accent="teal"
           />
           <Row
-            icon="calendar-today"
+            icon="event-busy"
             label="Observance nudges"
-            detail="Not built yet — arrivals with the observance index. No daily pings for their own sake"
-            value={observances}
-            onValueChange={setObservances}
+            detail="Not built — arrives with the observance index. No daily pings for their own sake."
+            disabled
+            trailing={<Chip label="Later" variant="neutral" size="sm" />}
           />
-        </Card>
+        </Group>
+
         {reminders.error ? (
           <View style={{ marginTop: theme.spacing.sm }}>
             <InlineBanner
@@ -176,92 +279,105 @@ export function SettingsScreen() {
             />
           </View>
         ) : null}
+
         {reminders.enabled && reminders.scheduled > 0 ? (
           <View style={{ marginTop: theme.spacing.sm }}>
-            <Button label="Reschedule now" variant="secondary" onPress={() => void reminders.resync()} />
+            <Button
+              label="Reschedule now"
+              variant="secondary"
+              size="sm"
+              onPress={() => void reminders.resync()}
+            />
           </View>
         ) : null}
-      </View>
+      </Reveal>
 
-      <View>
-        <SectionHeader title="Privacy" />
-        <Card>
-          <Row icon="phone-android" label="Where my data lives" detail="Personal dates on this device only" />
+      <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="Your data" eyebrow="On this device, and nowhere else" />
+        <Group>
+          <Row
+            icon="phone-iphone"
+            label="Where my dates live"
+            detail="A database on this device only"
+            accent="teal"
+          />
           <Row
             icon="download"
             label="Export my dates"
-            detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · no account needed`}
+            detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · yours to keep`}
             onPress={() => setExportOpen(true)}
+            accent="gold"
           />
           <Row
-            icon="analytics"
-            label="Share anonymous diagnostics"
-            detail="Off unless you turn it on"
-            value={analytics}
-            onValueChange={setAnalytics}
+            icon="cloud-off"
+            label="Accounts and sync"
+            detail="Not built, and not planned before the local app is finished"
+            disabled
+            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
           />
-        </Card>
-      </View>
+        </Group>
+      </Reveal>
 
-      <View>
-        <SectionHeader title="About" />
+      <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="About" eyebrow="What this is" />
         <Card>
-          <View style={{ rowGap: theme.spacing.xs }}>
+          <View style={{ rowGap: theme.spacing.xs, alignItems: 'flex-start' }}>
             <BrandLockup size={30} />
             <Text variant="caption" color="textMuted">
-              Version 0.1.0 · scaffold · sample content
+              Version 0.1.0 · a curated catalogue of 48 observances across 20 countries
             </Text>
-            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
-              <Chip label="No account required" variant="success" />
-              <Chip label="Local-first" variant="neutral" />
+            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: 4 }}>
+              <Chip label="No account" variant="success" size="sm" />
+              <Chip label="Local-first" variant="neutral" size="sm" />
+              <Chip label="Sourced" variant="gold" size="sm" />
             </View>
           </View>
         </Card>
-      </View>
+      </Reveal>
 
-      <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} title="Export your dates">
-        <Text variant="callout" color="textSecondary">
-          Everything below is on this device only. Nothing was ever sent to a server, so this file is a
-          complete copy of what we hold about you.
-        </Text>
-        <Card tone="high">
-          <Text variant="mono" selectable style={{ color: theme.colors.textPrimary }}>
-            {exportText}
-          </Text>
-        </Card>
-        <Text variant="caption" color="textMuted">
-          Press and hold the text to copy it. A share-sheet export arrives with accounts; a copyable block
-          works on every platform, including this preview.
-        </Text>
-      </Sheet>
-
-      <View>
-        <SectionHeader title="Internal" />
-        <Card>
+      <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="Internal" eyebrow="For testing this build" />
+        <Group>
           <Row
             icon="tune"
-            label="System & edge states"
-            detail="Offline, empty, error, conflict, and permission states, live"
+            label="System and edge states"
+            detail="Offline, empty, error and permission states, live"
             onPress={() => navigation.navigate('SystemStates')}
           />
           <Row
             icon="insights"
-            label="Reminder → action"
+            label="Reminder to action"
             detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
+            accent="teal"
           />
-          <Text variant="caption" color="textMuted" style={{ paddingHorizontal: theme.spacing.md }}>
-            The one metric this product is judged on: of the reminders that came due in the last{' '}
-            {reminderAction.windowDays} days, how many led to the app being opened on the day. It is computed
-            from {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no
-            device id, nothing sent.
-          </Text>
-          <Row icon="fact-check" label="Content review log" detail="Editorial console — not built yet" />
+          <Row
+            icon="fact-check"
+            label="Content review log"
+            detail="Editorial console — not built"
+            disabled
+            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
+          />
+        </Group>
+
+        <Text
+          variant="caption"
+          color="textMuted"
+          style={{ paddingHorizontal: theme.spacing.xs, marginTop: theme.spacing.xs }}
+        >
+          The one metric this product is judged on: of the reminders that came due in the last{' '}
+          {reminderAction.windowDays} days, how many led to the app being opened on the day. Computed from{' '}
+          {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no device
+          id, nothing sent.
+        </Text>
+
+        <View style={{ marginTop: theme.spacing.md }}>
           {confirmWipe ? (
-            <View style={{ rowGap: theme.spacing.sm, paddingVertical: theme.spacing.xs }}>
-              <Text variant="caption" color="textSecondary">
-                This deletes every personal date on this device and cannot be undone. The catalogue and your
-                settings stay. Nothing leaves the device either way.
-              </Text>
+            <Card variant="quiet" style={{ rowGap: theme.spacing.sm }}>
+              <InlineBanner
+                tone="error"
+                title="Delete every personal date?"
+                body="This empties the local store and cancels their reminders. The catalogue and your settings stay. It cannot be undone."
+              />
               <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
                 <Button
                   label="Delete all dates"
@@ -279,17 +395,47 @@ export function SettingsScreen() {
                 />
                 <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
               </View>
-            </View>
+            </Card>
           ) : (
-            <Row
-              icon="delete-outline"
-              label="Delete all personal dates"
-              detail="Empties the local store so you can see the first-run state"
-              onPress={() => setConfirmWipe(true)}
-            />
+            <Group>
+              <Row
+                icon="delete-outline"
+                label="Delete all personal dates"
+                detail="Empties the local store so you can see the first-run state"
+                onPress={() => setConfirmWipe(true)}
+                accent="rose"
+              />
+            </Group>
           )}
+        </View>
+      </Reveal>
+
+      <Text variant="mono" color="textDisabled" align="center" style={{ marginTop: theme.spacing.xl }}>
+        MARK THE DATE · 0.1.0
+      </Text>
+
+      <Sheet
+        visible={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Export your dates"
+        subtitle="A complete copy of everything we hold about you."
+        footer={<Button label="Done" onPress={() => setExportOpen(false)} fullWidth />}
+      >
+        <Text variant="callout" color="textSecondary">
+          Nothing here was ever sent to a server, so this block is the whole of it. Press and hold to copy.
+        </Text>
+        <Card variant="quiet" padded>
+          <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
+            <Text variant="mono" selectable style={{ color: theme.colors.textPrimary, lineHeight: 18 }}>
+              {exportText}
+            </Text>
+          </ScrollView>
         </Card>
-      </View>
-    </ScrollView>
+        <Text variant="caption" color="textMuted">
+          A share sheet arrives with the web shell. A copyable block works on every platform, including this
+          preview.
+        </Text>
+      </Sheet>
+    </Page>
   );
 }

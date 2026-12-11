@@ -1,159 +1,151 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
+import { Chip } from '../components/Chip';
 import { Button } from '../components/Button';
-import { Sheet } from '../components/Sheet';
+import { Page } from '../components/Page';
+import { PageHeader, IconButton } from '../components/PageHeader';
+import { Reveal } from '../components/Reveal';
 import { TextField } from '../components/TextField';
 import { ChoiceChips } from '../components/ChoiceChips';
+import { Sheet } from '../components/Sheet';
+import { SectionHeader } from '../components/SectionHeader';
 import { StateView } from '../components/StateView';
-import { PersonalDateCardSkeleton } from '../components/Skeleton';
+import { Sparkle } from '../components/Sparkle';
+import { InlineBanner } from '../components/InlineBanner';
+import { SkeletonCard } from '../components/Skeleton';
 import { PersonalDateCard } from '../components/OccasionCard';
-import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
-import { addDate, editDate, load as reload, removeDate } from '../data/personalDatesRepository';
+import { usePersonalDates } from '../hooks/usePersonalDates';
+import { addDate, editDate, removeDate } from '../data/personalDatesRepository';
 import {
   CATEGORIES,
   DATE_TEMPLATES,
+  NOTE_MAX,
   REMINDER_LEADS,
   RULES,
   draftFrom,
+  reminderLabel,
   validateDraft,
   type PersonalDate,
   type PersonalDateDraft,
 } from '../domain/personalDate';
-import { formatLongDate } from '../utils/dates';
-import { isISODate } from '../domain/occurrence';
+import { daysBetween, nextOccurrence, todayISO } from '../domain/occurrence';
+import { removed, saved } from '../utils/haptics';
+import emptyDatesArt from '../../assets/illustrations/empty-dates.jpg';
 
-const RELATIONSHIP_HINTS = ['Family', 'Friend', 'Work', 'Church', 'Community'];
-
-type Form = {
-  name: string;
-  anchor: string;
-  category: PersonalDateDraft['category'];
-  relationship: string;
-  rule: PersonalDateDraft['rule'];
-  reminderDaysBefore: number | null;
-  note: string;
-};
-
-const EMPTY_FORM: Form = {
+const BLANK: PersonalDateDraft = {
   name: '',
-  anchor: '',
-  category: 'birthday',
   relationship: '',
+  category: 'birthday',
+  anchor: '',
   rule: 'annual',
-  reminderDaysBefore: 7,
+  reminderDaysBefore: 3,
   note: '',
+  observanceId: null,
 };
 
-const REMINDER_CHOICES: { value: number | null; label: string }[] = [
-  { value: null, label: 'Off' },
-  ...REMINDER_LEADS.map((days) => ({
-    value: days,
-    label: days === 0 ? 'On the day' : `${days} day${days === 1 ? '' : 's'}`,
-  })),
-];
+/** DD/MM/YYYY, DD.MM.YYYY and YYYY-MM-DD all become ISO. Anything else stays as typed. */
+function parseDateInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return '';
 
-/**
- * A template sets the *shape* of a date — category, rule, lead time — and never
- * a name or an anchor. Everything it leaves out stays empty for the user.
- */
-function pickDraftFields(draft?: Partial<PersonalDateDraft>): Partial<Form> {
-  if (!draft) return {};
-  return {
-    ...(draft.category ? { category: draft.category } : {}),
-    ...(draft.rule ? { rule: draft.rule } : {}),
-    ...(draft.reminderDaysBefore !== undefined ? { reminderDaysBefore: draft.reminderDaysBefore } : {}),
-  } as Partial<Form>;
-}
+  const parts = trimmed
+    .split(/[/.\-]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length !== 3) return trimmed;
 
-function formToDraft(form: Form): PersonalDateDraft {
-  return {
-    name: form.name,
-    anchor: form.anchor.trim(),
-    category: form.category,
-    relationship: form.relationship.trim() || null,
-    rule: form.rule,
-    reminderDaysBefore: form.reminderDaysBefore,
-    note: form.note.trim() || null,
-  };
-}
+  const [first, second, third] = parts;
+  if (!first || !second || !third) return trimmed;
 
-function formFromRecord(record: PersonalDate): Form {
-  const draft = draftFrom(record);
-  return {
-    name: draft.name,
-    anchor: draft.anchor,
-    category: draft.category,
-    relationship: draft.relationship ?? '',
-    rule: draft.rule,
-    reminderDaysBefore: draft.reminderDaysBefore,
-    note: draft.note ?? '',
-  };
+  if (first.length === 4) return `${first}-${second.padStart(2, '0')}-${third.padStart(2, '0')}`;
+  if (third.length === 4) return `${third}-${second.padStart(2, '0')}-${first.padStart(2, '0')}`;
+  return trimmed;
 }
 
 /**
- * My Dates — the personal half, now backed by the store.
+ * My Dates — the half of the app that is actually yours.
  *
- * What the scaffold faked is now real: dates persist (SQLite on device,
- * localStorage in the web preview), recurrence is computed from a rule, and the
- * list is sorted by the next occurrence rather than by name or insertion order.
- * The empty, loading, and error states are reachable rather than theoretical.
+ * The list is built from records, not from occurrences. That is the fix that
+ * matters most on this screen: a `once` date two years away, or the 201st
+ * monthly occurrence, used to vanish from the list while still being in the
+ * store — invisible and therefore uneditable.
  */
 export function MyDatesScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { status, error, occurrences } = useUpcomingPersonalDates({ horizonDays: 366, limit: 200 });
+  const { status, error, records } = usePersonalDates();
 
+  const today = todayISO();
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<PersonalDate | null>(null);
-  const [form, setForm] = React.useState<Form>(EMPTY_FORM);
+  const [draft, setDraft] = React.useState<PersonalDateDraft>(BLANK);
   const [submitted, setSubmitted] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const [saveError, setSaveError] = React.useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = React.useState(false);
+  const [burst, setBurst] = React.useState(0);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
 
-  const draft = formToDraft(form);
-  const existing = occurrences.map((o) => o.record).filter((r) => r.id !== editing?.id);
-  const validation = validateDraft(draft, { existing });
+  const rows = React.useMemo(() => {
+    return records
+      .map((record) => ({ record, date: nextOccurrence(record, today) }))
+      .sort((a, b) => {
+        if (!a.date && !b.date) return a.record.name.localeCompare(b.record.name);
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        return a.date.localeCompare(b.date);
+      });
+  }, [records, today]);
+
+  const next = rows.find((row) => row.date !== null);
+
+  const validation = validateDraft(draft, {
+    existing: editing ? records.filter((record) => record.id !== editing.id) : records,
+  });
   const showErrors = submitted;
 
-  const openAdd = (template?: Partial<PersonalDateDraft>) => {
+  const openAdd = (preset?: Partial<PersonalDateDraft>) => {
     setEditing(null);
-    setForm({ ...EMPTY_FORM, ...pickDraftFields(template) });
+    setDraft({ ...BLANK, ...preset, anchor: preset?.anchor ?? '' });
     setSubmitted(false);
-    setSaveError(null);
     setConfirmRemove(false);
+    setSaveError(null);
     setSheetOpen(true);
   };
 
   const openEdit = (record: PersonalDate) => {
     setEditing(record);
-    setForm(formFromRecord(record));
+    setDraft(draftFrom(record));
     setSubmitted(false);
-    setSaveError(null);
     setConfirmRemove(false);
+    setSaveError(null);
     setSheetOpen(true);
   };
 
   const close = () => {
     setSheetOpen(false);
-    setConfirmRemove(false);
+    setEditing(null);
   };
 
   const save = async () => {
     setSubmitted(true);
     if (!validation.valid) return;
+
     setSaving(true);
     setSaveError(null);
     try {
-      if (editing) await editDate(editing.id, draft);
-      else await addDate(draft);
+      if (editing) {
+        await editDate(editing.id, draft);
+      } else {
+        await addDate(draft);
+      }
+      saved();
+      setBurst((current) => current + 1);
       close();
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'That date could not be saved. Try again.');
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'That date could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -162,229 +154,306 @@ export function MyDatesScreen() {
   const remove = async () => {
     if (!editing) return;
     setSaving(true);
-    setSaveError(null);
     try {
       await removeDate(editing.id);
+      removed();
       close();
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'That date could not be removed.');
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'That date could not be removed.');
     } finally {
       setSaving(false);
     }
   };
 
-  const anchorIsValid = isISODate(draft.anchor);
+  const parsedAnchor = parseDateInput(draft.anchor);
+  const anchorPreview =
+    parsedAnchor.length === 10 && !validation.errors.anchor
+      ? `${new Date(`${parsedAnchor}T00:00:00Z`).toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC',
+        })}`
+      : null;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.colors.canvas }}
-      contentContainerStyle={{
-        paddingTop: insets.top + theme.spacing.md,
-        paddingHorizontal: theme.spacing.md,
-        paddingBottom: theme.spacing.xxl,
-        rowGap: theme.spacing.lg,
-      }}
-    >
-      <View style={{ rowGap: theme.spacing.xxs }}>
-        <Text variant="h1">My Dates</Text>
-        <Text variant="callout" color="textMuted">
-          Private by default, stored on this device, never in public search.
-        </Text>
+    <Page aurora="warm">
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', top: 150, start: 0, end: 0, height: 0, zIndex: 20 }}
+      >
+        <Sparkle burst={burst} size={280} />
       </View>
 
-      {status === 'loading' || status === 'idle' ? (
-        <View style={{ rowGap: theme.spacing.sm }} accessibilityLabel="Loading your dates">
-          <PersonalDateCardSkeleton />
-          <PersonalDateCardSkeleton />
-          <PersonalDateCardSkeleton />
+      <PageHeader
+        eyebrow="The personal half"
+        title="My dates"
+        subtitle="Birthdays, anniversaries, and the days you do not want to forget."
+        action={
+          <IconButton
+            onPress={() => openAdd()}
+            label="Add a date"
+            tone="solid"
+            icon={<MaterialIcons name="add" size={20} color={theme.colors.onBrand} />}
+          />
+        }
+      />
+
+      {error ? (
+        <View style={{ marginBottom: theme.spacing.md }}>
+          <InlineBanner tone="error" title="Your dates could not be read" body={error} />
         </View>
-      ) : status === 'error' ? (
-        <StateView
-          icon="storage"
-          tone="error"
-          title="Your dates couldn't be opened"
-          body="Nothing has been lost. The local database refused to open, which usually means it is being read by another copy of the app."
-          actionLabel="Try again"
-          onAction={() => void reload()}
-          detail={error ?? undefined}
-        />
-      ) : occurrences.length === 0 ? (
-        <>
+      ) : null}
+
+      {status === 'idle' || status === 'loading' ? (
+        <View style={{ rowGap: theme.spacing.sm }}>
+          <SkeletonCard />
+          <SkeletonCard />
+        </View>
+      ) : rows.length === 0 ? (
+        <Reveal index={0}>
           <StateView
-            icon="favorite-border"
-            title="No dates yet"
-            body="Add a birthday, an anniversary, or a day you want to remember. It stays on this device."
-            actionLabel="Add your first date"
-            onAction={() => openAdd()}
+            illustration={emptyDatesArt}
+            title="Nothing yet"
+            body="Add one date and this page starts keeping it for you — on this device, with a reminder you choose."
           />
           <View style={{ rowGap: theme.spacing.xs }}>
-            <Text variant="overline" color="textMuted">
-              OR START FROM A TEMPLATE
+            <Text variant="eyebrow" color="textMuted" align="center">
+              START WITH
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: theme.spacing.xs,
+                justifyContent: 'center',
+              }}
+            >
               {DATE_TEMPLATES.map((template) => (
-                <Pressable
+                <Chip
                   key={template.id}
+                  label={template.label}
+                  variant="outline"
                   onPress={() => openAdd(template.draft)}
-                  accessibilityRole="button"
-                  accessibilityLabel={template.label}
-                  style={{
-                    minHeight: theme.sizing.touchAndroid,
-                    justifyContent: 'center',
-                    paddingHorizontal: theme.spacing.sm,
-                    borderRadius: theme.radius.pill,
-                    borderWidth: 1,
-                    borderColor: theme.colors.borderStrong,
-                    backgroundColor: theme.colors.surfaceRaised,
-                  }}
-                >
-                  <Text variant="label">{template.label}</Text>
-                </Pressable>
+                />
               ))}
             </View>
-            <Text variant="caption" color="textMuted">
-              A template fills the form, then you fill the rest. Nothing is saved until you do.
-            </Text>
           </View>
-        </>
+        </Reveal>
       ) : (
         <>
-          <View style={{ rowGap: theme.spacing.sm }}>
-            {occurrences.map((occurrence) => (
-              <PersonalDateCard
-                key={`${occurrence.record.id}-${occurrence.date}`}
-                personalDate={occurrence.record}
-                date={occurrence.date}
-                onPress={() => openEdit(occurrence.record)}
-              />
-            ))}
+          <Reveal index={0}>
+            <Card variant="quiet" style={{ marginBottom: theme.spacing.lg }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.md }}>
+                <View style={{ flex: 1, rowGap: 1 }}>
+                  <Text variant="eyebrow" color="textMuted">
+                    {records.length} {records.length === 1 ? 'DATE' : 'DATES'} · NEXT UP
+                  </Text>
+                  <Text variant="h3" numberOfLines={1}>
+                    {next ? next.record.name : 'Nothing upcoming'}
+                  </Text>
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
+                    {next?.date
+                      ? `in ${daysBetween(today, next.date)} days · ${reminderLabel(next.record.reminderDaysBefore)}`
+                      : 'All of these are in the past'}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: theme.colors.emberTint,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialIcons name="auto-awesome" size={22} color={theme.colors.brandStrong} />
+                </View>
+              </View>
+            </Card>
+          </Reveal>
+
+          <Reveal index={1}>
+            <SectionHeader
+              eyebrow="Soonest first"
+              title="Your dates"
+              meta={`${rows.length} STORED`}
+              actionLabel="Add"
+              onAction={() => openAdd()}
+            />
+            <View style={{ rowGap: theme.spacing.sm }}>
+              {rows.map((row) => (
+                <PersonalDateCard
+                  key={row.record.id}
+                  personalDate={row.record}
+                  date={row.date ?? row.record.anchor}
+                  onPress={() => openEdit(row.record)}
+                />
+              ))}
+            </View>
+          </Reveal>
+
+          <Reveal index={2} style={{ marginTop: theme.spacing.lg }}>
+            <Card variant="quiet">
+              <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.sm }}>
+                <MaterialIcons name="lock-outline" size={18} color={theme.colors.teal} />
+                <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+                  These dates live in a database on this device. No account, no sync, no upload — and a copy
+                  you can take out from Settings.
+                </Text>
+              </View>
+            </Card>
+          </Reveal>
+
+          <View style={{ marginTop: theme.spacing.lg, alignItems: 'center' }}>
+            <Button label="Add another date" icon="add" onPress={() => openAdd()} />
           </View>
         </>
       )}
 
-      <Button label="Add a date" icon="add" onPress={() => openAdd()} fullWidth />
-
-      <Sheet visible={sheetOpen} onClose={close} title={editing ? 'Edit date' : 'Add a personal date'}>
-        <TextField
-          label="What is it?"
-          value={form.name}
-          onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-          placeholder="Ada's birthday, work anniversary, memorial"
-          error={showErrors ? validation.errors.name : undefined}
-          maxLength={60}
-          autoFocus={!editing}
-        />
-
-        <TextField
-          label="Date"
-          value={form.anchor}
-          onChangeText={(anchor) => setForm((f) => ({ ...f, anchor }))}
-          placeholder="YYYY-MM-DD"
-          mono
-          keyboardType="numbers-and-punctuation"
-          error={showErrors ? validation.errors.anchor : undefined}
-          helper={
-            anchorIsValid
-              ? formatLongDate(draft.anchor)
-              : 'Date only — no time of day, no time zone. Repeats are calculated from it.'
-          }
-        />
-
-        <TextField
-          label="Who or what is it for?"
-          value={form.relationship}
-          onChangeText={(relationship) => setForm((f) => ({ ...f, relationship }))}
-          placeholder="Sister, friend, work, church"
-          helper={`Optional. One of ${RELATIONSHIP_HINTS.join(', ').toLowerCase()} keeps the list tidy.`}
-          maxLength={24}
-        />
-
-        <ChoiceChips
-          label="Occasion"
-          options={CATEGORIES.map((c) => ({ value: c.value, label: c.label, icon: c.icon as never }))}
-          value={form.category}
-          onChange={(category) => setForm((f) => ({ ...f, category }))}
-        />
-
-        <ChoiceChips
-          label="Repeat"
-          options={RULES.map((r) => ({ value: r.value, label: r.label }))}
-          value={form.rule}
-          onChange={(rule) => setForm((f) => ({ ...f, rule }))}
-          helper={RULES.find((r) => r.value === form.rule)?.detail}
-        />
-
-        <ChoiceChips
-          label="Remind me"
-          options={REMINDER_CHOICES}
-          value={form.reminderDaysBefore}
-          onChange={(reminderDaysBefore) => setForm((f) => ({ ...f, reminderDaysBefore }))}
-          helper={
-            form.reminderDaysBefore === null
-              ? 'No reminder. The date still appears in the app.'
-              : 'Local notification on this device. Notification permission is asked once, later in the flow.'
-          }
-        />
-
-        <TextField
-          label="Note"
-          value={form.note}
-          onChangeText={(note) => setForm((f) => ({ ...f, note }))}
-          placeholder="What they would actually like"
-          multiline
-          maxLength={280}
-          error={showErrors ? validation.errors.note : undefined}
-        />
-
-        {showErrors && validation.warnings.length > 0 ? (
-          <Card tone="high">
-            <View style={{ rowGap: 4 }}>
-              {validation.warnings.map((warning) => (
-                <Text key={warning} variant="caption" color="textSecondary">
-                  · {warning}
-                </Text>
-              ))}
-            </View>
-          </Card>
-        ) : null}
-
-        {saveError ? (
-          <Text variant="callout" color="danger" accessibilityRole="alert">
-            {saveError}
-          </Text>
-        ) : null}
-
-        {confirmRemove && editing ? (
-          <Card tone="high">
-            <View style={{ rowGap: theme.spacing.sm }}>
-              <Text variant="titleMd">Remove “{editing.name}”?</Text>
-              <Text variant="caption" color="textSecondary">
-                This deletes the date and its note from this device. It cannot be undone.
-              </Text>
-              <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
-                <Button label="Remove" variant="destructive" onPress={remove} loading={saving} />
-                <Button label="Keep it" variant="ghost" onPress={() => setConfirmRemove(false)} />
+      <Sheet
+        visible={sheetOpen}
+        onClose={close}
+        title={editing ? 'Edit date' : 'Add a date'}
+        subtitle={editing ? 'Changes are saved to this device only.' : 'You can change any of this later.'}
+        footer={
+          <>
+            {saveError ? <InlineBanner tone="error" title={saveError} /> : null}
+            {editing && confirmRemove ? (
+              <View style={{ rowGap: theme.spacing.xs }}>
+                <InlineBanner
+                  tone="error"
+                  title="Remove this date?"
+                  body="It disappears from the calendar and its reminder is cancelled. This cannot be undone."
+                />
+                <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
+                  <Button
+                    label="Keep it"
+                    variant="secondary"
+                    onPress={() => setConfirmRemove(false)}
+                    fullWidth
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    label="Remove"
+                    variant="destructive"
+                    loading={saving}
+                    onPress={() => void remove()}
+                    fullWidth
+                    style={{ flex: 1 }}
+                  />
+                </View>
               </View>
-            </View>
-          </Card>
-        ) : null}
+            ) : (
+              <View style={{ rowGap: theme.spacing.xs }}>
+                <Button
+                  label={editing ? 'Save changes' : 'Save date'}
+                  icon={editing ? 'check' : 'add'}
+                  loading={saving}
+                  onPress={() => void save()}
+                  fullWidth
+                />
+                {editing ? (
+                  <Button
+                    label="Remove this date"
+                    variant="ghost"
+                    icon="delete-outline"
+                    onPress={() => setConfirmRemove(true)}
+                    fullWidth
+                  />
+                ) : null}
+              </View>
+            )}
+          </>
+        }
+      >
+        <View style={{ rowGap: theme.spacing.lg }}>
+          <TextField
+            label="Name"
+            value={draft.name}
+            onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
+            placeholder="Ada's birthday"
+            autoFocus={false}
+            maxLength={60}
+            error={showErrors ? validation.errors.name : undefined}
+          />
 
-        <Button
-          label={editing ? 'Save changes' : 'Save date'}
-          onPress={save}
-          loading={saving}
-          disabled={saving}
-          fullWidth
-        />
+          <TextField
+            label="When"
+            value={draft.anchor}
+            onChangeText={(value) => setDraft((current) => ({ ...current, anchor: parseDateInput(value) }))}
+            placeholder="25/12/1991"
+            keyboardType="numbers-and-punctuation"
+            mono
+            icon="event"
+            helper={anchorPreview ?? 'Day, month and year — DD/MM/YYYY or YYYY-MM-DD'}
+            error={showErrors ? validation.errors.anchor : undefined}
+          />
 
-        {editing && !confirmRemove ? (
-          <Button label="Remove this date" variant="ghost" onPress={() => setConfirmRemove(true)} fullWidth />
-        ) : null}
+          <ChoiceChips
+            label="Kind of day"
+            options={CATEGORIES.map((category) => ({
+              value: category.value,
+              label: category.label,
+              icon: category.icon as React.ComponentProps<typeof MaterialIcons>['name'],
+            }))}
+            value={draft.category}
+            onChange={(category) => setDraft((current) => ({ ...current, category }))}
+          />
 
-        <Text variant="caption" color="textMuted">
-          Stored on this device only. No account, no upload — export and backup arrive with accounts.
-        </Text>
+          <ChoiceChips
+            label="Repeats"
+            options={RULES.map((rule) => ({ value: rule.value, label: rule.label }))}
+            value={draft.rule}
+            onChange={(rule) => setDraft((current) => ({ ...current, rule }))}
+            helper={RULES.find((rule) => rule.value === draft.rule)?.detail}
+          />
+
+          <ChoiceChips
+            label="Remind me"
+            options={[
+              { value: 0, label: 'On the day' },
+              ...REMINDER_LEADS.filter((lead) => lead > 0).map((lead) => ({
+                value: lead,
+                label: `${lead} ${lead === 1 ? 'day' : 'days'} before`,
+              })),
+              { value: -1, label: 'No reminder' },
+            ]}
+            value={draft.reminderDaysBefore ?? -1}
+            onChange={(lead) =>
+              setDraft((current) => ({ ...current, reminderDaysBefore: lead === -1 ? null : lead }))
+            }
+            helper={
+              draft.reminderDaysBefore === null
+                ? 'Nothing is scheduled for this date.'
+                : `A notification at 09:00, ${reminderLabel(draft.reminderDaysBefore).toLowerCase()}.`
+            }
+          />
+
+          <TextField
+            label="Relationship"
+            value={draft.relationship ?? ''}
+            onChangeText={(relationship) => setDraft((current) => ({ ...current, relationship }))}
+            placeholder="Mother, friend, colleague"
+            maxLength={40}
+          />
+
+          <TextField
+            label="Note"
+            value={draft.note ?? ''}
+            onChangeText={(note) => setDraft((current) => ({ ...current, note }))}
+            placeholder="Allergic to lilies. Prefers a call to a text."
+            multiline
+            maxLength={NOTE_MAX}
+            error={showErrors ? validation.errors.note : undefined}
+          />
+
+          {validation.warnings.length > 0 ? (
+            <InlineBanner tone="info" title="Worth a look" body={validation.warnings.join(' ')} />
+          ) : null}
+        </View>
       </Sheet>
-    </ScrollView>
+    </Page>
   );
 }

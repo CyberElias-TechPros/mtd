@@ -1,110 +1,213 @@
 import React from 'react';
-import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
+import { stops } from '../utils/gradient';
 
 export type SheetProps = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /** A one-line subtitle under the title, e.g. what saving will do. */
+  subtitle?: string;
   children: React.ReactNode;
+  /** Pinned below the scroll area, above the safe area. Save/Delete live here. */
+  footer?: React.ReactNode;
 };
 
 /**
- * Bottom sheet. Honours reduced motion: a slide becomes a cross-fade, which is
- * the same information without vestibular cost (docs/04 §4).
+ * Bottom sheet, rebuilt.
+ *
+ * Three things were wrong with the previous one and all three were invisible
+ * until you used it: there was no exit animation (it vanished), the keyboard
+ * covered the save button on iOS (no KeyboardAvoidingView), and the only way
+ * out was a backdrop whose accessible label duplicated the close button, so a
+ * screen reader announced "Close, Close".
+ *
+ * Now: a blurred backdrop, a spring entry and a timed exit, the panel itself
+ * pushes up for the keyboard, and the footer's actions are pinned so they can
+ * never be scrolled away. Dismissal is a labelled backdrop that is skipped by
+ * assistive technology, because the X and the Cancel in the footer are the
+ * real controls.
  */
-export function Sheet({ visible, onClose, title, children }: SheetProps) {
+export function Sheet({ visible, onClose, title, subtitle, children, footer }: SheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const progress = React.useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted] = React.useState(visible);
 
   React.useEffect(() => {
-    if (!visible) {
-      progress.setValue(0);
-      return;
+    if (visible) {
+      setMounted(true);
+      const animation = Animated.spring(progress, {
+        toValue: 1,
+        useNativeDriver: true,
+        damping: theme.springs.enter.damping,
+        stiffness: theme.springs.enter.stiffness,
+        mass: theme.springs.enter.mass,
+      });
+      animation.start();
+      return () => animation.stop();
     }
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: theme.reduceMotion ? theme.motion.micro : theme.motion.sheet,
+
+    const animation = Animated.timing(progress, {
+      toValue: 0,
+      duration: theme.reduceMotion ? theme.motion.micro : theme.motion.exit,
       useNativeDriver: true,
-    }).start();
-  }, [visible, progress, theme.motion.micro, theme.motion.sheet, theme.reduceMotion]);
+    });
+    animation.start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
+    return () => animation.stop();
+  }, [visible, progress, theme.motion.exit, theme.motion.micro, theme.reduceMotion, theme.springs.enter]);
 
   const translateY = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: theme.reduceMotion ? [0, 0] : [24, 0],
+    outputRange: [theme.reduceMotion ? 0 : 420, 0],
   });
+  const backdrop = progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+
+  if (!mounted) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+      hardwareAccelerated
+    >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          style={{
-            position: 'absolute',
-            top: 0,
-            start: 0,
-            end: 0,
-            bottom: 0,
-            backgroundColor: theme.colors.overlay,
-          }}
-        />
-        <Animated.View
-          accessibilityViewIsModal
-          style={{
-            backgroundColor: theme.colors.surface,
-            borderTopStartRadius: theme.radius.md,
-            borderTopEndRadius: theme.radius.md,
-            paddingHorizontal: theme.spacing.md,
-            paddingTop: theme.spacing.sm,
-            paddingBottom: Math.max(insets.bottom, theme.spacing.md),
-            maxHeight: '85%',
-            opacity: progress,
-            transform: [{ translateY }],
-            rowGap: theme.spacing.md,
-          }}
-        >
-          <View
-            style={{
-              alignSelf: 'center',
-              width: 36,
-              height: 4,
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.colors.borderDefault,
-              marginBottom: theme.spacing.xs,
-            }}
+        <Animated.View style={{ ...StyleSheetAbsoluteFill, opacity: backdrop }}>
+          <BlurView
+            intensity={theme.dark ? 26 : 18}
+            tint={theme.dark ? 'dark' : 'light'}
+            style={StyleSheetAbsoluteFill}
           />
-          <View
+          <Pressable
+            onPress={onClose}
+            accessible={false}
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+            style={[
+              StyleSheetAbsoluteFill,
+              { backgroundColor: theme.dark ? 'rgba(0,0,0,0.45)' : 'rgba(26,17,13,0.28)' },
+            ]}
+          />
+        </Animated.View>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={0}
+        >
+          <Animated.View
+            accessibilityViewIsModal
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              columnGap: theme.spacing.sm,
+              backgroundColor: theme.colors.surfaceRaised,
+              borderTopStartRadius: theme.radius.xxl,
+              borderTopEndRadius: theme.radius.xxl,
+              paddingTop: theme.spacing.xs,
+              maxHeight: '90%',
+              opacity: progress,
+              transform: [{ translateY }],
+              ...theme.shadows.hero,
             }}
           >
-            <Text variant="h3" style={{ flexShrink: 1 }}>
-              {title}
-            </Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
-              <MaterialIcons name="close" size={22} color={theme.colors.textMuted} />
-            </Pressable>
-          </View>
-          {/* The body scrolls: an editor can be longer than 85% of a phone screen,
-              and a sheet that clips its own save button is not a sheet. */}
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ rowGap: theme.spacing.md, paddingBottom: theme.spacing.xs }}
-          >
-            {children}
-          </ScrollView>
-        </Animated.View>
+            <LinearGradient
+              colors={stops(theme.gradients.goldRule)}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={{ height: 1, position: 'absolute', top: 0, left: 24, right: 24, opacity: 0.8 }}
+            />
+
+            <View style={{ alignItems: 'center', paddingTop: theme.spacing.xs }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 4,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: theme.colors.borderDefault,
+                }}
+              />
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                columnGap: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.lg,
+                paddingTop: theme.spacing.md,
+                paddingBottom: theme.spacing.sm,
+              }}
+            >
+              <View style={{ flex: 1, rowGap: 2 }}>
+                <Text variant="h2">{title}</Text>
+                {subtitle ? (
+                  <Text variant="caption" color="textMuted">
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={12}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: theme.radius.pill,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: theme.colors.surfaceSunken,
+                }}
+              >
+                <MaterialIcons name="close" size={18} color={theme.colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{
+                rowGap: theme.spacing.lg,
+                paddingHorizontal: theme.spacing.lg,
+                paddingTop: theme.spacing.xs,
+                paddingBottom: theme.spacing.lg,
+              }}
+            >
+              {children}
+            </ScrollView>
+
+            {footer ? (
+              <View
+                style={{
+                  paddingHorizontal: theme.spacing.lg,
+                  paddingTop: theme.spacing.sm,
+                  paddingBottom: Math.max(insets.bottom, theme.spacing.md),
+                  borderTopWidth: 1,
+                  borderTopColor: theme.colors.borderSubtle,
+                  backgroundColor: theme.colors.surfaceRaised,
+                  rowGap: theme.spacing.xs,
+                }}
+              >
+                {footer}
+              </View>
+            ) : (
+              <View style={{ height: Math.max(insets.bottom, theme.spacing.md) }} />
+            )}
+          </Animated.View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
 }
+
+const StyleSheetAbsoluteFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;

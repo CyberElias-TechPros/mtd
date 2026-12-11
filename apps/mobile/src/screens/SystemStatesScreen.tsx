@@ -1,6 +1,6 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
@@ -8,6 +8,9 @@ import { SectionHeader } from '../components/SectionHeader';
 import { StateView } from '../components/StateView';
 import { InlineBanner } from '../components/InlineBanner';
 import { PersonalDateCardSkeleton } from '../components/Skeleton';
+import { Page } from '../components/Page';
+import { PageHeader, IconButton } from '../components/PageHeader';
+import { useAppNavigation } from '../navigation/types';
 
 /**
  * Internal screen: every system and edge state in one place, live.
@@ -41,26 +44,23 @@ function Specimen({ label, note, children }: { label: string; note: string; chil
 
 export function SystemStatesScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const navigation = useAppNavigation();
   const [dismissed, setDismissed] = React.useState(false);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: theme.colors.canvas }}
-      contentContainerStyle={{
-        paddingTop: theme.spacing.md,
-        paddingHorizontal: theme.spacing.md,
-        paddingBottom: insets.bottom + theme.spacing.xxl,
-        rowGap: theme.spacing.lg,
-      }}
-    >
-      <View style={{ rowGap: theme.spacing.xxs }}>
-        <Text variant="h2">System &amp; edge states</Text>
-        <Text variant="callout" color="textMuted">
-          Internal screen. Each state is the component the app actually renders, not a mock — what you see
-          here is what a user sees when the condition occurs.
-        </Text>
-      </View>
+    <Page aurora="none" contentStyle={{ rowGap: theme.spacing.lg }}>
+      <PageHeader
+        eyebrow="Internal"
+        title="System and edge states"
+        subtitle="Each state is the component the app actually renders, not a mock."
+        action={
+          <IconButton
+            onPress={() => navigation.goBack()}
+            label="Back"
+            icon={<MaterialIcons name="arrow-back" size={18} color={theme.colors.textSecondary} />}
+          />
+        }
+      />
 
       <View style={{ rowGap: theme.spacing.md }}>
         <SectionHeader title="Connection" />
@@ -180,13 +180,13 @@ export function SystemStatesScreen() {
         </Specimen>
       </View>
 
-      <Card tone="high">
+      <Card variant="quiet">
         <Text variant="caption" color="textSecondary">
           Not built yet, and intentionally: payment failure states (nothing is sold), and empty-calendar
           onboarding (the calendar is seeded from content once the index ships). Each arrives with the feature
           that can produce it, so no state exists that cannot be reached.
         </Text>
       </Card>
-    </ScrollView>
+    </Page>
   );
 }

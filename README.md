@@ -44,7 +44,7 @@ npm run check        # what CI runs
 ```
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
-  → 99 tests (node:test, no device, no simulator)
+  → 108 tests (node:test, no device, no simulator; includes the Android channel enum check)
   → 16 schema checks against a real SQLite engine
 ```
 
@@ -64,6 +64,7 @@ no notification delivery. That gap is stated in the docs rather than papered ove
 | [04 · Design system](docs/04-design-system.md) | Tokens with measured contrast, targets (measured too), components |
 | [05 · Data and reminders](docs/05-data-and-reminders.md) | Schema v2, migrations, the store contract, notification rules |
 | [06 · Content and coverage](docs/06-content-and-coverage.md) | Date rules, cache, search, and coverage measured against 195 countries |
+| [07 · Android](docs/07-android.md) | Build profiles, manifest guarantees, notification channel, system chrome, device test list |
 
 Earlier planning ran to fifteen documents and 5,000 lines — more prose than code.
 It is in the git history, not in the tree. Everything still true was folded into

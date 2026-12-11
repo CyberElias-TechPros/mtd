@@ -4,33 +4,55 @@ import { Text } from './Text';
 import { daysUntil, relativeLabel, type ISODate } from '../utils/dates';
 
 /**
- * Countdown pill. The export renders these in mono with tabular figures
- * ("4d", "2d"), which keeps a list of dates from jittering as the numbers change.
+ * Countdown pill, in mono with tabular figures so a column of them does not
+ * jitter.
+ *
+ * Urgency is carried by three steps, not by a continuous gradient: today is a
+ * filled ember pill, the next week is a warm tint, everything else is quiet.
+ * That is the most a pill can say before it starts shouting.
  */
 export function DatePill({
   date,
-  tone = 'neutral',
+  tone = 'auto',
 }: {
   date: ISODate;
-  tone?: 'neutral' | 'personal' | 'tonal';
+  tone?: 'auto' | 'neutral' | 'personal' | 'tonal' | 'glass';
 }) {
   const theme = useTheme();
   const diff = daysUntil(date);
-  const imminent = diff >= 0 && diff <= 3;
+
+  const today = diff === 0;
+  const soon = diff > 0 && diff <= 7;
 
   const bg =
-    tone === 'tonal'
-      ? theme.colors.accentFill
-      : tone === 'personal' || imminent
-        ? theme.colors.personalTint
-        : theme.colors.surfaceSunken;
+    tone === 'glass'
+      ? 'rgba(255,255,255,0.16)'
+      : tone === 'tonal'
+        ? theme.colors.tealTint
+        : tone === 'personal'
+          ? theme.colors.personalTint
+          : tone === 'neutral'
+            ? theme.colors.surfaceSunken
+            : today
+              ? theme.colors.brand
+              : soon
+                ? theme.colors.emberTint
+                : theme.colors.surfaceSunken;
 
   const fg =
-    tone === 'tonal'
-      ? theme.colors.accentText
-      : tone === 'personal' || imminent
-        ? theme.colors.personalLabel
-        : theme.colors.textMuted;
+    tone === 'glass'
+      ? theme.colors.heroInk
+      : tone === 'tonal'
+        ? theme.colors.teal
+        : tone === 'personal'
+          ? theme.colors.personalLabel
+          : tone === 'neutral'
+            ? theme.colors.textMuted
+            : today
+              ? theme.colors.onBrand
+              : soon
+                ? theme.colors.brandStrong
+                : theme.colors.textMuted;
 
   return (
     <View
@@ -38,13 +60,13 @@ export function DatePill({
         backgroundColor: bg,
         borderRadius: theme.radius.pill,
         paddingHorizontal: 10,
-        paddingVertical: 2,
+        paddingVertical: 3,
       }}
       accessible
       accessibilityLabel={relativeLabel(date)}
     >
       <Text variant="mono" tabular style={{ color: fg }}>
-        {diff === 0 ? 'TODAY' : diff === 1 ? '1d' : diff > 1 ? `${diff}d` : relativeLabel(date)}
+        {diff === 0 ? 'TODAY' : diff === 1 ? '1 DAY' : diff > 1 ? `${diff} DAYS` : relativeLabel(date)}
       </Text>
     </View>
   );
