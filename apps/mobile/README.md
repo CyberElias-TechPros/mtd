@@ -2,7 +2,7 @@
 
 Expo + React Native + TypeScript. This is the build foundation: the design system from the Stitch export, the official mark, core components, navigation, the dual-core Home, and the system and edge states. Screens beyond Home are deliberately thin.
 
-**Status:** personal dates, reminders, and a sourced public catalogue behind a caching layer. Notification *delivery* needs a device (§3); onboarding is the next step (docs/03).
+**Status:** personal dates, reminders, and a sourced public catalogue behind a caching layer. Notification *delivery* needs a device (§3); onboarding is the next step ([docs/03](../../docs/03-build-plan.md) §2).
 
 ---
 
@@ -39,7 +39,7 @@ Requires Node 20+. `npm run typecheck` runs the TypeScript check.
 | Content | `src/content/catalogue.ts` (48 curated records with sources), `contentRepository.ts` (cache-first load, staleness, refresh), `src/domain/observance.ts` (date rules, search, coverage) |
 | Reminders | `src/domain/reminders.ts` (planning, pure), `src/notifications/scheduler.native.ts` (expo-notifications), `scheduler.ts` (web: unsupported), `reminderService.ts` (reconcile on launch, foreground, and every edit) |
 
-**Deliberately stubbed:** a remote content source (the seam exists), accounts, sync, calendar import/export, media, analytics. The catalogue covers 20 of 195 countries — [docs/06](../docs/06-content-and-coverage.md) §6 explains how coverage is measured. Each is a later step in the build order, not an oversight. Persistence and recurrence are no longer on that list — see [docs/05](../docs/05-data-and-reminders.md).
+**Deliberately stubbed:** a remote content source (the seam exists), accounts, sync, calendar import/export, media, analytics. The catalogue covers 20 of 195 countries — [docs/06](../../docs/06-content-and-coverage.md) §6 explains how coverage is measured. Each is a later step in the build order, not an oversight. Persistence and recurrence are no longer on that list — see [docs/05](../../docs/05-data-and-reminders.md).
 
 ## 3. Verified
 
@@ -49,21 +49,21 @@ Run on this branch:
 - `npm test` — **50 passing**: 14 recurrence and date arithmetic, 17 observance date rules / search ranking / coverage / fixture integrity, 10 reminder planning, 6 store behaviour, 3 freshness wording and TTL.
 - `npm run verify:schema` — **16 checks** against a real SQLite engine: migrations apply and re-run, nulls round-trip, `created_at` is preserved, meta upserts are idempotent, and eight invalid writes are rejected by the constraints.
 - `npx expo export --platform android|web` — **bundles** on both; the web bundle contains the localStorage store and **no** SQLite or expo-notifications code, which is the platform split working.
-- **Not verified here:** notification delivery. No device or simulator exists in this environment; the device checklist is in [docs/05](../docs/05-data-and-reminders.md) §8.
-- `npx expo start --web` — browser preview in the compact layout (docs/02 §5), with real persistence across reloads.
+- **Not verified here:** notification delivery. No device or simulator exists in this environment; the device checklist is in [docs/05](../../docs/05-data-and-reminders.md) §8.
+- `npx expo start --web` — browser preview in the compact layout ([docs/02](../../docs/02-screens.md) §5), with real persistence across reloads.
 - Versions pinned against the registry: Expo SDK 58.1.2, React Native 0.89.0, React 19.3.1, React Navigation 7, TypeScript 5.9.3.
 
 ## 4. Storage in one paragraph
 
-Personal dates are stored in SQLite on device (`expo-sqlite`, schema in `src/data/schema.ts`, forward-only migrations tracked by `user_version`). The web preview uses localStorage behind the same interface, because SQLite on the web needs COOP/COEP headers this preview cannot set. Occurrences are computed from a rule plus an anchor rather than stored, so changing a rule never rewrites history. Full rationale, edge cases, and constraints: [docs/05](../docs/05-data-and-reminders.md).
+Personal dates are stored in SQLite on device (`expo-sqlite`, schema in `src/data/schema.ts`, forward-only migrations tracked by `user_version`). The web preview uses localStorage behind the same interface, because SQLite on the web needs COOP/COEP headers this preview cannot set. Occurrences are computed from a rule plus an anchor rather than stored, so changing a rule never rewrites history. Full rationale, edge cases, and constraints: [docs/05](../../docs/05-data-and-reminders.md).
 
 ## 5. Reminders in one paragraph
 
-A reminder is derived, not stored: `fire date = next occurrence − lead days`, at 09:00 local. `src/domain/reminders.ts` plans them (pure, tested), `scheduler.native.ts` carries them to the OS behind an `mtd:` identifier prefix so only our notifications ever get cancelled, and `reminderService.ts` reconciles on launch, on foreground (throttled), and after every date change (debounced). Reminders stay off until the user turns them on — no launch-time permission prompt. Web reports `unsupported` rather than pretending. Details and the device checklist: [docs/05](../docs/05-data-and-reminders.md).
+A reminder is derived, not stored: `fire date = next occurrence − lead days`, at 09:00 local. `src/domain/reminders.ts` plans them (pure, tested), `scheduler.native.ts` carries them to the OS behind an `mtd:` identifier prefix so only our notifications ever get cancelled, and `reminderService.ts` reconciles on launch, on foreground (throttled), and after every date change (debounced). Reminders stay off until the user turns them on — no launch-time permission prompt. Web reports `unsupported` rather than pretending. Details and the device checklist: [docs/05](../../docs/05-data-and-reminders.md).
 
 ## 6. Content in one paragraph
 
-`src/content/catalogue.ts` holds 48 curated records with structured date rules and a source URL each; `src/domain/observance.ts` computes them (fixed, nth-weekday, Easter offset both computus ways) and refuses to guess lunar dates; `contentRepository.ts` loads from cache, stamps the fetch time, and reports staleness. Search is ranked and accent-insensitive; coverage is computed and names the countries with nothing. A backend replaces one function body. Details: [docs/06](../docs/06-content-and-coverage.md).
+`src/content/catalogue.ts` holds 48 curated records with structured date rules and a source URL each; `src/domain/observance.ts` computes them (fixed, nth-weekday, Easter offset both computus ways) and refuses to guess lunar dates; `contentRepository.ts` loads from cache, stamps the fetch time, and reports staleness. Search is ranked and accent-insensitive; coverage is computed and names the countries with nothing. A backend replaces one function body. Details: [docs/06](../../docs/06-content-and-coverage.md).
 
 ## 7. Decisions baked into the code
 
@@ -86,7 +86,7 @@ The mark comes from the supplied logo, not from the export's letters "MTD". Thre
 
 After changing the master, rerun `cd design/brand && npm install && npm run generate`. It rewrites both the design copies and `apps/mobile/assets/`, so nothing is hand-exported.
 
-The mark's own colours (`#FAF5F1` cream, `#E7B49F` ribbon, `#3D251B` ink, `#0D3630` dial) are recorded in `tokens.ts` as `brandAsset` and are **not** UI tokens. The UI palette stays the export's, which is contrast-checked; the two are within a few units of each other by design. See [docs/04](../docs/04-design-system.md) §2.
+The mark's own colours (`#FAF5F1` cream, `#E7B49F` ribbon, `#3D251B` ink, `#0D3630` dial) are recorded in `tokens.ts` as `brandAsset` and are **not** UI tokens. The UI palette stays the export's, which is contrast-checked; the two are within a few units of each other by design. See [docs/04](../../docs/04-design-system.md) §2.
 
 ## 9. Structure
 
@@ -126,13 +126,13 @@ scripts/                       verify-schema.mjs — the schema against real SQL
 
 ## 10. Not built, and why
 
-The batch-2 web shell (sidebar, 1024 pt stage) is **specified, not built**. Its geometry lives in `layout` tokens and its conditions in [docs/03](../docs/03-build-plan.md) §7: content index, accounts, and a reason to be at a desk come first. The Editorial console (`code-22`) is an internal tool and stays out of the app bundle.
+The batch-2 web shell (sidebar, 1024 pt stage) is **specified, not built**. Its geometry lives in `layout` tokens and its conditions in [docs/03](../../docs/03-build-plan.md) §7: content index, accounts, and a reason to be at a desk come first. The Editorial console (`code-22`) is an internal tool and stays out of the app bundle.
 
 ## 11. Next steps, in order
 
-1. ~~**Local database + date semantics**~~ — **done**: [docs/05](../docs/05-data-and-reminders.md).
-2. ~~**Reminder scheduling**~~ — **done**: [docs/05](../docs/05-data-and-reminders.md).
-3. ~~**Content read path**~~ — **done** against a bundled catalogue, with the cache, staleness, search, and coverage in place: [docs/06](../docs/06-content-and-coverage.md).
+1. ~~**Local database + date semantics**~~ — **done**: [docs/05](../../docs/05-data-and-reminders.md).
+2. ~~**Reminder scheduling**~~ — **done**: [docs/05](../../docs/05-data-and-reminders.md).
+3. ~~**Content read path**~~ — **done** against a bundled catalogue, with the cache, staleness, search, and coverage in place: [docs/06](../../docs/06-content-and-coverage.md).
 4. **Onboarding** — country → first content → first personal date → reminder permission, in that order. Sets the country Home and Explore should filter by.
 5. **Remote catalogue** — replace the body of `refreshCatalog()`; the editorial console (ADM‑01/02/06) goes behind it.
 6. **Then** the remaining MVP screens from `docs/02-screens.md`.
