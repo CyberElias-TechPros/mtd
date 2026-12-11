@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { daysUntil, relativeLabel, type ISODate } from '../utils/dates';
+import { useToday } from '../hooks/useToday';
 
 /**
  * Countdown pill, in mono with tabular figures so a column of them does not
@@ -19,9 +20,11 @@ export function DatePill({
   tone?: 'auto' | 'neutral' | 'personal' | 'tonal' | 'glass';
 }) {
   const theme = useTheme();
-  const diff = daysUntil(date);
+  // The pill's whole job is a countdown, so it has to notice the day changing.
+  const today = useToday();
+  const diff = daysUntil(date, today);
 
-  const today = diff === 0;
+  const isToday = diff === 0;
   const soon = diff > 0 && diff <= 7;
 
   const bg =
@@ -33,7 +36,7 @@ export function DatePill({
           ? theme.colors.personalTint
           : tone === 'neutral'
             ? theme.colors.surfaceSunken
-            : today
+            : isToday
               ? theme.colors.brand
               : soon
                 ? theme.colors.emberTint
@@ -48,7 +51,7 @@ export function DatePill({
           ? theme.colors.personalLabel
           : tone === 'neutral'
             ? theme.colors.textMuted
-            : today
+            : isToday
               ? theme.colors.onBrand
               : soon
                 ? theme.colors.brandStrong
@@ -63,10 +66,10 @@ export function DatePill({
         paddingVertical: 3,
       }}
       accessible
-      accessibilityLabel={relativeLabel(date)}
+      accessibilityLabel={relativeLabel(date, today)}
     >
       <Text variant="mono" tabular style={{ color: fg }}>
-        {diff === 0 ? 'TODAY' : diff === 1 ? '1 DAY' : diff > 1 ? `${diff} DAYS` : relativeLabel(date)}
+        {diff === 0 ? 'TODAY' : diff === 1 ? '1 DAY' : diff > 1 ? `${diff} DAYS` : relativeLabel(date, today)}
       </Text>
     </View>
   );

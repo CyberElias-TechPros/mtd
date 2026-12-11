@@ -35,6 +35,17 @@ jobs:
         working-directory: apps/mobile
         run: npm run lint
 
+      - name: Format
+        working-directory: apps/mobile
+        run: npm run format:check
+
+      # design/tokens.json is generated from src/theme/tokens.ts. It used to be
+      # maintained by hand and drifted a whole redesign behind, so the gate now
+      # compares them.
+      - name: Design tokens match the code
+        working-directory: apps/mobile
+        run: npm run tokens:check
+
       - name: Unit tests
         working-directory: apps/mobile
         run: npm test

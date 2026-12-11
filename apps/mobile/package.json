@@ -9,13 +9,15 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts",
+    "test": "node --import ./scripts/register-ts-resolve.mjs --test src/domain/*.test.ts src/data/*.test.ts src/content/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema && npm run tokens:check",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify:android": "expo prebuild --platform android --no-install && node scripts/assert-android-manifest.mjs"
+    "verify:android": "expo prebuild --platform android --no-install && node scripts/assert-android-manifest.mjs",
+    "tokens:write": "node --no-warnings scripts/export-design-tokens.mjs",
+    "tokens:check": "node --no-warnings scripts/export-design-tokens.mjs --check"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",

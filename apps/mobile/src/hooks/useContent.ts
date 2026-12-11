@@ -6,7 +6,7 @@ import {
   subscribe,
   type ContentSnapshot,
 } from '../content/contentRepository';
-import { todayISO } from '../domain/occurrence';
+import { useToday } from './useToday';
 import { upcomingObservances, type ObservanceOccurrence } from '../domain/observance';
 
 /**
@@ -32,10 +32,11 @@ export function useUpcomingObservances(horizonDays = 365): {
   occurrences: ObservanceOccurrence[];
 } {
   const { status, observances } = useContent();
+  const today = useToday();
 
   const occurrences = useMemo(
-    () => upcomingObservances(observances, { from: todayISO(), horizonDays }),
-    [observances, horizonDays],
+    () => upcomingObservances(observances, { from: today, horizonDays }),
+    [observances, horizonDays, today],
   );
 
   return { status, occurrences };

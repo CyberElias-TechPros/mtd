@@ -90,6 +90,24 @@ rather than calling a prompt that will not appear.
 for the navigator to be ready, so a cold start (where the tap launched the
 process) lands correctly instead of being dropped.
 
+**Four smaller bugs fixed in the same area, all invisible on a device until they
+bite:**
+
+1. `scheduledOurs()` matched only `content.data.mtdId`. A notification scheduled
+   by an earlier build — which set its identifier to `mtd:…` but no data field —
+   was invisible to the reconciler, so it was never cancelled and could fire for
+   a date that had since been edited or deleted. It now matches either.
+2. The past-check compared hour and minute only, so between 09:00:00 and
+   09:00:59 a plan was still created for an instant already gone. Android accepts
+   it and never delivers it: a reminder lost, with no error anywhere. Seconds are
+   now part of the comparison.
+3. iOS `provisional` authorisation (the quiet-delivery option the prompt offers
+   by default) was reported as "not granted", so reminders were planned, refused,
+   and never scheduled. `src/notifications/permissionStatus.ts` maps it, and
+   `ephemeral` with it.
+4. Plans dropped by the `MAX_SCHEDULED` cap were counted and thrown away. Settings
+   now says how many reminders cannot be scheduled and why.
+
 ---
 
 ## 4. System chrome

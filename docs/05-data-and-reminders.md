@@ -92,7 +92,29 @@ data: guessing at a future schema is worse than refusing to open it.
 The rule for personal data: **only additive, backwards-compatible migrations.**
 Nothing here will ever rewrite or drop a column that holds a user's dates.
 
-## 5. Nothing is seeded
+## 5. Reading data back: validation, export, import
+
+Anything that is not the app is untrusted — a file on disk, a paste, a record
+written by an older build — so there is exactly one parser for it,
+`src/domain/recordCodec.ts`. It enforces the same rules as the SQL schema (name
+1–60, a real `YYYY-MM-DD` anchor, a known category and rule, a lead of 0–365)
+and drops what fails rather than letting a half-record reach a screen. The web
+store used to cast parsed JSON `as PersonalDate[]`, which is a promise the
+compiler cannot keep about a file; it now validates.
+
+**Export and import are a pair.** `buildExport` writes a pretty-printed JSON
+block a person can read and copy; `parseImport` reads it back, accepts the
+envelope or a bare array, reports how many entries it refused and why, and caps
+a single paste at 2,000 records. `mergeImport` then adds only what is missing,
+matching on id **and** on name + date + kind — so a backup whose ids were
+regenerated does not duplicate anything — and never overwrites a stored record.
+An export you cannot restore is a screenshot, not a backup.
+
+Both directions are paste-based on purpose: no file picker, no permission, no
+native module, and it works in the browser preview, which is where an export is
+most likely to be needed.
+
+## 6. Nothing is seeded
 
 A first run is empty. The old build inserted three sample dates ("Ada's
 birthday"); a stranger opening the app found someone else's family in it. Empty
@@ -103,7 +125,7 @@ the user does.
 `app_meta` carries the catalogue cache (docs/06 §4) and flags that survive a wipe
 (onboarding seen, reminder permission asked). Wiping dates is not wiping settings.
 
-## 6. Reminders
+## 7. Reminders
 
 **Plan, then schedule.** Planning is pure and tested; scheduling talks to the OS.
 
@@ -132,7 +154,7 @@ the user does.
 Copy is a sentence: *"Ada's birthday is tomorrow"*, *"Mum's birthday is in 14
 days"*. No "Reminder:" prefix — the notification already is one.
 
-## 7. Reconciliation
+## 8. Reconciliation
 
 `reconcileReminders()` makes the OS match the store; it never appends. It cancels
 our notifications that are no longer wanted and schedules the missing ones. It
@@ -141,7 +163,7 @@ any date write (debounced 400 ms), on the settings toggle (immediately, includin
 cancelling everything), and from a manual *Reschedule now*. Overlapping calls
 share one run instead of racing.
 
-## 8. What cannot be verified in this environment
+## 9. What cannot be verified in this environment
 
 No device, no simulator, no notification permission dialog: the scheduling code
 and its planning are tested, the delivery is not. What a reviewer should check on
@@ -150,8 +172,9 @@ permission leaves the date intact and the Settings row explains it; a wipe
 cancels every `mtd:` notification; and a reinstall does not resurrect cancelled
 ones.
 
-## 9. Deliberately not built
+## 10. Deliberately not built
 
-Snooze, per-reminder times, repeating-ring alarms, calendar import/export,
-attachments, and server-side push (which would mean shipping device tokens off the
-device). Each is a real feature; none is on the path to the first metric.
+Snooze, per-reminder times, repeating-ring alarms, ICS/calendar import and
+export, attachments, and server-side push (which would mean shipping device
+tokens off the device). Each is a real feature; none is on the path to the first
+metric.

@@ -1,5 +1,15 @@
 import React from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  findNodeHandle,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -39,6 +49,22 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
   const insets = useSafeAreaInsets();
   const progress = React.useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = React.useState(visible);
+  const titleRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
+
+  /**
+   * Move the screen reader into the sheet when it appears.
+   *
+   * Without this, focus stays on the row that opened the sheet — behind the
+   * modal — so a VoiceOver or TalkBack user hears nothing, swipes through the
+   * page underneath, and has no way to know a dialog opened. The heading is the
+   * right landing place: it says what the sheet is for before its controls.
+   */
+  const focusTitle = React.useCallback(() => {
+    const node = titleRef.current ? findNodeHandle(titleRef.current) : undefined;
+    if (node === undefined || node === null) return;
+    // A frame after `onShow`, because the modal is still laying out.
+    setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 120);
+  }, []);
 
   React.useEffect(() => {
     if (visible) {
@@ -82,6 +108,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
       statusBarTranslucent
       navigationBarTranslucent
       hardwareAccelerated
+      onShow={focusTitle}
     >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View style={{ ...StyleSheetAbsoluteFill, opacity: backdrop }}>
@@ -148,7 +175,9 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
               }}
             >
               <View style={{ flex: 1, rowGap: 2 }}>
-                <Text variant="h2">{title}</Text>
+                <View ref={titleRef} accessible accessibilityRole="header">
+                  <Text variant="h2">{title}</Text>
+                </View>
                 {subtitle ? (
                   <Text variant="caption" color="textMuted">
                     {subtitle}

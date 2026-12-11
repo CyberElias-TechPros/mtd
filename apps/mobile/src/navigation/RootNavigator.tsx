@@ -10,10 +10,26 @@ import { SettingsScreen } from '../screens/SettingsScreen';
 import { ObservanceDetailScreen } from '../screens/ObservanceDetailScreen';
 import { SystemStatesScreen } from '../screens/SystemStatesScreen';
 import { AppTabBar } from './AppTabBar';
+import { withScreenBoundary } from './ScreenBoundary';
 import type { RootStackParamList, RootTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * Every screen is its own fault domain. A render error in one tab must not take
+ * the tab bar with it, because the tab bar is the way out.
+ */
+const screens = {
+  Home: withScreenBoundary(HomeScreen, 'Home'),
+  Calendar: withScreenBoundary(CalendarScreen, 'Calendar'),
+  Explore: withScreenBoundary(ExploreScreen, 'Explore'),
+  MyDates: withScreenBoundary(MyDatesScreen, 'MyDates'),
+  Ideas: withScreenBoundary(IdeasScreen, 'Ideas'),
+  Settings: withScreenBoundary(SettingsScreen, 'Settings'),
+  ObservanceDetail: withScreenBoundary(ObservanceDetailScreen, 'ObservanceDetail'),
+  SystemStates: withScreenBoundary(SystemStatesScreen, 'SystemStates'),
+};
 
 function Tabs() {
   return (
@@ -26,11 +42,11 @@ function Tabs() {
         sceneStyle: { backgroundColor: 'transparent' },
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Calendar" component={CalendarScreen} />
-      <Tab.Screen name="Explore" component={ExploreScreen} />
-      <Tab.Screen name="MyDates" component={MyDatesScreen} options={{ title: 'Dates' }} />
-      <Tab.Screen name="Ideas" component={IdeasScreen} />
+      <Tab.Screen name="Home" component={screens.Home} />
+      <Tab.Screen name="Calendar" component={screens.Calendar} />
+      <Tab.Screen name="Explore" component={screens.Explore} />
+      <Tab.Screen name="MyDates" component={screens.MyDates} options={{ title: 'Dates' }} />
+      <Tab.Screen name="Ideas" component={screens.Ideas} />
     </Tab.Navigator>
   );
 }
@@ -55,9 +71,9 @@ export function RootNavigator() {
       }}
     >
       <Stack.Screen name="Tabs" component={Tabs} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
-      <Stack.Screen name="SystemStates" component={SystemStatesScreen} />
-      <Stack.Screen name="ObservanceDetail" component={ObservanceDetailScreen} />
+      <Stack.Screen name="Settings" component={screens.Settings} />
+      <Stack.Screen name="SystemStates" component={screens.SystemStates} />
+      <Stack.Screen name="ObservanceDetail" component={screens.ObservanceDetail} />
     </Stack.Navigator>
   );
 }

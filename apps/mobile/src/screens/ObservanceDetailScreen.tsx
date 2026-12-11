@@ -23,7 +23,7 @@ import { addDate } from '../data/personalDatesRepository';
 import type { PersonalDateDraft } from '../domain/personalDate';
 import type { Observance } from '../domain/observance';
 import { categoryLabel, nextOccurrenceOf, occurrenceInYear, unsupportedReason } from '../domain/observance';
-import { todayISO } from '../domain/occurrence';
+import { useToday } from '../hooks/useToday';
 import { formatLongDate, formatMediumDate } from '../utils/dates';
 import { stops } from '../utils/gradient';
 import { useAppNavigation } from '../navigation/types';
@@ -57,6 +57,7 @@ export function ObservanceDetailScreen({ route }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
+  const today = useToday();
   const { observances, status, ageLabel } = useContent();
   const observance = observances.find((o) => o.id === route.params.id);
   const { records } = usePersonalDates();
@@ -82,7 +83,6 @@ export function ObservanceDetailScreen({ route }: Props) {
     );
   }
 
-  const today = todayISO();
   const year = Number(today.slice(0, 4));
   const next = nextOccurrenceOf(observance.dateRule, today);
   const thisYear = occurrenceInYear(observance.dateRule, year);

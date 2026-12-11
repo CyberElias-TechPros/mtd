@@ -14,11 +14,13 @@ import { Chip } from '../components/Chip';
 import { SectionHeader } from '../components/SectionHeader';
 import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
-import { removeAllDates } from '../data/personalDatesRepository';
+import { importDates, removeAllDates } from '../data/personalDatesRepository';
 import { buildExport } from '../data/export';
+import { parseImport, type ImportOutcome } from '../domain/import';
+import { TextField } from '../components/TextField';
 import { loadOpenDates } from '../data/appOpens';
 import { describeReminderAction, reminderActionStats } from '../domain/metrics';
-import { todayISO } from '../domain/occurrence';
+import { useToday } from '../hooks/useToday';
 import { usePersonalDates } from '../hooks/usePersonalDates';
 import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
@@ -29,7 +31,7 @@ import { Reveal } from '../components/Reveal';
 import { Tappable } from '../components/Tappable';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
-import { REMINDER_HOUR } from '../domain/reminders';
+import { MAX_SCHEDULED, REMINDER_HOUR } from '../domain/reminders';
 import { formatMediumDate } from '../utils/dates';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -189,6 +191,11 @@ export function SettingsScreen() {
   const preference = useSyncExternalStore(subscribeThemePreference, getThemePreference, getThemePreference);
 
   const [exportOpen, setExportOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [importText, setImportText] = React.useState('');
+  const [importPreview, setImportPreview] = React.useState<ImportOutcome | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  const [importResult, setImportResult] = React.useState<string | null>(null);
   const [openDates, setOpenDates] = React.useState<string[]>([]);
   const [confirmWipe, setConfirmWipe] = React.useState(false);
   const [wiping, setWiping] = React.useState(false);
@@ -203,7 +210,8 @@ export function SettingsScreen() {
     };
   }, []);
 
-  const reminderAction = reminderActionStats(records, openDates, { today: todayISO() });
+  const today = useToday();
+  const reminderAction = reminderActionStats(records, openDates, { today });
   const exportText = React.useMemo(() => (exportOpen ? buildExport(records) : ''), [exportOpen, records]);
 
   const remindersOffDevice = reminders.permission === 'unsupported';
@@ -213,7 +221,10 @@ export function SettingsScreen() {
       return 'Blocked in system settings — reminders cannot be delivered.';
     if (reminders.enabled === null) return 'Reading your setting…';
     if (!reminders.enabled) return 'Off — nothing is scheduled. Turning this on asks for permission first.';
-    if (reminders.scheduled === 0) return 'On, but no dates fall inside the reminder window.';
+    if (reminders.scheduled === 0)
+      return reminders.skipped['no-reminder'] > 0
+        ? 'On, but no date has a reminder set. Open a date to add one.'
+        : 'On, but no dates fall inside the reminder window.';
     const next = reminders.nextFireDate
       ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
       : '';
@@ -280,6 +291,16 @@ export function SettingsScreen() {
           </View>
         ) : null}
 
+        {reminders.enabled && reminders.skipped.cap > 0 ? (
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <InlineBanner
+              tone="warning"
+              title={`${reminders.skipped.cap} reminder${reminders.skipped.cap === 1 ? '' : 's'} cannot be scheduled`}
+              body={`A phone holds about ${MAX_SCHEDULED} pending notifications at a time, and longer lead times are dropped first. The dates still show in the app — only the notification is missing. Fewer reminders, or shorter leads, brings them back.`}
+            />
+          </View>
+        ) : null}
+
         {reminders.enabled && reminders.scheduled > 0 ? (
           <View style={{ marginTop: theme.spacing.sm }}>
             <Button
@@ -307,6 +328,17 @@ export function SettingsScreen() {
             detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · yours to keep`}
             onPress={() => setExportOpen(true)}
             accent="gold"
+          />
+          <Row
+            icon="restore"
+            label="Restore from a backup"
+            detail="Paste an export to bring your dates back. It only adds — never overwrites"
+            onPress={() => {
+              setImportResult(null);
+              setImportPreview(null);
+              setImportOpen(true);
+            }}
+            accent="teal"
           />
           <Row
             icon="cloud-off"
@@ -433,8 +465,101 @@ export function SettingsScreen() {
         </Card>
         <Text variant="caption" color="textMuted">
           A share sheet arrives with the web shell. A copyable block works on every platform, including this
-          preview.
+          preview — and it is the same block Settings → Restore reads back.
         </Text>
+      </Sheet>
+
+      <Sheet
+        visible={importOpen}
+        onClose={() => setImportOpen(false)}
+        title="Restore from a backup"
+        subtitle="Paste an export. Nothing is replaced or deleted."
+        footer={
+          importPreview?.ok ? (
+            <Button
+              label={
+                importPreview.records.length === 1
+                  ? 'Add 1 date'
+                  : `Add ${importPreview.records.length} dates`
+              }
+              icon="restore"
+              loading={importing}
+              fullWidth
+              onPress={async () => {
+                setImporting(true);
+                try {
+                  const outcome = await importDates(importPreview.records);
+                  setImportResult(
+                    outcome.added === 0
+                      ? `Nothing to add — all ${outcome.duplicates} date${outcome.duplicates === 1 ? ' is' : 's are'} already here.`
+                      : `Added ${outcome.added} date${outcome.added === 1 ? '' : 's'}${
+                          outcome.duplicates > 0 ? `, and skipped ${outcome.duplicates} already here` : ''
+                        }.`,
+                  );
+                  setImportPreview(null);
+                  setImportText('');
+                } catch (cause) {
+                  setImportResult(
+                    cause instanceof Error ? cause.message : 'The backup could not be restored.',
+                  );
+                } finally {
+                  setImporting(false);
+                }
+              }}
+            />
+          ) : (
+            <Button
+              label="Check this backup"
+              variant="secondary"
+              fullWidth
+              onPress={() => {
+                setImportResult(null);
+                setImportPreview(parseImport(importText));
+              }}
+            />
+          )
+        }
+      >
+        <Text variant="callout" color="textSecondary">
+          Open Export, copy the whole block, then paste it here. Restoring adds dates that are missing and
+          skips the ones you already have, so it is safe to run twice.
+        </Text>
+
+        <TextField
+          label="Backup JSON"
+          value={importText}
+          onChangeText={(value) => {
+            setImportText(value);
+            setImportPreview(null);
+            setImportResult(null);
+          }}
+          placeholder='{ "app": "Mark The Date", "personalDates": [ … ] }'
+          multiline
+          mono
+          error={importPreview && !importPreview.ok ? (importPreview.error ?? undefined) : undefined}
+        />
+
+        {importPreview?.ok ? (
+          <InlineBanner
+            tone={importPreview.rejected > 0 ? 'warning' : 'success'}
+            title={`${importPreview.records.length} date${importPreview.records.length === 1 ? '' : 's'} ready to restore`}
+            body={[
+              importPreview.rejected > 0
+                ? `${importPreview.rejected} entr${importPreview.rejected === 1 ? 'y' : 'ies'} could not be read and will be skipped.`
+                : null,
+              importPreview.truncated
+                ? 'This file held more dates than one restore accepts, so the rest was left out.'
+                : null,
+              importPreview.exportedAt
+                ? `Exported ${formatMediumDate(importPreview.exportedAt.slice(0, 10))}.`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          />
+        ) : null}
+
+        {importResult ? <InlineBanner tone="info" title={importResult} /> : null}
       </Sheet>
     </Page>
   );

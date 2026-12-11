@@ -63,6 +63,11 @@ export function Tappable({
   const animate = React.useCallback(
     (pressed: boolean) => {
       if (isAndroid) {
+        // The ripple is a state change and always stays; the dim is an animation
+        // and is suppressed when the OS asks for reduced motion. It used to run
+        // regardless, which made Android the one platform that ignored the
+        // setting on every single tap.
+        if (theme.reduceMotion) return;
         Animated.timing(dim, {
           toValue: pressed ? 0.92 : 1,
           duration: theme.motion.micro,

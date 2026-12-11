@@ -9,10 +9,19 @@
  * it talks to the server, not to a browser's five megabytes.
  */
 import type { PersonalDate } from '../domain/personalDate';
+import { sanitizeRecords } from '../domain/recordCodec';
 import type { PersonalDateStore } from './personalDateStore';
 
 const RECORDS_KEY = 'mtd.personal-dates.v1';
 const META_KEY = 'mtd.meta.v1';
+
+/**
+ * The shape of the stored envelope. Bumped only when stored records need
+ * rewriting, and read on every load so a future migration has a hook rather
+ * than a rewrite. A file written by a *newer* build is still read: the date
+ * rules are additive, and refusing it would hide the user's own data from them.
+ */
+const STORE_FORMAT_VERSION = 1;
 
 type Envelope = { version: number; records: PersonalDate[] };
 type Meta = Record<string, string>;
@@ -46,19 +55,22 @@ function writeRaw(key: string, value: string): void {
 
 function readEnvelope(): Envelope {
   const raw = readRaw(RECORDS_KEY);
-  if (!raw) return { version: 1, records: [] };
+  if (!raw) return { version: STORE_FORMAT_VERSION, records: [] };
   try {
     const parsed = JSON.parse(raw) as Partial<Envelope>;
-    if (!Array.isArray(parsed.records)) return { version: 1, records: [] };
-    return { version: parsed.version ?? 1, records: parsed.records };
+    if (!Array.isArray(parsed.records)) return { version: STORE_FORMAT_VERSION, records: [] };
+    const version = typeof parsed.version === 'number' ? parsed.version : STORE_FORMAT_VERSION;
+    // Validated, not cast: this string came from disk, and a half-finished write
+    // or an older build can put anything in it.
+    return { version, records: sanitizeRecords(parsed.records) };
   } catch {
     // Corrupt value: keep the user in the app with an empty set rather than crash.
-    return { version: 1, records: [] };
+    return { version: STORE_FORMAT_VERSION, records: [] };
   }
 }
 
 function writeEnvelope(records: PersonalDate[]): void {
-  writeRaw(RECORDS_KEY, JSON.stringify({ version: 1, records }));
+  writeRaw(RECORDS_KEY, JSON.stringify({ version: STORE_FORMAT_VERSION, records }));
 }
 
 function readMeta(): Meta {

@@ -11,11 +11,13 @@ import { Reveal } from '../components/Reveal';
 import { Tappable } from '../components/Tappable';
 import { SectionHeader } from '../components/SectionHeader';
 import { StateView } from '../components/StateView';
-import { useUpcomingObservances } from '../hooks/useContent';
-import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
-import { categoryLabel } from '../domain/observance';
+import { useContent } from '../hooks/useContent';
+import { usePersonalDates } from '../hooks/usePersonalDates';
+import { categoryLabel, observancesOnDate } from '../domain/observance';
+import { occurrencesOn } from '../domain/occurrence';
 import { reminderLabel } from '../domain/personalDate';
-import { formatLongDate, toISO, todayISO } from '../utils/dates';
+import { formatLongDate, toISO } from '../utils/dates';
+import { useToday } from '../hooks/useToday';
 import { useAppNavigation } from '../navigation/types';
 
 const MONTH_NAMES = [
@@ -65,7 +67,7 @@ export function CalendarScreen() {
   const theme = useTheme();
   const navigation = useAppNavigation();
 
-  const today = todayISO();
+  const today = useToday();
   const [cursor, setCursor] = React.useState(() => ({
     year: Number(today.slice(0, 4)),
     month: Number(today.slice(5, 7)),
@@ -76,40 +78,35 @@ export function CalendarScreen() {
   const cell = Math.min(MAX_CELL, Math.floor(cellWidth) - 2);
   const cellRow = cell + 8;
 
-  const { occurrences: personal } = useUpcomingPersonalDates({ horizonDays: 400, limit: 300 });
-  const { occurrences: world } = useUpcomingObservances(400);
+  /**
+   * The calendar asks the *records* what falls on a day, rather than expanding a
+   * 400-day window of occurrences and looking days up in it. The window was the
+   * bug: it is fine for a year and then silently stops, so a birthday in month
+   * fourteen simply did not appear in the grid. Recurrence is cheap to compute,
+   * so it is computed for exactly the days on screen.
+   */
+  const { records } = usePersonalDates();
+  const { observances } = useContent();
 
-  /** Every dated thing, keyed by ISO day. */
-  const byDate = React.useMemo(() => {
-    const map = new Map<string, DayEntry[]>();
-    const push = (date: string, entry: DayEntry) => {
-      const list = map.get(date);
-      if (list) list.push(entry);
-      else map.set(date, [entry]);
-    };
-
-    for (const occurrence of world) {
-      push(occurrence.date, {
-        key: `w-${occurrence.observance.id}-${occurrence.date}`,
-        title: occurrence.observance.name,
-        half: 'world',
-        meta: categoryLabel(occurrence.observance.category),
-        onPress: () => navigation.navigate('ObservanceDetail', { id: occurrence.observance.id }),
-      });
-    }
-    for (const occurrence of personal) {
-      push(occurrence.date, {
-        key: `p-${occurrence.record.id}-${occurrence.date}`,
-        title: occurrence.record.name,
-        half: 'personal',
-        meta: [occurrence.record.relationship, reminderLabel(occurrence.record.reminderDaysBefore)]
-          .filter(Boolean)
-          .join(' · '),
+  const entriesFor = React.useCallback(
+    (date: string): DayEntry[] => [
+      ...observancesOnDate(observances, date).map((observance) => ({
+        key: `w-${observance.id}-${date}`,
+        title: observance.name,
+        half: 'world' as const,
+        meta: categoryLabel(observance.category),
+        onPress: () => navigation.navigate('ObservanceDetail', { id: observance.id }),
+      })),
+      ...occurrencesOn(records, date).map((record) => ({
+        key: `p-${record.id}-${date}`,
+        title: record.name,
+        half: 'personal' as const,
+        meta: [record.relationship, reminderLabel(record.reminderDaysBefore)].filter(Boolean).join(' · '),
         onPress: () => navigation.navigate('MyDates'),
-      });
-    }
-    return map;
-  }, [navigation, personal, world]);
+      })),
+    ],
+    [navigation, observances, records],
+  );
 
   const cells = React.useMemo(() => {
     const first = new Date(Date.UTC(cursor.year, cursor.month - 1, 1));
@@ -121,6 +118,17 @@ export function CalendarScreen() {
     while (out.length < 42) out.push(null);
     return out;
   }, [cursor]);
+
+  /** Only the days drawn in the grid are looked up — at most 42 of them. */
+  const byDate = React.useMemo(() => {
+    const map = new Map<string, DayEntry[]>();
+    for (const cell of cells) {
+      if (!cell) continue;
+      const entries = entriesFor(cell);
+      if (entries.length > 0) map.set(cell, entries);
+    }
+    return map;
+  }, [cells, entriesFor]);
 
   const inMonth = React.useMemo(() => {
     const prefix = `${String(cursor.year).padStart(4, '0')}-${String(cursor.month).padStart(2, '0')}`;
@@ -134,7 +142,9 @@ export function CalendarScreen() {
     return { mine, theirs };
   }, [byDate, cursor]);
 
-  const selectedEntries = byDate.get(selected) ?? [];
+  // The selected day can sit outside the visible month (you can page away from
+  // the day you picked), so it is looked up rather than read from the grid.
+  const selectedEntries = byDate.get(selected) ?? entriesFor(selected);
 
   const shift = (delta: number) => {
     setCursor((current) => {

@@ -18,9 +18,38 @@ export type TextProps = RNTextProps & {
  * fontWeight is applied — setting one would ask the platform to synthesise a
  * weight that already exists as a file.
  *
- * Scaling caps: labelSm, mono and caption cap at 1.6x to protect dense rows;
- * everything else honours the OS setting up to 2x.
+ * Scaling caps: the OS setting is honoured, but not without limit. A 72 pt
+ * numeral at 3x is 216 pt and tears the cover in half; a 12 pt mono footer at
+ * 3x runs off the edge of the page. The caps below are per role rather than one
+ * number, because the right limit for a headline is not the right limit for a
+ * paragraph:
+ *
+ *  - display sizes (hero numeral, numeral, display, h1) stop early — they are
+ *    already the largest thing on screen and their containers are fixed;
+ *  - headings and titles scale further, because their containers wrap;
+ *  - body copy, callout and labels honour the full 2x, which is the setting
+ *    most people who change text size actually choose;
+ *  - dense metadata (caption, labelSm, mono, eyebrow, overline) stops at 1.6x,
+ *    because it sits in rows measured in points, not lines.
  */
+const SCALE_CAP: Partial<Record<TypeVariant, number>> = {
+  heroNumeral: 1.2,
+  numeral: 1.3,
+  display: 1.4,
+  h1: 1.4,
+  h2: 1.5,
+  h3: 1.7,
+  titleMd: 1.8,
+  caption: 1.6,
+  labelSm: 1.6,
+  mono: 1.6,
+  eyebrow: 1.6,
+  overline: 1.6,
+};
+
+/** Everything not listed above: body copy, labels, callouts. */
+const DEFAULT_SCALE_CAP = 2;
+
 export function Text({
   variant = 'body',
   color = 'textPrimary',
@@ -32,7 +61,7 @@ export function Text({
 }: TextProps) {
   const theme = useTheme();
   const spec = theme.type[variant];
-  const cap = variant === 'caption' || variant === 'labelSm' || variant === 'mono' ? 1.6 : 2;
+  const cap = SCALE_CAP[variant] ?? DEFAULT_SCALE_CAP;
 
   return (
     <RNText

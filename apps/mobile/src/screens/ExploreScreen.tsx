@@ -24,7 +24,7 @@ import {
   type ObservanceCategory,
 } from '../domain/observance';
 import { COUNTRIES, COUNTRY_NAMES } from '../content/catalogue';
-import { todayISO } from '../domain/occurrence';
+import { useToday } from '../hooks/useToday';
 import { useAppNavigation } from '../navigation/types';
 import emptySearchArt from '../../assets/illustrations/empty-search.jpg';
 
@@ -59,7 +59,7 @@ export function ExploreScreen() {
   const [visible, setVisible] = React.useState(PAGE_SIZE);
   const [refreshing, setRefreshing] = React.useState(false);
 
-  const today = todayISO();
+  const today = useToday();
   const index = React.useMemo(() => buildSearchIndex(observances, COUNTRY_NAMES), [observances]);
   const results = React.useMemo(
     () => searchIndex(index, query, filter === 'all' ? {} : { categories: [filter] }),

@@ -22,6 +22,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import { isReminderId, type ReminderPlan } from '../domain/reminders';
 import { CHANNEL_ID, CHANNEL_IMPORTANCE_HIGH, CHANNEL_VISIBILITY_PUBLIC } from './androidChannels';
+import { mapPermissionStatus, promptIsAvailable } from './permissionStatus';
 import type { PermissionState, ReminderScheduler, SyncOutcome } from './scheduler';
 
 /**
@@ -37,10 +38,21 @@ Notifications.setNotificationHandler({
   }),
 });
 
-function mapStatus(status: Notifications.PermissionStatus): PermissionState {
-  if (status === 'granted') return 'granted';
-  if (status === 'denied') return 'denied';
-  return 'undetermined';
+/**
+ * The platform answer, with iOS's finer-grained one folded in.
+ *
+ * `provisional` (the quiet-delivery option the iOS prompt offers by default)
+ * and `ephemeral` both mean notifications are delivered, and were previously
+ * reported as "not granted" — so a provisional user's reminders were planned,
+ * refused, and never seen. See `permissionStatus.ts`.
+ */
+function mapStatus(response: Notifications.NotificationPermissionsStatus): PermissionState {
+  return mapPermissionStatus(response.status, response.ios?.status ?? null);
+}
+
+/** Reads the permission, mapping it in one place. */
+async function currentPermission(): Promise<PermissionState> {
+  return mapStatus(await Notifications.getPermissionsAsync());
 }
 
 /**
@@ -79,11 +91,25 @@ export function planToLocalDate(plan: Pick<ReminderPlan, 'fireDate' | 'fireHour'
   return new Date(year, month - 1, day, plan.fireHour, plan.fireMinute, 0, 0);
 }
 
+/**
+ * Our notifications, identified two ways.
+ *
+ * `content.data.mtdId` is the marker this build writes. Matching *only* on it
+ * meant notifications scheduled by an earlier build — which set the identifier
+ * to `mtd:…` but no data field — were invisible to the reconciler: never
+ * cancelled, never replaced, and left to fire after the date they mentioned had
+ * been edited away. The identifier carries the same prefix, so both generations
+ * are found.
+ */
 async function scheduledOurs(): Promise<{ id: string; identifier: string }[]> {
   const all = await Notifications.getAllScheduledNotificationsAsync();
   return all
-    .filter((request) => isReminderId(request.content?.data?.mtdId as string | undefined))
-    .map((request) => ({ id: request.content?.data?.mtdId as string, identifier: request.identifier }));
+    .map((request) => {
+      const dataId = request.content?.data?.mtdId;
+      const id = typeof dataId === 'string' && isReminderId(dataId) ? dataId : request.identifier;
+      return { id, identifier: request.identifier };
+    })
+    .filter((entry) => isReminderId(entry.id));
 }
 
 async function sync(plans: ReminderPlan[]): Promise<SyncOutcome> {
@@ -150,21 +176,21 @@ function describePlan(plan: ReminderPlan): string {
 
 const scheduler: ReminderScheduler = {
   async getPermission() {
-    const { status } = await Notifications.getPermissionsAsync();
-    return mapStatus(status);
+    return currentPermission();
   },
 
   async requestPermission() {
     const current = await Notifications.getPermissionsAsync();
-    if (current.granted) return 'granted';
+    const mapped = mapStatus(current);
+    if (mapped === 'granted') return mapped;
     // `canAskAgain` false means the OS will no longer show a prompt; asking is a
     // no-op that leaves the user staring at nothing, so report the truth instead.
-    if (!current.canAskAgain) return mapStatus(current.status);
+    if (!promptIsAvailable(current.granted, current.canAskAgain)) return mapped;
     // On Android 13+ this is the POST_NOTIFICATIONS runtime prompt, and it is
     // only ever shown from here — at the moment the user switches reminders on,
     // never at launch.
     const next = await Notifications.requestPermissionsAsync();
-    return mapStatus(next.status);
+    return mapStatus(next);
   },
 
   sync,

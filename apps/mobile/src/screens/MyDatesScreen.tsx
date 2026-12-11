@@ -24,6 +24,7 @@ import {
   CATEGORIES,
   DATE_TEMPLATES,
   NOTE_MAX,
+  RELATIONSHIP_MAX,
   REMINDER_LEADS,
   RULES,
   draftFrom,
@@ -32,7 +33,8 @@ import {
   type PersonalDate,
   type PersonalDateDraft,
 } from '../domain/personalDate';
-import { daysBetween, nextOccurrence, todayISO } from '../domain/occurrence';
+import { daysBetween, nextOccurrence } from '../domain/occurrence';
+import { useToday } from '../hooks/useToday';
 import { removed, saved } from '../utils/haptics';
 import emptyDatesArt from '../../assets/illustrations/empty-dates.jpg';
 
@@ -78,7 +80,7 @@ export function MyDatesScreen() {
   const theme = useTheme();
   const { status, error, records } = usePersonalDates();
 
-  const today = todayISO();
+  const today = useToday();
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<PersonalDate | null>(null);
   const [draft, setDraft] = React.useState<PersonalDateDraft>(BLANK);
@@ -436,7 +438,8 @@ export function MyDatesScreen() {
             value={draft.relationship ?? ''}
             onChangeText={(relationship) => setDraft((current) => ({ ...current, relationship }))}
             placeholder="Mother, friend, colleague"
-            maxLength={40}
+            maxLength={RELATIONSHIP_MAX}
+            error={showErrors ? validation.errors.relationship : undefined}
           />
 
           <TextField

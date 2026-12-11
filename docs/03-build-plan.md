@@ -47,9 +47,12 @@ reminder, and a refused permission leaves the date in place.
 ```
 typecheck (tsc --noEmit, strict + noUncheckedIndexedAccess)
   → lint (eslint --max-warnings=0)
-  → tests (99, node:test, including the store contract on real SQLite)
+  → format (prettier --check)
+  → tests (154, node:test, including the store contract on real SQLite)
   → schema (16 checks against a real SQLite engine)
+  → tokens (design/tokens.json must match src/theme/tokens.ts)
   → export (android + web bundles must build)
+  → android manifest (9 guarantees, asserted after a real prebuild)
 ```
 
 A change that lowers any of those numbers needs a reason in the commit message.

@@ -22,7 +22,8 @@ import { observancesOnDate, categoryLabel } from '../domain/observance';
 import { useContent, useUpcomingObservances } from '../hooks/useContent';
 import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
 import { reminderLabel } from '../domain/personalDate';
-import { formatMediumDate, todayISO } from '../utils/dates';
+import { formatMediumDate, partsOf } from '../utils/dates';
+import { useToday } from '../hooks/useToday';
 import { stops } from '../utils/gradient';
 import { useAppNavigation } from '../navigation/types';
 
@@ -70,12 +71,25 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
 
-  const today = React.useMemo(() => new Date(), []);
-  const todayIso = todayISO(today);
+  // The cover says which day it is, so it has to follow the day. `useToday`
+  // re-renders at midnight and on foreground rather than freezing the first
+  // render's date for the life of the screen.
+  const todayIso = useToday();
+  const dateParts = React.useMemo(() => partsOf(todayIso), [todayIso]);
   const { observances, ideas, stale, ageLabel, refresh } = useContent();
   const { occurrences: personal } = useUpcomingPersonalDates({ horizonDays: 400, limit: 40 });
   const { occurrences: world } = useUpcomingObservances(366);
   const [feed, setFeed] = React.useState<Feed>('all');
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refresh]);
 
   const todays = React.useMemo(() => observancesOnDate(observances, todayIso), [observances, todayIso]);
 
@@ -123,12 +137,17 @@ export function HomeScreen() {
   }, [observances, personal]);
 
   const action = ideas[0];
-  const dayNumber = today.getDate();
-  const weekday = WEEKDAYS[today.getDay()] ?? '';
-  const monthName = MONTHS[today.getMonth()] ?? '';
+  const dayNumber = dateParts.day;
+  const weekday = WEEKDAYS[dateParts.weekday] ?? '';
+  const monthName = MONTHS[dateParts.month - 1] ?? '';
 
   return (
-    <Page aurora="warm" contentStyle={{ paddingTop: insets.top }}>
+    <Page
+      aurora="warm"
+      contentStyle={{ paddingTop: insets.top }}
+      refreshing={refreshing}
+      onRefresh={() => void onRefresh()}
+    >
       {/* Masthead */}
       <View
         style={{
@@ -183,7 +202,7 @@ export function HomeScreen() {
           weekday={weekday}
           monthName={monthName}
           todays={todays}
-          year={today.getFullYear()}
+          year={dateParts.year}
           nextPersonal={nextPersonal}
           nextWorld={nextWorld}
           onOpenToday={() => {

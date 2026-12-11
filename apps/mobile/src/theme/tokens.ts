@@ -41,7 +41,14 @@ const light = {
   textPrimary: '#1D1613',
   textSecondary: '#4A3A34',
   textMuted: '#6B5750',
-  textDisabled: '#8C7B73',
+  /**
+   * Was `#8C7B73`, which measured 3.8:1 on paper and 4.0:1 on a card — below AA
+   * for the one place it was actually used: the small all-caps footer line, which
+   * is content, not a disabled control. Disabled text is exempt from 1.4.3, but
+   * this token is used for text people read, so it is held to 4.5:1 on canvas,
+   * card, and sunken surfaces alike.
+   */
+  textDisabled: '#77675F',
 
   // lines — hairline is decorative, strong is for controls
   borderSubtle: '#F2E7DD',
@@ -112,7 +119,8 @@ const dark: ThemeColors = {
   textPrimary: '#F4EBE5',
   textSecondary: '#D9C9C0',
   textMuted: '#AE9A91',
-  textDisabled: '#7B6A62',
+  /** 3.5:1 before; 4.95:1 on a card now, and still visibly quieter than muted. */
+  textDisabled: '#94847B',
 
   borderSubtle: '#2A2422',
   borderDefault: '#3E3532',
@@ -172,12 +180,7 @@ export const colorSchemes: Record<SchemeName, ThemeColors> = {
 export const gradients = {
   light: {
     hero: ['#2A1915', '#48211A', '#73331F'] as const,
-    heroDeep: ['#1D1310', '#2F1A14'] as const,
-    /** Soft page wash behind app bars — paper warmed by sun. */
-    pageWash: ['rgba(175,67,38,0.10)', 'rgba(253,248,244,0)'] as const,
     goldRule: ['rgba(156,115,37,0)', 'rgba(156,115,37,0.55)', 'rgba(156,115,37,0)'] as const,
-    cardSheen: ['rgba(255,255,255,0.9)', 'rgba(246,237,228,0.65)'] as const,
-    scrim: ['rgba(26,17,13,0)', 'rgba(26,17,13,0.06)'] as const,
     /** Aurora blobs behind headers. */
     aurora: ['rgba(175,67,38,0.22)', 'rgba(175,67,38,0.05)', 'rgba(175,67,38,0)'] as const,
     auroraCool: ['rgba(14,94,85,0.18)', 'rgba(14,94,85,0.04)', 'rgba(14,94,85,0)'] as const,
@@ -185,11 +188,7 @@ export const gradients = {
   },
   dark: {
     hero: ['#241719', '#3C1C15', '#5B2A1B'] as const,
-    heroDeep: ['#171011', '#241614'] as const,
-    pageWash: ['rgba(242,168,139,0.10)', 'rgba(18,16,15,0)'] as const,
     goldRule: ['rgba(217,179,107,0)', 'rgba(217,179,107,0.45)', 'rgba(217,179,107,0)'] as const,
-    cardSheen: ['rgba(34,29,27,0.95)', 'rgba(27,23,22,0.75)'] as const,
-    scrim: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.18)'] as const,
     aurora: ['rgba(242,168,139,0.20)', 'rgba(242,168,139,0.04)', 'rgba(242,168,139,0)'] as const,
     auroraCool: ['rgba(121,199,187,0.16)', 'rgba(121,199,187,0.03)', 'rgba(121,199,187,0)'] as const,
     auroraGold: ['rgba(217,179,107,0.16)', 'rgba(217,179,107,0.03)', 'rgba(217,179,107,0)'] as const,

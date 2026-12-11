@@ -2,6 +2,7 @@ import React from 'react';
 import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
+import { layout } from '../theme/tokens';
 import { Aurora } from './Aurora';
 
 export type PageProps = {
@@ -40,6 +41,18 @@ export function Page({
   const insets = useSafeAreaInsets();
   const paddingBottom = bottomSpace ?? insets.bottom + theme.sizing.dockSpace;
 
+  /**
+   * The measure. Phones are already narrower than this, so nothing changes
+   * there; a tablet, a foldable, or the browser preview gets a centred column
+   * instead of a line of text 1,200 pt wide. `layout.appMaxWidth` was declared
+   * in the tokens from the beginning and used by nothing.
+   */
+  const contentFrame = {
+    width: '100%',
+    maxWidth: layout.appMaxWidth,
+    alignSelf: 'center',
+  } as const;
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.canvas }}>
       {aurora === 'none' ? null : <Aurora variant={aurora} />}
@@ -64,10 +77,12 @@ export function Page({
             ) : undefined
           }
         >
-          {children}
+          <View style={contentFrame}>{children}</View>
         </ScrollView>
       ) : (
-        <View style={[{ flex: 1, paddingBottom }, contentStyle]}>{children}</View>
+        <View style={[{ flex: 1, paddingBottom }, contentStyle]}>
+          <View style={contentFrame}>{children}</View>
+        </View>
       )}
     </View>
   );

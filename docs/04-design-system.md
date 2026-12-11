@@ -21,9 +21,11 @@ splash — they replace no semantic token.
 ## 2. Tokens
 
 One source of truth in code: `apps/mobile/src/theme/tokens.ts`. `design/tokens.json`
-is the same set in DTCG format for design tools, and is updated with it. There is
-no build step between them; if the two ever disagree, the TypeScript file is the
-one the app uses and the JSON is the bug.
+is **generated** from it by `npm run tokens:write` and verified by
+`npm run tokens:check`, which CI runs. This used to be a hand-maintained copy,
+and it drifted a whole redesign behind while still claiming the current version
+number — so it is now a build artefact, and a mismatch fails the gate instead of
+misleading a designer.
 
 | Group | Tokens |
 | --- | --- |
@@ -49,8 +51,13 @@ scheduled; the tokens are not the blocker.
 - **State is never colour alone.** Public/personal carry an icon and a word;
   reviewed/provisional carry an icon, a word and a tone; errors carry an icon, a
   title and an action.
-- The one deliberate exception: `warning` amber on cream is 2.1:1, so it is never
-  used for text on the canvas — only on `provisionalBg`, where it clears 4.5:1.
+- **`textDisabled` is held to 4.5:1 too**, although WCAG exempts disabled text.
+  It is used for the small all-caps footer lines, which are content rather than a
+  disabled control; at the old value those measured 3.8:1 and 3.5:1 in dark mode.
+  It is dimmer than `textMuted` by lightness, not by failing AA.
+- There is no exception left to declare. The old note about amber at 2.1:1
+  described the previous palette: `warning` is now `#8A5200`, which clears 4.5:1
+  on cream, and the amber *tint* is only ever a background.
 
 ## 4. Type and spacing
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ensureLoaded, getSnapshot, subscribe, type Snapshot } from '../data/personalDatesRepository';
-import { todayISO, upcomingOccurrences, type Occurrence } from '../domain/occurrence';
+import { upcomingOccurrences, type Occurrence } from '../domain/occurrence';
+import { useToday } from './useToday';
 
 /**
  * The stored personal dates, shared across every screen.
@@ -35,10 +36,11 @@ export function useUpcomingPersonalDates({
   occurrences: Occurrence[];
 } {
   const { status, records, error } = usePersonalDates();
+  const today = useToday();
 
   const occurrences = useMemo(
-    () => upcomingOccurrences(records, { from: todayISO(), horizonDays, max: limit }),
-    [records, horizonDays, limit],
+    () => upcomingOccurrences(records, { from: today, horizonDays, max: limit }),
+    [records, horizonDays, limit, today],
   );
 
   return { status, error, occurrences };

@@ -8,8 +8,12 @@ two different totals.
 
 ## 1. What is built, today
 
-Nine destinations, all of them real screens in `apps/mobile/src/screens`, all of
-them reachable from the four tabs plus two stacks.
+**Eight screens are built**, all of them real components in
+`apps/mobile/src/screens`: five tabs (Home, Calendar, Explore, My Dates, Ideas)
+and a stack with three routes (Settings, System states, Observance detail). The
+ninth destination in the inventory below — onboarding — is **not built**, and
+saying "nine" without that qualifier is what made this document contradict
+itself two paragraphs later.
 
 | Screen | Where | State |
 | --- | --- | --- |
@@ -25,6 +29,10 @@ them reachable from the four tabs plus two stacks.
 
 Two things are deliberately shallow: search runs over a bundled index rather
 than a server, and Ideas is a fixed list rather than a recommendation feed.
+
+Every screen is wrapped in its own error boundary (`navigation/ScreenBoundary`),
+so a render failure costs one screen and leaves the tab bar — the way out —
+working.
 
 ## 2. The full inventory, by area
 
