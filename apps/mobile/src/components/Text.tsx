@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import type { ThemeColors, TypeVariant } from '../theme/tokens';

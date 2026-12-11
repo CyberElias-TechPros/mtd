@@ -1,0 +1,110 @@
+# Screens
+
+The full surface, and how much of it exists in code. This replaces `04` and its
+appendix `04a`, which listed the same screens twice with different wording and
+two different totals.
+
+---
+
+## 1. What is built, today
+
+Nine destinations, all of them real screens in `apps/mobile/src/screens`, all of
+them reachable from the four tabs plus two stacks.
+
+| Screen | Where | State |
+| --- | --- | --- |
+| Home | Tab 1 | Built: today, next dates, public days with a reviewed chip |
+| Calendar | Tab 2 | Built: month grid, day sheet, both halves on one grid |
+| Explore | Tab 3 | Built: search, category filter, coverage panel |
+| Observance detail | Stack | Built: date rule, source links, *Remember this day* |
+| My Dates | Tab 4 | Built: list, add/edit sheet, templates, delete |
+| Ideas | Tab 5 (from My Dates) | Built: eight curated actions, no-cost option on each |
+| Settings | Stack | Built: reminders, export, reset, catalogue info |
+| System states | Stack | Built: offline, stale cache, empty, error, permission |
+| Onboarding | — | **Not built.** Decided next (docs/03 §2). |
+
+Two things are deliberately shallow: search runs over a bundled index rather
+than a server, and Ideas is a fixed list rather than a recommendation feed.
+
+## 2. The full inventory, by area
+
+127 in-app screens and states, plus 7 internal editorial screens that do not
+ship in the app.
+
+| Area | MVP | V1 | V2 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Launch and onboarding | 8 | 2 | 0 | 10 |
+| Home | 2 | 2 | 0 | 4 |
+| Observance discovery | 10 | 3 | 1 | 14 |
+| Calendar | 4 | 3 | 1 | 8 |
+| Personal dates | 7 | 6 | 2 | 15 |
+| Ideas, gifts, and action | 7 | 2 | 3 | 12 |
+| Saved items | 1 | 2 | 0 | 3 |
+| Reminders and notifications | 4 | 3 | 0 | 7 |
+| Accounts and synchronization | 0 | 12 | 0 | 12 |
+| Settings and preferences | 10 | 1 | 0 | 11 |
+| Privacy, data, and legal | 7 | 3 | 1 | 11 |
+| Support and feedback | 6 | 2 | 0 | 8 |
+| System and edge states | 7 | 5 | 0 | 12 |
+| **Total** | **73** | **46** | **8** | **127** |
+
+### The count is not a plan
+
+Seventy-three "MVP" entries is the complete surface a mature MVP eventually
+needs, not a first release. Of that 73: six are bottom sheets rather than
+destinations, seven are system states that ship as components, and eight are
+steps inside one onboarding flow.
+
+A defensible first build is **about 30 routes**:
+
+- onboarding 3 · Home 1 · Explore and detail 5 · Calendar 2 · My Dates and form 3
+- Ideas hub and detail 3 · Saved 1 · Settings 3 · privacy and legal 4 · support 2
+- system states as components, 0 routes
+
+The merges that get from 73 to that number without losing capability: onboarding
+steps 3–5 become one preferences step; Explore's three list screens become one
+with a segmented control; the agenda is a toggle on the month; recurrence and
+reminder fields are sections of the add/edit form; Settings' nine screens become
+three; the four report screens become one form with a reason selector.
+
+## 3. Navigation
+
+```
+Tabs (bottom, 5)
+  Home ──────────► Personal date detail / Observance detail
+  Calendar ──────► Day sheet ──► Personal date detail / Observance detail
+  Explore ───────► Observance detail ──► *Remember this day* (writes a personal date)
+  My Dates ──────► Add/edit sheet
+              └──► Ideas ──► Idea detail
+  Settings (from Home header) ──► Reminders, export, reset, system states
+```
+
+Rules the shell holds:
+
+- A tab never hides the other half: Home and Calendar show both public and
+  personal entries, marked by icon *and* word, never by colour alone.
+- Detail screens are pushed on a native stack so the back gesture works, and
+  because a tab that swaps content in place loses the user's place.
+- Every empty state has one action and one sentence explaining what will happen.
+- Nothing is behind a permission except notifications, and the app is fully
+  usable if that permission is refused.
+
+## 4. States, and what each one promises
+
+| State | Where it appears | Copy promise |
+| --- | --- | --- |
+| First run, no dates | My Dates, Home | Templates offered; nothing seeded, nobody else's family |
+| Loading | Every list | Skeleton, not a spinner, so layout does not jump |
+| Offline / cache stale | Explore, Home | "Showing dates from 3 days ago" with the date it was cached |
+| Catalogue refresh failed | Explore | The bundled copy is still readable |
+| Store error | My Dates | "Nothing has been lost" |
+| Render error | Whole app | Boundary: "Your dates are safe", one *Try again* |
+| Notification permission refused | Settings, reminder row | The date still exists; only the notification does not |
+| Date cannot be computed (lunar) | Explore, detail | Listed, not dated; the reason is stated |
+
+## 5. What the web shell would add (not built)
+
+Specified, not implemented: a wide Explore with a persistent filter rail, a
+sidebar calendar with a detail column, and an editorial console for reviews.
+Mobile remains the product of record; the web shell is a rendering of the same
+data, not a second product. Conditions for building it are in docs/03 §7.

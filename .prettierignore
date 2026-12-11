@@ -1,0 +1,5 @@
+apps/mobile/node_modules
+apps/mobile/dist
+design/stitch
+apps/mobile/.expo
+**/*.hbc

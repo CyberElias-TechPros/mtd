@@ -31,13 +31,7 @@ const ThemeContext = createContext<Theme | null>(null);
  * Provides the active theme. Follows the OS appearance setting; an explicit
  * override can be wired to Settings → Appearance later (SET-08).
  */
-export function ThemeProvider({
-  children,
-  override,
-}: {
-  children: React.ReactNode;
-  override?: SchemeName;
-}) {
+export function ThemeProvider({ children, override }: { children: React.ReactNode; override?: SchemeName }) {
   const system = useColorScheme();
   const scheme: SchemeName = override ?? (system === 'dark' ? 'dark' : 'light');
 

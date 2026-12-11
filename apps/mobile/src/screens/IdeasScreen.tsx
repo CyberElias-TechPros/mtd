@@ -1,4 +1,3 @@
-import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +5,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
-import { ideas } from '../data/mock';
+import { useContent } from '../hooks/useContent';
 
 const KIND_ICON = {
   gift: 'card-giftcard',
@@ -18,6 +17,7 @@ const KIND_ICON = {
 export function IdeasScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { ideas } = useContent();
 
   return (
     <ScrollView
@@ -32,8 +32,8 @@ export function IdeasScreen() {
       <View style={{ rowGap: theme.spacing.xxs }}>
         <Text variant="h1">Ideas</Text>
         <Text variant="callout" color="textMuted">
-          Every suggestion has a no-cost alternative. Nothing here is ranked by what it earns us,
-          because it earns us nothing.
+          Every suggestion has a no-cost alternative. Nothing here is ranked by what it earns us, because it
+          earns us nothing.
         </Text>
       </View>
 
@@ -50,7 +50,14 @@ export function IdeasScreen() {
             <Text variant="callout" color="textSecondary">
               {idea.detail}
             </Text>
-            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                columnGap: theme.spacing.xs,
+                flexWrap: 'wrap',
+                rowGap: theme.spacing.xxs,
+              }}
+            >
               <Chip label={idea.budget ?? 'Any budget'} variant="tonal" />
               <Chip label={`${idea.effort} effort`} variant="neutral" />
               {idea.requirements?.length ? <Chip label="Check requirements" variant="warning" /> : null}

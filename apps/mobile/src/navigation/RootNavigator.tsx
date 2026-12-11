@@ -85,11 +85,7 @@ export function RootNavigator() {
     >
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
-      <Stack.Screen
-        name="SystemStates"
-        component={SystemStatesScreen}
-        options={{ title: 'System states' }}
-      />
+      <Stack.Screen name="SystemStates" component={SystemStatesScreen} options={{ title: 'System states' }} />
       <Stack.Screen
         name="ObservanceDetail"
         component={ObservanceDetailScreen}

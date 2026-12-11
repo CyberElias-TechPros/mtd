@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Modal, Pressable, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
@@ -14,7 +14,7 @@ export type SheetProps = {
 
 /**
  * Bottom sheet. Honours reduced motion: a slide becomes a cross-fade, which is
- * the same information without vestibular cost (docs/08 §5).
+ * the same information without vestibular cost (docs/04 §4).
  */
 export function Sheet({ visible, onClose, title, children }: SheetProps) {
   const theme = useTheme();
@@ -39,13 +39,7 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
   });
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable
           onPress={onClose}
@@ -96,16 +90,19 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             <Text variant="h3" style={{ flexShrink: 1 }}>
               {title}
             </Text>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              hitSlop={12}
-            >
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}>
               <MaterialIcons name="close" size={22} color={theme.colors.textMuted} />
             </Pressable>
           </View>
-          <View style={{ rowGap: theme.spacing.md }}>{children}</View>
+          {/* The body scrolls: an editor can be longer than 85% of a phone screen,
+              and a sheet that clips its own save button is not a sheet. */}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ rowGap: theme.spacing.md, paddingBottom: theme.spacing.xs }}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>

@@ -2,8 +2,8 @@
  * Design tokens — adopted from the Stitch export (batch 1) and mapped onto a
  * semantic layer. Material 3 tonal palette, Bodoni Moda / Inter / Source Code Pro.
  *
- * Provenance and merge decisions: docs/09-stitch-merge.md
- * Every text pair below is contrast-verified; see docs/08-design-system.md §3.
+ * Provenance and merge decisions: docs/04 §7
+ * Every text pair below is contrast-verified; see docs/04 §3.
  *
  * Two corrections were made to the export rather than copied:
  *  1. `borderStrong` (#83746F / #9D8D88) is used on interactive controls.
@@ -41,7 +41,7 @@ const light = {
   brandTint: '#F5DAD1',
   onBrand: '#FFFFFF',
 
-  // tertiary teal — tonal surfaces, verified states, the accent
+  // tertiary teal — tonal surfaces, reviewed states, the accent
   accentFill: '#C6EAE5',
   accentText: '#00201E',
 
@@ -57,11 +57,15 @@ const light = {
   personalLabel: '#3D2D27',
   personalTint: '#F5DAD1',
 
-  // verification
-  verifiedBg: '#C6EAE5',
-  verifiedFg: '#00201E',
+  // content review status
+  reviewedBg: '#C6EAE5',
+  reviewedFg: '#00201E',
   provisionalBg: '#FCEBD3',
   provisionalFg: '#7A4300',
+  // error surfaces — added when the first in-screen error message appeared, so
+  // a failure is never a bare string on the canvas
+  dangerBg: '#FFDAD6',
+  dangerFg: '#410002',
 } as const;
 
 export type ThemeColors = {
@@ -103,10 +107,12 @@ const dark: ThemeColors = {
   personalLabel: '#F8DDD4',
   personalTint: '#57453F',
 
-  verifiedBg: '#274845',
-  verifiedFg: '#C6EAE5',
+  reviewedBg: '#274845',
+  reviewedFg: '#C6EAE5',
   provisionalBg: '#4A3520',
   provisionalFg: '#FFDCC2',
+  dangerBg: '#93000A',
+  dangerFg: '#FFDAD6',
 };
 
 export const colorSchemes: Record<SchemeName, ThemeColors> = {
@@ -204,7 +210,7 @@ export const brandAsset = {
 
 /**
  * Layout contract. The app is one column capped at 448 pt; the Stitch web set
- * is a different shell (docs/10-responsive-strategy.md) and needs a sidebar and
+ * is a different shell (docs/02 §5) and needs a sidebar and
  * a wider stage. Declared here so the web shell has a contract before it is
  * built, and so no screen invents its own breakpoint.
  */

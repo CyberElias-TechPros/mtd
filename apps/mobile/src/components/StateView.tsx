@@ -25,7 +25,7 @@ export type StateViewProps = {
 
 /**
  * Empty, offline, and error states — the shape the export drew but the app did
- * not yet have (docs/09, batch 2: `code-15`, `code-28`).
+ * not yet have (docs/04 §7, batch 2: `code-15`, `code-28`).
  *
  * Rules carried over from the export:
  *  1. Every state says what happened, then what the user can do. No dead ends.
@@ -94,9 +94,7 @@ export function StateView({
           <Button label={actionLabel} onPress={onAction} fullWidth />
         </View>
       ) : null}
-      {secondaryLabel ? (
-        <Button label={secondaryLabel} onPress={onSecondary} variant="ghost" />
-      ) : null}
+      {secondaryLabel ? <Button label={secondaryLabel} onPress={onSecondary} variant="ghost" /> : null}
     </View>
   );
 }

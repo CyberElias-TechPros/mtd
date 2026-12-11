@@ -43,7 +43,11 @@ export function TextField({
   const theme = useTheme();
   const [focused, setFocused] = React.useState(false);
 
-  const borderColor = error ? theme.colors.danger : focused ? theme.colors.borderFocus : theme.colors.borderStrong;
+  const borderColor = error
+    ? theme.colors.danger
+    : focused
+      ? theme.colors.borderFocus
+      : theme.colors.borderStrong;
 
   return (
     <View style={{ rowGap: theme.spacing.xs }}>

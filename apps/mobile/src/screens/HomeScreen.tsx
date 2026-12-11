@@ -10,22 +10,21 @@ import { DatePill } from '../components/DatePill';
 import { SectionHeader } from '../components/SectionHeader';
 import { BrandMark } from '../components/BrandMark';
 import { SourceLine } from '../components/OccasionCard';
-import {
-  ideas,
-  intersections,
-  observancesOn,
-  upcomingPersonalDates,
-} from '../data/mock';
+import { observancesOnDate } from '../domain/observance';
+import { useContent } from '../hooks/useContent';
+import { InlineBanner } from '../components/InlineBanner';
+import { useUpcomingPersonalDates } from '../hooks/usePersonalDates';
+import { reminderLabel } from '../domain/personalDate';
 import { formatMediumDate, todayISO } from '../utils/dates';
 import { useAppNavigation } from '../navigation/types';
 
 const FILTERS = ['All', 'Personal', 'World', 'Service'];
 
 /**
- * Home is the merge point for both halves (docs/06 §4), rendered in the
+ * Home is the merge point for both halves (docs/01 §6), rendered in the
  * visual language of the Stitch export:
  *
- *   1. Today in the world   — arch hero card, verified chip, mono scope
+ *   1. Today in the world   — arch hero card, reviewed chip, mono scope
  *   2. Coming up for you    — divided list with mono countdown pills
  *   3. Where they meet      — our dual-core band, absent from the export
  *   4. Thoughtful action    — no-cost idea
@@ -43,9 +42,31 @@ export function HomeScreen() {
     .replace(',', '')
     .toUpperCase();
 
-  const todays = observancesOn(today.getMonth() + 1, today.getDate());
-  const personal = upcomingPersonalDates(3);
-  const overlaps = intersections();
+  const { observances, ideas, stale, ageLabel, refresh } = useContent();
+  const todays = observancesOnDate(observances, todayIso);
+  const { occurrences } = useUpcomingPersonalDates({ horizonDays: 366, limit: 8 });
+  const personal = occurrences.slice(0, 3);
+
+  /**
+   * Where the two halves meet — computed, not curated. Any personal occurrence
+   * landing on a day that carries an observance is an intersection, which is why
+   * this band appears the moment a user adds a 25 December birthday.
+   */
+  const overlaps = React.useMemo(() => {
+    const found: {
+      occurrence: (typeof occurrences)[number];
+      observance: ReturnType<typeof observancesOnDate>[number];
+    }[] = [];
+    const seen = new Set<string>();
+    for (const occurrence of occurrences) {
+      const match = observancesOnDate(observances, occurrence.date)[0];
+      if (!match || seen.has(match.id)) continue;
+      seen.add(match.id);
+      found.push({ occurrence, observance: match });
+    }
+    return found.slice(0, 2);
+  }, [occurrences, observances]);
+
   const action = ideas[0];
 
   return (
@@ -77,6 +98,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('MyDates')}
             accessibilityRole="button"
             accessibilityLabel="Add personal date"
+            hitSlop={8}
             style={{
               width: theme.sizing.iconButton,
               height: theme.sizing.iconButton,
@@ -92,6 +114,7 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('Settings')}
             accessibilityRole="button"
             accessibilityLabel="Settings"
+            hitSlop={8}
             style={{
               width: theme.sizing.iconButton,
               height: theme.sizing.iconButton,
@@ -108,11 +131,33 @@ export function HomeScreen() {
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.md, rowGap: theme.spacing.lg }}>
+      {stale ? (
+        <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm }}>
+          <InlineBanner
+            tone="stale"
+            title={ageLabel}
+            body="Observance content is cached. Your personal dates are always current."
+            actionLabel="Refresh"
+            onAction={() => void refresh()}
+          />
+        </View>
+      ) : null}
+
+      <View
+        style={{
+          paddingHorizontal: theme.spacing.md,
+          paddingTop: theme.spacing.md,
+          rowGap: theme.spacing.lg,
+        }}
+      >
         {/* Greeting + filter chips */}
         <View style={{ rowGap: theme.spacing.sm }}>
           <Text variant="display">{headline}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ columnGap: theme.spacing.xs }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ columnGap: theme.spacing.xs }}
+          >
             {FILTERS.map((f, i) => (
               <Chip key={f} label={f} variant={i === 0 ? 'filled' : 'outlined'} />
             ))}
@@ -147,10 +192,12 @@ export function HomeScreen() {
                   >
                     <MaterialIcons name="public" size={44} color={theme.colors.textMuted} />
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
                     <Chip
-                      label={o.verification === 'verified' ? 'Verified' : 'Provisional'}
-                      variant={o.verification === 'verified' ? 'tonal' : 'warning'}
+                      label={o.review === 'reviewed' ? 'Reviewed' : 'Provisional'}
+                      variant={o.review === 'reviewed' ? 'tonal' : 'warning'}
                     />
                     <Text variant="mono" color="textMuted">
                       {o.scope.toUpperCase()}
@@ -160,7 +207,10 @@ export function HomeScreen() {
                   <Text variant="caption" color="textSecondary">
                     {o.description}
                   </Text>
-                  <SourceLine name={o.source.name} reviewed={o.source.reviewed} />
+                  <SourceLine
+                    name={o.sources[0]?.name ?? 'No source recorded'}
+                    reviewed={o.sources[0]?.reviewed}
+                  />
                 </View>
               </Card>
             ))
@@ -175,11 +225,23 @@ export function HomeScreen() {
 
         {/* Band 2 — coming up for you */}
         <View>
-          <SectionHeader title="Upcoming personal dates" actionLabel="+ Add" onAction={() => navigation.navigate('MyDates')} />
+          <SectionHeader
+            title="Upcoming personal dates"
+            actionLabel="+ Add"
+            onAction={() => navigation.navigate('MyDates')}
+          />
           <Card padded={false} tone="lowest">
+            {personal.length === 0 ? (
+              <View style={{ padding: theme.spacing.md, rowGap: theme.spacing.xs }}>
+                <Text variant="titleMd">No personal dates yet</Text>
+                <Text variant="caption" color="textSecondary">
+                  Add a birthday or an anniversary and it will appear here, with its reminder lead time.
+                </Text>
+              </View>
+            ) : null}
             {personal.map((p, index) => (
               <View
-                key={p.id}
+                key={p.record.id + p.date}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -192,10 +254,9 @@ export function HomeScreen() {
                 }}
               >
                 <View style={{ rowGap: 2, flexShrink: 1 }}>
-                  <Text variant="titleMd">{p.name}</Text>
+                  <Text variant="titleMd">{p.record.name}</Text>
                   <Text variant="caption" color="textSecondary" tabular>
-                    {formatMediumDate(p.date)} · Reminder {p.reminderDaysBefore} day
-                    {p.reminderDaysBefore === 1 ? '' : 's'} before
+                    {formatMediumDate(p.date)} · {reminderLabel(p.record.reminderDaysBefore)}
                   </Text>
                 </View>
                 <DatePill date={p.date} tone="personal" />
@@ -210,20 +271,27 @@ export function HomeScreen() {
             <SectionHeader title="Where they meet" />
             <View style={{ rowGap: theme.spacing.sm }}>
               {overlaps.map((o) => (
-                <Card key={o.personal.id + o.observance.id} tone="high">
+                <Card key={o.occurrence.record.id + o.observance.id} tone="high">
                   <View style={{ rowGap: theme.spacing.xs }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap' }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        columnGap: theme.spacing.xs,
+                        flexWrap: 'wrap',
+                      }}
+                    >
                       <Chip label="Personal" variant="personal" />
                       <MaterialIcons name="add" size={13} color={theme.colors.textMuted} />
                       <Chip label="Public" variant="public" />
-                      <DatePill date={o.personal.date} tone="tonal" />
+                      <DatePill date={o.occurrence.date} tone="tonal" />
                     </View>
                     <Text variant="h3">
-                      {o.personal.name} falls on {o.observance.name}
+                      {o.occurrence.record.name} falls on {o.observance.name}
                     </Text>
                     <Text variant="caption" color="textSecondary">
-                      {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan
-                      the personal occasion around the closures.
+                      {o.observance.name} is a public holiday in {o.observance.scope.toLowerCase()}. Plan the
+                      personal occasion around the closures.
                     </Text>
                   </View>
                 </Card>
@@ -233,18 +301,24 @@ export function HomeScreen() {
         ) : null}
 
         {/* Band 4 — thoughtful action */}
-        <View>
-          <SectionHeader title="Thoughtful action" />
-          <Card tone="lowest" onPress={() => navigation.navigate('Ideas')} accessibilityLabel={action.title}>
-            <View style={{ rowGap: theme.spacing.xs }}>
-              <Chip label={`${action.budget ?? 'Any budget'} · 15 min`} variant="tonal" />
-              <Text variant="h3">{action.title}</Text>
-              <Text variant="caption" color="textSecondary">
-                {action.detail}
-              </Text>
-            </View>
-          </Card>
-        </View>
+        {action ? (
+          <View>
+            <SectionHeader title="Thoughtful action" />
+            <Card
+              tone="lowest"
+              onPress={() => navigation.navigate('Ideas')}
+              accessibilityLabel={action.title}
+            >
+              <View style={{ rowGap: theme.spacing.xs }}>
+                <Chip label={`${action.budget ?? 'Any budget'} · ${action.effort} effort`} variant="tonal" />
+                <Text variant="h3">{action.title}</Text>
+                <Text variant="caption" color="textSecondary">
+                  {action.detail}
+                </Text>
+              </View>
+            </Card>
+          </View>
+        ) : null}
 
         <Text variant="mono" color="textMuted">
           SAMPLE CONTENT · NOT A VERIFIED CATALOGUE

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
@@ -7,16 +6,11 @@ import { Card } from './Card';
 import { Chip } from './Chip';
 import { DatePill } from './DatePill';
 import { formatMediumDate, type ISODate } from '../utils/dates';
-import type { Observance, PersonalDate } from '../data/mock';
+import type { Observance } from '../domain/observance';
+import { reminderLabel, type PersonalDate } from '../domain/personalDate';
 
 /** Source line — provenance is part of the card, not buried in a detail screen. */
-export function SourceLine({
-  name,
-  reviewed,
-}: {
-  name: string;
-  reviewed?: string;
-}) {
+export function SourceLine({ name, reviewed }: { name: string; reviewed?: string }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
@@ -30,12 +24,17 @@ export function SourceLine({
 
 export type PublicOccasionCardProps = {
   observance: Observance;
-  date: ISODate;
+  /**
+   * The occurrence this card is showing. `null` when the date depends on a
+   * calendar this build cannot compute — the card then says so instead of
+   * showing a date that would be wrong.
+   */
+  date: ISODate | null;
   onPress?: () => void;
 };
 
 /**
- * Public half: outline chip, globe icon, explicit verification state.
+ * Public half: outline chip, globe icon, explicit review state.
  * The chip carries a word and an icon so the distinction never relies on colour.
  */
 export function PublicOccasionCard({ observance, date, onPress }: PublicOccasionCardProps) {
@@ -44,7 +43,7 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${observance.name}, ${observance.scope}, ${observance.verification}`}
+      accessibilityLabel={`${observance.name}, ${observance.scope}, ${observance.review}`}
     >
       <View style={{ rowGap: theme.spacing.xs }}>
         <View
@@ -58,14 +57,25 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
           <Text variant="h3" style={{ flexShrink: 1 }}>
             {observance.name}
           </Text>
-          <DatePill date={date} />
+          {date ? (
+            <DatePill date={date} />
+          ) : (
+            <Chip label="Lunar calendar" variant="neutral" icon="nights-stay" />
+          )}
         </View>
 
-        <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Public" variant="public" />
           <Chip
-            label={observance.verification === 'verified' ? 'Verified' : 'Provisional'}
-            variant={observance.verification === 'verified' ? 'success' : 'warning'}
+            label={observance.review === 'reviewed' ? 'Reviewed' : 'Provisional'}
+            variant={observance.review === 'reviewed' ? 'success' : 'warning'}
           />
         </View>
 
@@ -73,7 +83,10 @@ export function PublicOccasionCard({ observance, date, onPress }: PublicOccasion
           {observance.description}
         </Text>
 
-        <SourceLine name={observance.source.name} reviewed={observance.source.reviewed} />
+        <SourceLine
+          name={observance.sources[0]?.name ?? 'No source recorded'}
+          reviewed={observance.sources[0]?.reviewed}
+        />
       </View>
     </Card>
   );
@@ -88,16 +101,10 @@ export type PersonalDateCardProps = {
 /** Personal half: filled chip, person icon, reminder stated in words. */
 export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCardProps) {
   const theme = useTheme();
-  const reminder =
-    personalDate.reminderDaysBefore === 0
-      ? 'Reminder on the day'
-      : `Reminder ${personalDate.reminderDaysBefore} day${personalDate.reminderDaysBefore === 1 ? '' : 's'} before`;
+  const reminder = reminderLabel(personalDate.reminderDaysBefore);
 
   return (
-    <Card
-      onPress={onPress}
-      accessibilityLabel={`${personalDate.name}, private, ${reminder}`}
-    >
+    <Card onPress={onPress} accessibilityLabel={`${personalDate.name}, private, ${reminder}`}>
       <View style={{ rowGap: theme.spacing.xs }}>
         <View
           style={{
@@ -113,13 +120,24 @@ export function PersonalDateCard({ personalDate, date, onPress }: PersonalDateCa
           <DatePill date={date} />
         </View>
 
-        <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Personal" variant="personal" />
           {personalDate.relationship ? <Chip label={personalDate.relationship} variant="neutral" /> : null}
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xxs }}>
-          <MaterialIcons name="notifications-none" size={14} color={theme.colors.textMuted} />
+          <MaterialIcons
+            name={personalDate.reminderDaysBefore === null ? 'notifications-off' : 'notifications-none'}
+            size={14}
+            color={theme.colors.textMuted}
+          />
           <Text variant="caption" color="textMuted">
             {reminder} · stored on this device
           </Text>
@@ -148,7 +166,15 @@ export function IntersectionRow({ personalName, observanceName, date, note, onPr
   return (
     <Card onPress={onPress} accessibilityLabel={`${personalName} falls on ${observanceName}. ${note}`}>
       <View style={{ rowGap: theme.spacing.xs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs, flexWrap: 'wrap', rowGap: theme.spacing.xxs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: theme.spacing.xs,
+            flexWrap: 'wrap',
+            rowGap: theme.spacing.xxs,
+          }}
+        >
           <Chip label="Personal" variant="personal" />
           <MaterialIcons name="add" size={14} color={theme.colors.textMuted} />
           <Chip label="Public" variant="public" />

@@ -9,14 +9,21 @@
 
 export type ISODate = string; // 'YYYY-MM-DD'
 
+/** Split a stored date into numbers, or throw. Callers pass validated values. */
+function parts(iso: ISODate): { year: number; month: number; day: number } {
+  const [year, month, day] = iso.split('-').map(Number);
+  if (!year || !month || !day) throw new Error(`Not a stored date: ${iso}`);
+  return { year, month, day };
+}
+
 export function toISO(year: number, month: number, day: number): ISODate {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Whole days from today (device-local calendar day) to the given date. */
 export function daysUntil(iso: ISODate): number {
-  const [y, m, d] = iso.split('-').map(Number);
-  const target = Date.UTC(y, m - 1, d);
+  const { year, month, day } = parts(iso);
+  const target = Date.UTC(year, month - 1, day);
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target - today) / 86400000);
@@ -41,8 +48,8 @@ export function relativeLabel(iso: ISODate): string {
 }
 
 export function formatLongDate(iso: ISODate, locale = 'en-GB'): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
+  const { year, month, day } = parts(iso);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -52,8 +59,8 @@ export function formatLongDate(iso: ISODate, locale = 'en-GB'): string {
 }
 
 export function formatMediumDate(iso: ISODate, locale = 'en-GB'): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
+  const { year, month, day } = parts(iso);
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',

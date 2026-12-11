@@ -7,6 +7,7 @@ import { Card } from '../components/Card';
 import { SectionHeader } from '../components/SectionHeader';
 import { StateView } from '../components/StateView';
 import { InlineBanner } from '../components/InlineBanner';
+import { PersonalDateCardSkeleton } from '../components/Skeleton';
 
 /**
  * Internal screen: every system and edge state in one place, live.
@@ -18,15 +19,7 @@ import { InlineBanner } from '../components/InlineBanner';
  * It ships behind Settings → System & edge states and is not a user destination.
  */
 
-function Specimen({
-  label,
-  note,
-  children,
-}: {
-  label: string;
-  note: string;
-  children: React.ReactNode;
-}) {
+function Specimen({ label, note, children }: { label: string; note: string; children: React.ReactNode }) {
   const theme = useTheme();
 
   return (
@@ -64,8 +57,8 @@ export function SystemStatesScreen() {
       <View style={{ rowGap: theme.spacing.xxs }}>
         <Text variant="h2">System &amp; edge states</Text>
         <Text variant="callout" color="textMuted">
-          Internal screen. Each state is the component the app actually renders, not a mock — what
-          you see here is what a user sees when the condition occurs.
+          Internal screen. Each state is the component the app actually renders, not a mock — what you see
+          here is what a user sees when the condition occurs.
         </Text>
       </View>
 
@@ -105,6 +98,19 @@ export function SystemStatesScreen() {
       </View>
 
       <View style={{ rowGap: theme.spacing.md }}>
+        <SectionHeader title="Loading" />
+        <Specimen
+          label="Loading · skeleton"
+          note="Placeholders that mirror the card they stand in for, so nothing jumps when data lands. Static under reduced motion."
+        >
+          <View style={{ rowGap: theme.spacing.sm, padding: theme.spacing.sm }}>
+            <PersonalDateCardSkeleton />
+            <PersonalDateCardSkeleton />
+          </View>
+        </Specimen>
+      </View>
+
+      <View style={{ rowGap: theme.spacing.md }}>
         <SectionHeader title="Nothing here yet" />
         <Specimen label="Empty · My Dates" note="The first-run state on a device with no personal dates.">
           <StateView
@@ -116,7 +122,10 @@ export function SystemStatesScreen() {
             secondaryLabel="Import from contacts later"
           />
         </Specimen>
-        <Specimen label="Empty · Search" note="No match is not an error. Offer the nearest thing and a report route.">
+        <Specimen
+          label="Empty · Search"
+          note="No match is not an error. Offer the nearest thing and a report route."
+        >
           <StateView
             icon="search-off"
             title="Nothing matches “harvest”"
@@ -157,7 +166,7 @@ export function SystemStatesScreen() {
         </Specimen>
         <Specimen
           label="Permission · notifications denied"
-          note="Denied is a supported state, not a failure. Reminders degrade to in-app only."
+          note="The shape shown in Settings when notifications are blocked. Reminders degrade to in-app only; nothing is lost."
         >
           <StateView
             icon="notifications-off"
@@ -173,10 +182,9 @@ export function SystemStatesScreen() {
 
       <Card tone="high">
         <Text variant="caption" color="textSecondary">
-          Not built yet, and intentionally: skeleton loaders (there is no network data to load),
-          payment failure states (nothing is sold), and empty-calendar onboarding (the calendar is
-          seeded from content once the index ships). Each arrives with the feature that can produce
-          it, so no state exists that cannot be reached.
+          Not built yet, and intentionally: payment failure states (nothing is sold), and empty-calendar
+          onboarding (the calendar is seeded from content once the index ships). Each arrives with the feature
+          that can produce it, so no state exists that cannot be reached.
         </Text>
       </Card>
     </ScrollView>

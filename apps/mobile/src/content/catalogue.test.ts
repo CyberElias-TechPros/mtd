@@ -1,0 +1,124 @@
+/**
+ * The catalogue's own rules, enforced.
+ *
+ * Content rots quietly: a link dies, a record loses its source, a country is
+ * claimed without a record behind it. These tests are cheap and they make the
+ * three promises in `catalogue.ts` mechanical rather than aspirational:
+ *
+ *   every record cites an openable source · reviewed means reviewed ·
+ *   a small honest set, not a claim of global coverage
+ */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  BUNDLED_IDEAS,
+  BUNDLED_OBSERVANCES,
+  CATALOGUE_VERSION,
+  COUNTRIES,
+  COUNTRY_NAMES,
+} from './catalogue.ts';
+import { coverageStats, occurrenceInYear } from '../domain/observance.ts';
+
+/** Every host a source may point at. Anything else is a link nobody checked. */
+const ALLOWED_HOSTS = ['www.un.org', 'www.who.int', 'www.unesco.org', 'www.fao.org', 'en.wikipedia.org'];
+
+const codes = new Set(COUNTRIES.map((country) => country.code));
+
+test('ids are unique, and the version is a string a cache can compare', () => {
+  const ids = BUNDLED_OBSERVANCES.map((o) => o.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate id');
+  assert.equal(typeof CATALOGUE_VERSION, 'string');
+  assert.equal(new Set(BUNDLED_IDEAS.map((i) => i.id)).size, BUNDLED_IDEAS.length);
+});
+
+test('every record cites at least one source, and every source is openable', () => {
+  for (const observance of BUNDLED_OBSERVANCES) {
+    assert.ok(observance.sources.length >= 1, `${observance.id} has no source`);
+
+    for (const source of observance.sources) {
+      const url = new URL(source.url);
+      assert.equal(url.protocol, 'https:', `${observance.id} has a non-https source`);
+      assert.ok(
+        ALLOWED_HOSTS.includes(url.host),
+        `${observance.id} cites ${url.host}, which is not allowlisted`,
+      );
+      assert.ok(source.name.trim().length > 0, `${observance.id} has an unnamed source`);
+      assert.ok(source.type.trim().length > 0, `${observance.id} has an untyped source`);
+      assert.match(source.reviewed, /^\d{4}-\d{2}-\d{2}$/);
+      assert.doesNotMatch(
+        `${source.name} ${source.type}`.toLowerCase(),
+        /pending|todo|tbd/,
+        `${observance.id} points at an unwritten source`,
+      );
+    }
+  }
+});
+
+test('scope and countries agree with each other', () => {
+  for (const observance of BUNDLED_OBSERVANCES) {
+    for (const code of observance.countries) {
+      assert.ok(codes.has(code), `${observance.id} names ${code}, which is not in COUNTRIES`);
+      assert.ok(COUNTRY_NAMES[code], `${observance.id} names ${code} with no name`);
+    }
+
+    // `countries` means "where this is a public holiday or officially kept",
+    // so an international day may list the places that close for it. Coverage
+    // counts national and regional records only, which is where the two would
+    // otherwise blur.
+    if (observance.scope !== 'international') {
+      assert.ok(observance.countries.length > 0, `${observance.id} is national but names no country`);
+    }
+  }
+});
+
+test('every computable rule resolves for the next five years', () => {
+  for (const observance of BUNDLED_OBSERVANCES) {
+    if (observance.dateRule.kind === 'lunar') {
+      assert.equal(observance.review, 'provisional', `${observance.id} cannot be reviewed accurately`);
+      continue;
+    }
+
+    for (let year = 2026; year <= 2030; year += 1) {
+      const date = occurrenceInYear(observance.dateRule, year);
+      assert.ok(date, `${observance.id} has no date in ${year}`);
+      assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(date.startsWith(String(year)), `${observance.id} returned ${date} for ${year}`);
+    }
+  }
+});
+
+test('descriptions are prose, not placeholders', () => {
+  for (const observance of BUNDLED_OBSERVANCES) {
+    assert.ok(observance.description.length >= 40, `${observance.id} description is too thin`);
+    assert.ok(observance.description.length <= 400, `${observance.id} description is an essay`);
+    assert.ok(observance.dateRuleText.length >= 8, `${observance.id} does not explain its date`);
+    assert.doesNotMatch(observance.description, /\b(lorem|placeholder|sample text)\b/i);
+  }
+});
+
+test('coverage is honest about the world, not just about the bundle', () => {
+  const stats = coverageStats(BUNDLED_OBSERVANCES, COUNTRIES);
+
+  assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
+  assert.equal(stats.reviewed + stats.provisional, stats.total);
+  assert.equal(stats.countriesInWorld, 195);
+  assert.ok(stats.shareOfWorld > 0.05, 'the bundle covers something');
+  assert.ok(stats.shareOfWorld < 0.2, 'and it does not claim the world');
+  assert.ok(stats.unsupportedRules >= 1, 'lunar records are counted, not hidden');
+  assert.ok(
+    stats.byCountry.every((entry) => entry.count >= 1),
+    'a country appears only because it has a record',
+  );
+});
+
+test('ideas offer a no-cost option and stay separate from dates', () => {
+  assert.ok(BUNDLED_IDEAS.length >= 6);
+  assert.ok(
+    BUNDLED_IDEAS.some((idea) => idea.budget === 'No cost'),
+    'the Ideas screen promises a no-cost option',
+  );
+  for (const idea of BUNDLED_IDEAS) {
+    assert.ok(idea.detail.length >= 30, `${idea.id} is a slogan, not an idea`);
+    assert.ok(['low', 'medium', 'high'].includes(idea.effort));
+  }
+});
