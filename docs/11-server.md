@@ -139,6 +139,33 @@ first place to look when a reminder did not arrive.
 is a Next.js project on the same repository. Both track this branch until the
 work lands on `main`, at which point the production branch is `main`.
 
+Three details that are easy to lose an afternoon to:
+
+- **Deployment protection.** Team projects default to SSO protection on every
+  deployment *except* those behind a custom domain. That is why the API must be
+  reached at `api.mtd.name.ng` and not at its `*.vercel.app` alias: the alias
+  answers a bot with a login page, and a cron job cannot click it.
+- **The apex is bound to this branch** while the work is on it, so the domain
+  follows the branch alias rather than `main`. Re-point it when the branch is
+  merged.
+- **`mtd-site`** still exists and no longer holds the apex; it is kept as a
+  preview of the static pages only, and can be deleted without losing anything.
+
+### DNS, as the account needs it
+
+Hostnames live in Cloudflare for `mtd.name.ng`. Cloudflare's proxy is on for the
+apex today; records added for the API should be **DNS only** (grey cloud), which
+is what Vercel expects for a subdomain it terminates TLS for.
+
+| Type | Name | Value | Proxy |
+|---|---|---|---|
+| CNAME | `api` | `cname.vercel-dns.com` | DNS only |
+| CNAME | `www` | `cname.vercel-dns.com` | DNS only |
+| A / CNAME | `@` | `216.198.79.1` or `cname.vercel-dns.com` | as it is |
+
+Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
+live the moment `misconfigured` turns false.
+
 ## Running it
 
 ```bash
