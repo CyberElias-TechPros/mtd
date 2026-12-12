@@ -76,6 +76,7 @@ class PostgresDb implements Db {
   readonly #urls: string[];
   #pool: PgLike | null = null;
   #chosen: string | null = null;
+  #lastError: unknown = null;
 
   constructor(urls: string[]) {
     this.#urls = urls;
@@ -103,6 +104,7 @@ class PostgresDb implements Db {
         return pool;
       } catch (error) {
         lastError = error;
+        this.#lastError = error;
         await pool.end().catch(() => undefined);
       }
     }
@@ -121,6 +123,33 @@ class PostgresDb implements Db {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Why the last probe failed — for the status page, behind the cron secret.
+   *
+   * A deployment that says only "unreachable" costs an afternoon: the answer is
+   * usually one of four words (`ENOTFOUND` wrong host, `ECONNREFUSED` wrong
+   * port, `28P01` wrong password, a certificate error), and each has exactly one
+   * fix. Nothing here can leak the password: the connection string is never
+   * echoed, only the hostnames it named.
+   */
+  get failure(): DbFailure | null {
+    if (!this.#lastError) return null;
+    const error = this.#lastError as { code?: unknown; message?: unknown };
+    const message = String(error.message ?? error).replace(/\/\/[^@\s]*@/g, '//***@');
+    return {
+      attempted: this.#urls.map((url) => {
+        try {
+          const parsed = new URL(url);
+          return `${parsed.hostname}:${parsed.port || '5432'}`;
+        } catch {
+          return 'unparseable-url';
+        }
+      }),
+      code: typeof error.code === 'string' ? error.code : null,
+      message: message.slice(0, 240),
+    };
   }
 
   async all<T extends Row = Row>(sql: string, params: readonly unknown[] = []): Promise<T[]> {
@@ -180,6 +209,24 @@ export function postgresCandidates(value: string | undefined): string[] {
     .split(',')
     .map((entry) => entry.trim())
     .filter((entry) => entry.startsWith('postgres'));
+}
+
+export interface DbFailure {
+  /** Every host:port the deployment tried, in order. */
+  attempted: string[];
+  /** The driver's error code, when it has one: ENOTFOUND, 28P01, … */
+  code: string | null;
+  message: string;
+}
+
+/**
+ * The failure behind `unreachable`, or null when there is nothing to explain.
+ *
+ * Only populated for the Postgres driver: a SQLite fallback that cannot open its
+ * file has already thrown by the time anyone asks.
+ */
+export function dbFailure(): DbFailure | null {
+  return instance instanceof PostgresDb ? instance.failure : null;
 }
 
 export function getDb(): Db {

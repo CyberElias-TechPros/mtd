@@ -1,4 +1,4 @@
-import { getDb } from '@/lib/db';
+import { dbFailure, getDb } from '@/lib/db';
 import { mailTransport } from '@/lib/mail';
 import { pushConfigured } from '@/lib/push';
 
@@ -18,14 +18,17 @@ async function health() {
     await db.get('SELECT 1 AS ok');
     return db.driver;
   } catch {
-    return 'unreachable';
+    // The code, not the hostnames: `28P01` says the password is wrong without
+    // telling a stranger which database this is.
+    const code = dbFailure()?.code;
+    return code ? `unreachable \u00b7 ${code}` : 'unreachable';
   }
 }
 
 export default async function Home() {
   const driver = await health();
   const rows: Array<[string, string]> = [
-    ['Database', driver === 'unreachable' ? 'unreachable' : `${driver} · connected`],
+    ['Database', driver.startsWith('unreachable') ? driver : `${driver} · connected`],
     ['Mail', mailTransport() === 'resend' ? 'Resend' : 'not configured (messages are logged)'],
     ['Push', pushConfigured() ? 'VAPID keys present' : 'not configured'],
     ['Worker', process.env.CRON_SECRET ? 'secret set' : 'no secret — /api/cron/reminders is closed'],
