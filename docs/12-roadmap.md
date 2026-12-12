@@ -42,17 +42,21 @@ cannot, the step says what to look at and what a failure looks like.
 
 ### 1.2 What is not, in the order it blocks things
 
-1. **`api.mtd.name.ng` does not answer.** The record is proxied (orange) in
-   Cloudflare; every request to it fails at the edge while the apex — same zone,
-   same settings — serves Vercel fine. Nothing that needs the server can be
-   tested until this is grey-clouded.
+1. ~~**`api.mtd.name.ng` does not answer.**~~ **Done.** The record was proxied;
+   grey clouding it fixed TLS. The database then failed for a second, unrelated
+   reason — `pg` lets `?sslmode=require` override the TLS settings in the code,
+   which surfaces as `SELF_SIGNED_CERT_IN_CHAIN` on a deployment that looks
+   perfectly configured (`docs/11-server.md` §"The connection string"). The
+   status page now reads `postgres · connected`, and `/api/auth/session` answers
+   `{"signedIn":false}` out of the real `sessions` table.
 2. **No mail.** `RESEND_API_KEY` is unset, `mtd.name.ng` is not verified in
    Resend. Sign-in links are written to the deployment log instead of sent, so
    sessions, the vault, the console and email reminders are all unreachable in
-   practice even though they are built.
-3. **Nothing on the server has been exercised once.** No sign-in, no vault round
+   practice even though they are built. This is the one thing left that blocks
+   Phase 3.
+3. **Nothing on the server has been exercised yet.** No sign-in, no vault round
    trip, no reminder delivered, no cron run observed. The code is tested against
-   SQLite; the deployment has never been asked to do its job.
+   SQLite; the deployment has now proved it can reach Postgres, and nothing more.
 4. **Android has never been built by EAS or submitted.** No keystore, no Play
    Console, no $25, no internal track.
 5. **Google's clock.** A personal developer account created after 13 November
@@ -648,8 +652,9 @@ terms into one record.
 | `www` → 301 → apex | **Verified** | fetched `www` and was redirected |
 | The deployed CSP allows `api.mtd.name.ng` and nothing else | **Verified** | the deployment's route table |
 | Both projects build and deploy | **Verified** | `dpl_Ez9Z35WBbkwMcK1ZftT57TNkfhn6`, `dpl_3e126aAb1z9V4geCqsycWuDA4Qum`, both READY |
-| `api.mtd.name.ng` answers | **No** | fails at the Cloudflare edge; grey-cloud first (Phase 1) |
-| The database is reachable from Vercel | **Unknown** | needs Phase 1, then the health page |
+| `api.mtd.name.ng` answers | **Verified** | grey-clouded; the status page answers |
+| The database is reachable from Vercel | **Verified** | `postgres · connected`, and `/api/auth/session` reads the real `sessions` table |
+| The nine tables exist, with the right shapes | **Verified** | `information_schema` lists all nine; column counts 4–11 as designed |
 | Mail sends | **Unknown** | needs Phase 2 |
 | A reminder arrives once | **Unknown** | needs Phase 3.4 |
 | Push round-trips | **Unknown** | needs Phase 3.5 |

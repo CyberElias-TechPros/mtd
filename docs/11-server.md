@@ -186,6 +186,10 @@ Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
 live the moment `misconfigured` turns false. `https://api.mtd.name.ng/` is the
 page that answers with the database, mail and push status in words.
 
+**As it stands:** grey-clouded, answering, and reading `postgres · connected` from
+`eu-west-2`. Mail is the one row still red, because `RESEND_API_KEY` does not
+exist yet — everything else on that page is green.
+
 ### The connection string, and the one parameter that breaks it
 
 Paste what Supabase prints, `?sslmode=require` and all, because the code strips
