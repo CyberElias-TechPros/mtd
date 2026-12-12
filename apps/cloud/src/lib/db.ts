@@ -90,7 +90,7 @@ class PostgresDb implements Db {
 
     for (const url of this.#urls) {
       const pool = new Pool({
-        connectionString: url,
+        connectionString: withoutSslMode(url),
         max: 5,
         connectionTimeoutMillis: 8_000,
         // Supabase presents a managed certificate the public roots do not sign;
@@ -204,6 +204,33 @@ let instance: Db | null = null;
  * on a deployment nobody can test from a sandbox. Two candidates and a connect
  * probe turn that into a non-event.
  */
+/**
+ * Strips `sslmode` (and its sibling `ssl`) from a Postgres URL, because they
+ * silently defeat the TLS setting three lines above them.
+ *
+ * `pg` merges a parsed connection string *over* the object it is given, so a
+ * URL ending in `?sslmode=require` replaces this file's `ssl` option with one
+ * built from the string. Since pg 8.16 that is libpq's `require`, which *does*
+ * verify the chain — and Supabase's pooler presents a chain the Node runtime
+ * cannot complete. The result is every query failing with
+ * `SELF_SIGNED_CERT_IN_CHAIN` on a deployment that looks correctly configured,
+ * which is precisely the afternoon this project does not have to spare.
+ *
+ * Supabase's dashboard prints `?sslmode=require`; people paste it. Rather than
+ * ask them not to, the parameter is removed here so the opinion in this file is
+ * the one that applies: TLS, always, against a host that is named in the URL.
+ */
+export function withoutSslMode(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.delete('sslmode');
+    parsed.searchParams.delete('ssl');
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function postgresCandidates(value: string | undefined): string[] {
   return (value ?? '')
     .split(',')

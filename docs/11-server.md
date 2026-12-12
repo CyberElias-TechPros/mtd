@@ -186,6 +186,30 @@ Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
 live the moment `misconfigured` turns false. `https://api.mtd.name.ng/` is the
 page that answers with the database, mail and push status in words.
 
+### The connection string, and the one parameter that breaks it
+
+Paste what Supabase prints, `?sslmode=require` and all, because the code strips
+it — `withoutSslMode()` in `src/lib/db.ts`. The reason is worth knowing before it
+costs an afternoon again: `pg` merges a parsed connection string *over* the object
+it is handed, so that parameter replaces the `ssl` option this repository sets
+deliberately, and since pg 8.16 `require` means "verify the certificate chain".
+Supabase's pooler presents a chain the Node runtime cannot complete, so every
+query fails with `SELF_SIGNED_CERT_IN_CHAIN` on a deployment whose configuration
+looks entirely correct.
+
+When the status page says `Database unreachable`, read the reason instead of
+guessing:
+
+```
+https://api.mtd.name.ng/?diagnose=<CRON_SECRET>
+```
+
+It prints the hosts that were tried, the driver's error code, and the driver's own
+sentence. `28P01` is a wrong password, `ENOTFOUND` a wrong host, `ECONNREFUSED` a
+wrong port, `SELF_SIGNED_CERT_IN_CHAIN` the parameter above. Without the secret in
+the URL the page says only `unreachable · <code>`, which is enough to tell a
+stranger nothing they can use.
+
 ## A CDN in front of a CDN
 
 Cloudflare already sits in front of the apex, so the question that keeps arriving
