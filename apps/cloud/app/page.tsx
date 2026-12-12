@@ -1,6 +1,7 @@
 import { dbFailure, getDb } from '@/lib/db';
 import { mailTransport } from '@/lib/mail';
 import { pushConfigured } from '@/lib/push';
+import { safeEqual } from '@/lib/tokens';
 
 /**
  * The front door of a deployment that mostly has no front door.
@@ -25,8 +26,28 @@ async function health() {
   }
 }
 
-export default async function Home() {
+/**
+ * The failure, in full, for whoever holds the cron secret.
+ *
+ * A JSON endpoint was tried first and it is the wrong place: an operator is
+ * already looking at this page, and a 503 with a body is invisible in most of
+ * the ways people read a URL.
+ */
+function diagnose() {
+  const failure = dbFailure();
+  if (!failure) return null;
+  return [
+    ['Tried', failure.attempted.join(', ') || 'nothing — DATABASE_URL is empty'],
+    ['Code', failure.code ?? 'none'],
+    ['Message', failure.message],
+  ] as Array<[string, string]>;
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ diagnose?: string }> }) {
   const driver = await health();
+  const asked = (await searchParams).diagnose;
+  const secret = process.env.CRON_SECRET;
+  const explanation = driver.startsWith('unreachable') && asked && secret && safeEqual(asked, secret) ? diagnose() : null;
   const rows: Array<[string, string]> = [
     ['Database', driver.startsWith('unreachable') ? driver : `${driver} · connected`],
     ['Mail', mailTransport() === 'resend' ? 'Resend' : 'not configured (messages are logged)'],
@@ -72,6 +93,26 @@ export default async function Home() {
           ))}
         </tbody>
       </table>
+
+      {explanation ? (
+        <div style={{ margin: '0 0 2rem', padding: '1rem 1.1rem', border: '1px solid #E3D2C5', borderLeft: '3px solid #AF4326', fontSize: '.9rem' }}>
+          <p style={{ margin: '0 0 .6rem', font: '600 .72rem/1.4 system-ui', letterSpacing: '.1em', textTransform: 'uppercase', color: '#7C2B16' }}>
+            Why the database is unreachable
+          </p>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <tbody>
+              {explanation.map(([label, value]) => (
+                <tr key={label}>
+                  <th scope="row" style={{ textAlign: 'left', width: '22%', padding: '.3rem 0', font: '600 .8rem/1.5 system-ui', color: '#6B5750', verticalAlign: 'top' }}>
+                    {label}
+                  </th>
+                  <td style={{ padding: '.3rem 0', fontFamily: 'ui-monospace, monospace', wordBreak: 'break-word' }}>{value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
 
       <p style={{ color: '#6B5750', fontSize: '.95rem' }}>
         The review console lives at <a href="/admin" style={{ color: '#7C2B16' }}>/admin</a> and opens
