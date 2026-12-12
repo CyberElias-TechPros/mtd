@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "verify:android": "expo prebuild --platform android --no-install && node scripts/assert-android-manifest.mjs",
     "tokens:write": "node --no-warnings scripts/export-design-tokens.mjs",
-    "tokens:check": "node --no-warnings scripts/export-design-tokens.mjs --check"
+    "tokens:check": "node --no-warnings scripts/export-design-tokens.mjs --check",
+    "build:web": "node scripts/build-web.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",
@@ -33,6 +34,7 @@
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linear-gradient": "~58.0.4",
+    "expo-linking": "~58.0.17",
     "expo-navigation-bar": "~58.0.4",
     "expo-notifications": "~58.1.11",
     "expo-splash-screen": "~58.0.15",

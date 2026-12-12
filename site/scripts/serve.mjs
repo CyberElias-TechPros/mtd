@@ -1,73 +1,116 @@
 /**
- * A local server that behaves like Vercel's static hosting, so the pages can be
- * reviewed before they are deployed.
+ * A local server that behaves like Vercel's hosting, so the deployment can be
+ * reviewed before it goes out.
  *
- * It exists because the one thing a static site gets wrong is the thing you
- * cannot see in a file browser: `/privacy` is not `/privacy.html`. Vercel's
- * `cleanUrls` maps the first to the second, and this does the same, so a broken
- * link is caught here rather than by a store reviewer.
+ * It exists because the things a static site gets wrong are the things you
+ * cannot see in a file browser. `/privacy` is not `/privacy.html`; a deep link
+ * into the app is not a file at all; and the Content-Security-Policy that will
+ * be enforced on the real domain is invisible locally. This reproduces all
+ * three, so a broken link is caught here rather than by a store reviewer.
  *
- *   node site/scripts/serve.mjs [port]
+ *   node site/scripts/serve.mjs [port] [dir]
+ *
+ * With no `dir` it serves `site/` — the pages on their own, as the old
+ * deployment did. Point it at `apps/mobile/dist` to serve what actually ships:
+ * the app at `/`, the pages beside it, both under the deployment's own policy.
  */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { join, extname, normalize, dirname } from 'node:path';
+import { join, extname, normalize, dirname, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const here = dirname(fileURLToPath(import.meta.url));
+const defaultRoot = join(here, '..');
 const port = Number(process.argv[2] ?? 4173);
+const root = resolvePath(process.argv[3] ?? defaultRoot);
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
 };
+
+// The pages need no scripts and no inline styles, so they get the strict policy.
+// The app is a React Native Web bundle: one external script, but inline style
+// attributes are how it draws, so `style-src` has to allow them. `script-src`
+// stays `'self'` in both — nothing is ever eval'd or inlined as code.
+const PAGE_CSP =
+  "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const APP_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const exists = async (path) => {
+  try {
+    return await stat(path);
+  } catch {
+    return null;
+  }
+};
+
+const isApp = Boolean(await exists(join(root, '_expo')));
 
 async function resolve(pathname) {
   // No traversal: normalise, then refuse anything that escaped the root.
   const clean = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   const target = join(root, clean);
 
-  try {
-    const info = await stat(target);
-    if (info.isDirectory()) return { file: join(target, 'index.html'), status: 200 };
+  const info = await exists(target);
+  if (info?.isDirectory()) {
+    const index = join(target, 'index.html');
+    if (await exists(index)) return { file: index, status: 200 };
+  } else if (info) {
     return { file: target, status: 200 };
-  } catch {
-    // cleanUrls: /privacy -> privacy.html
-    if (extname(target) === '') {
-      try {
-        const html = `${target}.html`;
-        await stat(html);
-        return { file: html, status: 200 };
-      } catch {
-        /* fall through to 404 */
-      }
-    }
-    return { file: join(root, '404.html'), status: 404 };
   }
+
+  // cleanUrls: /privacy -> privacy.html
+  if (extname(target) === '') {
+    const html = `${target}.html`;
+    if (await exists(html)) return { file: html, status: 200 };
+  }
+
+  // A deep link into the app (/calendar) is not a file: the shell loads and the
+  // app routes itself. This is the rewrite in vercel.json, reproduced.
+  if (isApp) {
+    const shell = join(root, 'index.html');
+    if (await exists(shell)) return { file: shell, status: 200 };
+  }
+
+  const notFound = join(root, '404.html');
+  if (await exists(notFound)) return { file: notFound, status: 404 };
+  return { file: null, status: 404 };
 }
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
   const { file, status } = await resolve(decodeURIComponent(url.pathname));
 
+  if (!file) {
+    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Not found.');
+    return;
+  }
+
   try {
     const body = await readFile(file);
+    const immutable = /[\\/](_expo|assets)[\\/]/.test(file);
     response.writeHead(status, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      // The same header Vercel sends. Inline styles and scripts are refused here
-      // too, so a page that works locally will work once deployed.
-      'Content-Security-Policy':
-        "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-store',
+      'Content-Security-Policy': isApp ? APP_CSP : PAGE_CSP,
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     });
     response.end(body);
   } catch {
@@ -77,5 +120,6 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`mtd.name.ng (local) → http://localhost:${port}`);
+  const what = isApp ? 'the deployment — app at /, pages beside it' : 'the pages on their own';
+  console.log(`mtd.name.ng (local) → http://localhost:${port} — ${what}`);
 });

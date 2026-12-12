@@ -28,6 +28,8 @@
   --gold-tint: #f6e8c9;
   --teal: #0e5e55;
   --teal-tint: #dcebe6;
+  --cta-bg: #af4326;
+  --cta-fg: #ffffff;
   --shadow-soft: 0 8px 16px rgba(58, 30, 18, 0.08);
   --shadow-lifted: 0 16px 28px rgba(58, 30, 18, 0.14);
 
@@ -56,6 +58,8 @@
     --gold-tint: #3a2e17;
     --teal: #79c7bb;
     --teal-tint: #1f3d39;
+    --cta-bg: #f2a88b;
+    --cta-fg: #3a1709;
     --shadow-soft: 0 8px 16px rgba(0, 0, 0, 0.3);
     --shadow-lifted: 0 16px 28px rgba(0, 0, 0, 0.42);
   }
@@ -174,6 +178,44 @@ body {
 .nav a[aria-current='page'] {
   color: var(--ember-strong);
   border-bottom-color: var(--ember);
+}
+
+/* The door to the app. It is the only button on the site, and it is the point. */
+.cta,
+.nav a.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.cta {
+  padding: 12px 22px;
+  font-size: 16px;
+}
+
+.nav a.nav-cta:hover,
+.nav a.nav-cta:focus-visible,
+.cta:hover,
+.cta:focus-visible {
+  color: var(--cta-fg);
+  border-bottom-color: transparent;
+  filter: brightness(1.07);
+}
+
+.cta:focus-visible,
+.nav a.nav-cta:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* ---------- type ---------- */

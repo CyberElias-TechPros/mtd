@@ -36,67 +36,72 @@ five-minute setting nobody has set yet.
 
 ---
 
-## 0b. Three things, three homes
+## 0b. Two things, two homes
 
-"Hosting" means something different for each of the three artefacts in this
-repository, and only two of them belong on Vercel.
+"Hosting" means something different for each of the two artefacts here, and only
+one of them belongs on Vercel.
 
 | What | Runs on | Hosted by | Notes |
 | --- | --- | --- | --- |
-| **The app** (`apps/mobile`) | the user's phone | **Google Play** (and the App Store later) | A native build distributed as an `.aab`. There is no server, so there is nothing to host |
-| **The website** (`site/`) | `https://mtd.name.ng` | **Vercel**, static | Five files, no build step, no dependencies |
-| **The web preview** (`apps/mobile`, exported for web) | `https://preview.mtd.name.ng` (suggested) | **Vercel**, static | Optional. A way to show someone the app before there is a Play listing |
+| **The product** — the app, and the website that is the app | the user's phone, and `https://mtd.name.ng` | **Google Play**, and **Vercel** for the web build | One Expo codebase, two targets. The web build ships from the same project |
+| **The pages** — privacy, terms, support, about | `https://mtd.name.ng/{privacy,terms,support,about}` | The same Vercel project | Static files, no build step, copied into the deployment by the build |
 
-The distinction matters for one commercial reason and one honest one. Commercially,
-a web build cannot be a Play listing: it has no installer, no reminders, and no
-reason for a store to carry it. Honestly, the web build is **not the product** —
-it swaps SQLite for the browser's `localStorage` and reports reminders as
-unsupported, because browsers cannot deliver a notification after the tab closes.
-It is a demo, and it should be labelled one.
-
-### Project A — the website
+### One Vercel project: `mtd.name.ng`
 
 | Vercel field | Value |
 | --- | --- |
-| Project name | `mtd-site` |
-| **Root Directory** | **`site`** |
-| **Framework Preset** | **Other** |
-| **Build Command** | *(empty — delete the default `npm run build`)* |
-| **Output Directory** | *(empty — leave the default)* |
-| **Install Command** | *(empty)* |
-| Node.js Version | 22.x (nothing runs, but pin it) |
-
-`site/vercel.json` supplies `cleanUrls`, the security headers and the CSP, so
-`/privacy` works without the `.html` and nothing on the domain can load a script.
-
-### Project B — the web preview (optional)
-
-| Vercel field | Value |
-| --- | --- |
-| Project name | `mtd-web` |
+| Project name | `mtd` |
 | **Root Directory** | **`apps/mobile`** |
 | **Framework Preset** | **Other** — *not* "Expo" |
-| **Build Command** | `npx expo export --platform web --output-dir dist` |
+| **Build Command** | `node scripts/build-web.mjs` |
 | **Output Directory** | `dist` |
 | **Install Command** | `npm ci` |
 | Node.js Version | 22.x (`engines` requires ≥ 22.5) |
 
-`apps/mobile/vercel.json` already contains the build, output, install, rewrite and
-`noindex` header, so the dashboard only needs the root directory and the preset —
-the rest is read from the file.
+What deploys out of that build:
+
+```text
+/            the app (the web export — one shell, client-side routing)
+/about       what Mark The Date is, and what the browser build can and cannot do
+/privacy     the policy, the same text the app carries offline
+/terms       the terms
+/support     what to write to, and what happens next
+/404         the page for a URL that is neither
+```
+
+`apps/mobile/vercel.json` holds the build, the output directory, the rewrite, the
+security headers and the CSP, so the dashboard needs only the root directory and
+the preset. The three things in that file that are not optional:
+
+- **The rewrite** to `/index.html`, with the pages excluded from it. The export is
+  a single page with a client-side router, so `/calendar` exists only in the
+  browser's history. Without the rewrite, a shared link to any screen is a 404;
+  with a careless rewrite, `/privacy` would serve the app instead of the policy a
+  store reviewer is trying to read.
+- **`style-src 'self' 'unsafe-inline'`.** React Native Web draws with inline
+  style attributes, so the app cannot run under the stricter policy the pages
+  alone shipped with. Scripts stay `'self'` — nothing is inlined as code, and the
+  pages still load no script at all.
+- **`cleanUrls`.** `/privacy`, never `/privacy.html`, because that is the URL in
+  the policy, in the app, and in both store consoles.
 
 The "Expo" preset is wrong here: it assumes a dev server and a framework adapter,
-and it will override the export. "Other" plus an explicit build command is the
-honest configuration, and it is the one that matches what `npm run check` already
-proves builds.
+and it overrides the export. "Other" plus the explicit build command is the
+honest configuration, and it is the one `npm run check` and `node
+site/scripts/check.mjs` already prove builds.
 
-Two details in that file are not optional:
+There is no second project and no site-level `vercel.json`: the pages ship inside
+the app's deployment, and a header edited in one place cannot drift from the
+other. Before the app came to `/`, `site/` was its own project with its own
+configuration and a stricter CSP — that configuration now lives in
+`apps/mobile/vercel.json`, where the deployment actually reads it.
 
-- **The rewrite** `/(.*) → /index.html`. The web export is a single page with a
-  client-side router, so `/calendar` and `/dates` exist only in the browser's
-  history. Without the rewrite, a shared link to any screen except `/` is a 404.
-- **`X-Robots-Tag: noindex`.** A half-product served from a public URL should not
-  turn up in search results next to the real listing.
+The web build is **not the phone app**, and the site says so on `/about` rather
+than hiding it: it swaps SQLite for the browser's `localStorage`, reminders are
+`unsupported` because browsers cannot deliver a notification after the tab
+closes, and export/restore is the only way data crosses between the two. That is
+a rendering of the same product, not a second one — which is why it can be the
+front door without being a false promise.
 
 ### Hosting the app itself
 

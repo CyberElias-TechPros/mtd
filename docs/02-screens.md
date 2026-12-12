@@ -111,9 +111,21 @@ Rules the shell holds:
 | Notification permission refused | Settings, reminder row | The date still exists; only the notification does not |
 | Date cannot be computed (lunar) | Explore, detail | Listed, not dated; the reason is stated |
 
-## 5. What the web shell would add (not built)
+## 5. The web build, and what it still lacks
 
-Specified, not implemented: a wide Explore with a persistent filter rail, a
-sidebar calendar with a detail column, and an editorial console for reviews.
-Mobile remains the product of record; the web shell is a rendering of the same
-data, not a second product. Conditions for building it are in docs/03 §7.
+**Built.** `https://mtd.name.ng` serves this app: same screens, same components,
+same content, exported with `expo export --platform web`. `/about`, `/privacy`,
+`/terms`, `/support` sit beside it as static pages. The deployment is described
+in docs/08 §0b.
+
+It is the same product rendering the same data, with two honest differences the
+interface states rather than hides:
+
+- the store is the browser's `localStorage`, so Settings says *"in this browser's
+  storage"* and export becomes the only way a copy leaves;
+- reminders report `unsupported`, because a browser cannot deliver one after the
+  tab closes. The row points at the phone app instead of pretending.
+
+Still specified and not built: the wide layout the web could justify — a
+persistent filter rail on Explore, a sidebar calendar with a detail column — and
+an editorial console for reviews. Conditions for those are in docs/03 §7.

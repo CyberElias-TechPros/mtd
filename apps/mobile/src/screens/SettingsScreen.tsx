@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
-import { Linking, ScrollView, Switch, View } from 'react-native';
+import { Linking, Platform, ScrollView, Switch, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import {
@@ -320,7 +320,11 @@ export function SettingsScreen() {
           <Row
             icon="phone-iphone"
             label="Where my dates live"
-            detail="A database on this device only"
+            detail={
+              Platform.OS === 'web'
+                ? 'In this browser’s storage — export a copy if it matters'
+                : 'A database on this device only'
+            }
             accent="teal"
           />
           <Row
@@ -493,8 +497,8 @@ export function SettingsScreen() {
           </ScrollView>
         </Card>
         <Text variant="caption" color="textMuted">
-          A share sheet arrives with the web shell. A copyable block works on every platform, including this
-          preview — and it is the same block Settings → Restore reads back.
+          A copyable block works on every platform — and it is the same block Settings → Restore reads back,
+          which is how a copy travels between this browser and a phone.
         </Text>
       </Sheet>
 

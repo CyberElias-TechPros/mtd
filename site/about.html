@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mark The Date — the dates that matter, kept on your phone</title>
+    <title>About — Mark The Date</title>
     <meta
       name="description"
       content="Birthdays, anniversaries and the days you would rather not forget, alongside public observances from 20 countries. No account, no sync, nothing leaves the device."
     />
-    <link rel="canonical" href="https://mtd.name.ng/" />
+    <link rel="canonical" href="https://mtd.name.ng/about" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/mark-512.png" />
     <link rel="stylesheet" href="/styles.css" />
@@ -18,7 +18,7 @@
       property="og:description"
       content="A calendar for the dates that are yours. No account, no sync, nothing leaves the device."
     />
-    <meta property="og:url" content="https://mtd.name.ng/" />
+    <meta property="og:url" content="https://mtd.name.ng/about" />
     <meta property="og:image" content="https://mtd.name.ng/icon-1024.png" />
     <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
@@ -45,7 +45,8 @@
           </span>
         </a>
         <nav class="nav" aria-label="Primary">
-          <a href="/" aria-current="page">Home</a>
+          <a class="nav-cta" href="/">Open the app</a>
+          <a href="/about" aria-current="page">About</a>
           <a href="/privacy">Privacy</a>
           <a href="/support">Support</a>
           <a href="/terms">Terms</a>
@@ -59,15 +60,21 @@
           <div class="hero-grid">
             <div>
               <p class="eyebrow">A calendar for the dates that are yours</p>
-              <h1>The dates that matter, kept on your phone.</h1>
+              <h1>The dates that matter, kept on your device.</h1>
               <p class="lede">
                 Birthdays, anniversaries, the days you would rather not forget — alongside public
                 observances from twenty countries. No account, no sync, and nothing leaves the
                 device to make it work.
               </p>
               <p class="actions">
-                <span class="pill pill--ember">Android · in preparation</span>
-                <span class="pill pill--teal">No account required</span>
+                <a class="cta" href="/">Open Mark The Date</a>
+                <span class="pill pill--teal">No install · no account</span>
+              </p>
+              <p class="muted stack">
+                <small>
+                  It opens in this browser, with your dates kept in this browser. The Android app is
+                  the same code with a phone's storage and reminders — <a href="#app">more below</a>.
+                </small>
               </p>
             </div>
 
@@ -99,7 +106,7 @@
               <p class="cover-line">accounts, uploads and trackers</p>
               <hr />
               <p class="cover-line">
-                Your dates live in a database on your phone. The only copy is the one you export
+                Your dates live in a database on your device. The only copy is the one you export
                 yourself.
               </p>
               <p class="cover-actions">
@@ -173,13 +180,52 @@
           </div>
         </section>
 
-        <section aria-labelledby="now">
-          <p class="eyebrow">Where it is</p>
-          <h2 id="now">In preparation for Google Play</h2>
+        <section aria-labelledby="web">
+          <p class="eyebrow">One app, two homes</p>
+          <h2 id="web">It runs here. Here is what "here" means.</h2>
           <p class="lede lede--wide">
-            The Android build is finished and being tested on real phones. When it is published, the
-            store link will appear here and nowhere else — there is no waitlist, because a waitlist
-            would need the one thing this product does not have: an account.
+            The same code runs in a browser and on an Android phone. Two things genuinely differ,
+            and pretending otherwise would be the kind of small lie that costs trust later.
+          </p>
+          <div class="grid">
+            <article class="card">
+              <p class="eyebrow">In this browser</p>
+              <h3>Your dates live in this browser's storage</h3>
+              <p class="muted">
+                Not on a server — there isn't one — but in this browser, on this device. Clearing
+                site data, or using a different browser, means starting again. Export gives you a
+                copy you can restore anywhere.
+              </p>
+            </article>
+            <article class="card">
+              <p class="eyebrow">On the phone</p>
+              <h3>Reminders need the app</h3>
+              <p class="muted">
+                A browser cannot deliver a notification after the tab is closed, so the web version
+                does not pretend to. Reminders are scheduled by the Android app, and the app is
+                where the App Store listing will point.
+              </p>
+            </article>
+            <article class="card">
+              <p class="eyebrow">Both</p>
+              <h3>Export and restore move between them</h3>
+              <p class="muted">
+                Settings → Export writes a readable JSON copy; Restore reads it back on the other
+                device. That is the sync, and it is deliberate: no account, no server, no copy held
+                by anyone but you.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section aria-labelledby="now" id="app">
+          <p class="eyebrow">Where it is</p>
+          <h2 id="now">Android, in preparation for Google Play</h2>
+          <p class="lede lede--wide">
+            The Android build is finished and being tested on real phones — it is the same code you
+            just used, with the phone's own storage and the notification permission. When it is
+            published, the store link will appear here and nowhere else; there is no waitlist,
+            because a waitlist would need the one thing this product does not have: an account.
           </p>
           <div class="notice">
             <p>
@@ -204,6 +250,8 @@
     <footer>
       <div class="wrap">
         <div class="footer-links">
+          <a href="/">Open the app</a>
+          <a href="/about">About</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/support">Support</a>

@@ -1,10 +1,13 @@
 /**
  * The site's gate. No dependencies, no build, runs in a second.
  *
- * Four static pages are easy to get wrong in ways nobody notices until a store
+ * The deployment is two things in one output: the app at `/`, and these pages
+ * beside it at their own paths. So this file checks the pages as pages, and
+ * checks the handful of facts that keep the two halves telling the same story.
+ *
+ * A static page is easy to get wrong in ways nobody notices until a store
  * reviewer does: a broken internal link, a page with no canonical URL, a claim
- * that the CSP would break, or a policy that disagrees with the copy inside the
- * app. Each of those is checked here rather than trusted.
+ * the CSP would break, a policy that disagrees with the copy inside the app.
  *
  *   node site/scripts/check.mjs
  */
@@ -36,6 +39,10 @@ for (const page of pages) {
   const route = page === 'index.html' ? '/' : page === '404.html' ? '/404' : `/${page.replace(/\.html$/, '')}`;
   routes.set(route, page);
 }
+
+// `/` belongs to the app, not to a page here. `apps/mobile/scripts/build-web.mjs`
+// copies these files next to the exported app and lets the shell keep the root.
+if (routes.has('/')) fail('site/ has an index.html, but the app owns `/` — the story lives at /about');
 
 if (!pages.includes('404.html')) fail('no 404.html: a mistyped address should not hit a bare browser error');
 
@@ -95,7 +102,7 @@ for (const page of pages) {
   const links = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)].map((match) => match[1]);
 
   for (const link of new Set(links)) {
-    if (link === '/') continue;
+    if (link === '/') continue; // the app's root, served by the same deployment
     const candidate = pathForRoute(link);
     if (!candidate) fail(`${page}: link to ${link} has no file behind it`);
   }
@@ -157,16 +164,48 @@ for (const [phrase, why] of mustSay) {
 }
 
 /* ---------------------------------------------------------------- */
+/* 3b. The site is honest about what the web build cannot do          */
+/* ---------------------------------------------------------------- */
+
+const about = readFileSync(join(root, 'about.html'), 'utf8');
+if (!about.includes('href="/"')) fail('about.html: no link into the app at `/`');
+if (!/browser/i.test(about)) fail('about.html: never mentions that it runs in the browser');
+if (!/reminder/i.test(about)) fail('about.html: does not say that reminders need the phone app');
+
+// Every page should offer the way in, not only the way to the paperwork.
+for (const page of pages) {
+  const html = readFileSync(join(root, page), 'utf8');
+  if (page !== '404.html' && !html.includes('href="/"')) {
+    fail(`${page}: no link to the app at / — a visitor should never be stuck in the legal pages`);
+  }
+}
+
+/* ---------------------------------------------------------------- */
 /* 4. Deployment hygiene                                             */
 /* ---------------------------------------------------------------- */
 
-const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
-const csp = vercel.headers?.[0]?.headers?.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
-if (!csp.includes("default-src 'none'")) fail('vercel.json: the CSP should start from default-src none');
+/*
+ * The headers live with the app, because that is the deployment these pages
+ * ship inside. Checked here anyway: the pages are the reason the policy matters,
+ * and a header edited during app work can quietly loosen them.
+ */
+const vercel = JSON.parse(readFileSync(join(repo, 'apps/mobile/vercel.json'), 'utf8'));
+const headerRows = (vercel.headers ?? []).flatMap((rule) => rule.headers ?? []);
+const csp = headerRows.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
+if (!csp.includes("script-src 'self'")) fail('vercel.json: scripts must stay same-origin');
+if (csp.includes("script-src 'self' 'unsafe-inline'")) fail('vercel.json: no inline scripts, ever');
 if (!csp.includes("style-src 'self'")) fail('vercel.json: the CSP must allow the site stylesheet');
+if (!csp.includes('frame-ancestors')) fail('vercel.json: nothing should be able to frame the app');
+if (!csp.includes('object-src') && !csp.includes("default-src 'self'")) {
+  fail('vercel.json: no default-src, so plugins are unfetched but unexplained');
+}
+for (const key of ['X-Content-Type-Options', 'Referrer-Policy', 'Strict-Transport-Security']) {
+  if (!headerRows.some((header) => header.key === key)) fail(`vercel.json: missing ${key}`);
+}
+if (!vercel.rewrites?.length) fail('vercel.json: the app needs a rewrite or every screen 404s');
 
 const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
-for (const route of ['/', '/privacy', '/support', '/terms']) {
+for (const route of ['/', '/about', '/privacy', '/support', '/terms']) {
   const loc = route === '/' ? 'https://mtd.name.ng/' : `https://mtd.name.ng${route}`;
   if (!sitemap.includes(`<loc>${loc}</loc>`)) fail(`sitemap.xml: missing ${loc}`);
 }

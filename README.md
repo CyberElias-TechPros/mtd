@@ -10,7 +10,8 @@ and a way to turn it into a personal date.
 
 It is local-first by construction. No account, no server, no analytics, and no
 third-party SDKs; the dates live in SQLite on the device and leave only when the
-user exports them.
+user exports them. The same app runs in a browser at **mtd.name.ng** with
+`localStorage` in SQLite's place, and says so where it matters.
 
 ---
 
@@ -23,12 +24,14 @@ user exports them.
 | Public catalogue: 48 records, 20 countries, every one with a URL | Built, cached, searchable |
 | Ideas: eight curated actions, no-cost option on each | Built |
 | Home, Calendar, Explore, My Dates, Ideas, Settings, system states | Built |
+| **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders |
 | **Onboarding** | **Not built — next** |
-| Accounts, sync, editorial console, web shell | Specified, not built |
+| Accounts, sync, editorial console, wide desktop layout | Specified, not built |
 
-Nine screens are real. The rest of the surface — 127 screens and states, phased
-across MVP/V1/V2 — is documented and deliberately not pretended into existence:
-[docs/02](docs/02-screens.md) has the table and the ~30-route first build.
+Nine screens are real, on a phone and in a browser. The rest of the surface — 127
+screens and states, phased across MVP/V1/V2 — is documented and deliberately not
+pretended into existence: [docs/02](docs/02-screens.md) has the table and the
+~30-route first build.
 
 ## Getting it running
 

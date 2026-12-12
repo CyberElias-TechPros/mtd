@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Linking from 'expo-linking';
 import { BodoniModa_600SemiBold } from '@expo-google-fonts/bodoni-moda';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
@@ -44,7 +45,13 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
  * aims at.
  */
 const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: ['mtd://'],
+  /**
+   * `mtd://` on a phone; the deployment's own origin in a browser. Without the
+   * web origin, the app renders at `/` but never updates the URL when you change
+   * tab, and a link to `/calendar` opens Home — which is the difference between a
+   * website and an app that happens to be on the web.
+   */
+  prefixes: [Linking.createURL('/'), 'mtd://', 'https://mtd.name.ng'],
   config: {
     screens: {
       Tabs: {

@@ -1,0 +1,4 @@
+# Build output, not source.
+node_modules
+dist
+.expo

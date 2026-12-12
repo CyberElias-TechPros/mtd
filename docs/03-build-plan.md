@@ -106,9 +106,13 @@ acquisition · 23 support · 24 analytics and maintenance.
 Where each area is answered: 1–6 here and in docs/01, 7–10 in docs/02, 11–12 in
 docs/04 and docs/06, 13–18 in docs/05 and docs/06, 19–24 in this file.
 
-## 7. Conditions for building the web shell
+## 7. Conditions for building the web shell *out*
 
-All three must hold: the reminder→action metric is measured and healthy on
-mobile; accounts exist (the web shell's value is a desktop session with the same
-data); and someone other than the founder runs the editorial review, because a
-web console for one reviewer is a weekend of work spent on an audience of one.
+The app already runs in a browser (docs/02 §5) — that was never the expensive
+part, because it is the same components. What is deferred is the work that only
+makes sense once there is an audience for it: the wide layout, and an editorial
+console. All three must hold first: the reminder→action metric is measured and
+healthy on mobile; accounts exist (a desktop session with the *same* data is the
+whole value, and there is no sync without one); and someone other than the
+founder runs the editorial review, because a console for one reviewer is a
+weekend spent on an audience of one.
