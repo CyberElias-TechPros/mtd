@@ -23,7 +23,9 @@ export async function GET(request: Request) {
         ok: database === 'ok',
         service: 'mark-the-date-cloud',
         version: '0.1.0',
-        database: { status: database, driver: db.driver },
+        // The host is not a secret and a wrong one is the single most likely
+        // reason a fresh deployment cannot reach its database.
+        database: { status: database, driver: db.driver, host: 'chosenHost' in db ? db.chosenHost : null },
         mail: mailTransport(),
         push: pushConfigured() ? 'configured' : 'off',
         time: new Date().toISOString(),

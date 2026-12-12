@@ -73,15 +73,59 @@ class PostgresDb implements Db {
   readonly driver = 'postgres' as const;
   // Typed structurally and loaded lazily so importing this module does not drag
   // `pg` into the test run, which never takes this branch.
-  readonly #pool: PgLike;
+  readonly #urls: string[];
+  #pool: PgLike | null = null;
+  #chosen: string | null = null;
 
-  constructor(connectionString: string) {
+  constructor(urls: string[]) {
+    this.#urls = urls;
+  }
+
+  /** Connects to the first candidate that answers, once, and remembers it. */
+  async #connection(): Promise<PgLike> {
+    if (this.#pool) return this.#pool;
     const { Pool } = pgModule();
-    this.#pool = new Pool({ connectionString, max: 5 }) as PgLike;
+    let lastError: unknown = null;
+
+    for (const url of this.#urls) {
+      const pool = new Pool({
+        connectionString: url,
+        max: 5,
+        connectionTimeoutMillis: 8_000,
+        // Supabase presents a managed certificate the public roots do not sign;
+        // the connection is still TLS, and the pooler is reached by hostname.
+        ssl: url.includes('localhost') ? undefined : { rejectUnauthorized: false },
+      }) as PgLike;
+      try {
+        await pool.query('SELECT 1');
+        this.#pool = pool;
+        this.#chosen = url;
+        return pool;
+      } catch (error) {
+        lastError = error;
+        await pool.end().catch(() => undefined);
+      }
+    }
+    throw new Error(
+      `No database answered (${this.#urls.length} candidate${this.#urls.length === 1 ? '' : 's'} tried): ${
+        lastError instanceof Error ? lastError.message : 'unknown error'
+      }`,
+    );
+  }
+
+  /** Which candidate is live — shown by /api/health so a wrong host is obvious. */
+  get chosenHost(): string | null {
+    if (!this.#chosen) return null;
+    try {
+      return new URL(this.#chosen).hostname;
+    } catch {
+      return null;
+    }
   }
 
   async all<T extends Row = Row>(sql: string, params: readonly unknown[] = []): Promise<T[]> {
-    const result = await this.#pool.query(toPostgres(sql), [...params]);
+    const pool = await this.#connection();
+    const result = await pool.query(toPostgres(sql), [...params]);
     return result.rows as T[];
   }
 
@@ -91,31 +135,58 @@ class PostgresDb implements Db {
   }
 
   async run(sql: string, params: readonly unknown[] = []): Promise<void> {
-    await this.#pool.query(toPostgres(sql), [...params]);
+    const pool = await this.#connection();
+    await pool.query(toPostgres(sql), [...params]);
   }
 
   async exec(sql: string): Promise<void> {
-    await this.#pool.query(sql);
+    const pool = await this.#connection();
+    await pool.query(sql);
   }
 
   async close(): Promise<void> {
-    await this.#pool.end();
+    if (this.#pool) await this.#pool.end();
+    this.#pool = null;
   }
 }
 
 /** `pg` is CommonJS; `createRequire` is how an ESM build loads it without a default-export guess. */
-function pgModule(): { Pool: new (config: { connectionString: string; max?: number }) => unknown } {
+interface PoolConfig {
+  connectionString: string;
+  max?: number;
+  connectionTimeoutMillis?: number;
+  ssl?: { rejectUnauthorized: boolean } | undefined;
+}
+
+function pgModule(): { Pool: new (config: PoolConfig) => unknown } {
   const load = createRequire(import.meta.url);
-  return load('pg') as { Pool: new (config: { connectionString: string; max?: number }) => unknown };
+  return load('pg') as { Pool: new (config: PoolConfig) => unknown };
 }
 
 let instance: Db | null = null;
 
+/**
+ * `DATABASE_URL` may hold more than one Postgres URL, comma-separated, and the
+ * first one that answers is used.
+ *
+ * That is not decoration: Supabase routes a project through one of several
+ * pooler hosts (`aws-0-…`, `aws-1-…`), the right one is a property of the
+ * project rather than the region, and getting it wrong is a five-minute outage
+ * on a deployment nobody can test from a sandbox. Two candidates and a connect
+ * probe turn that into a non-event.
+ */
+export function postgresCandidates(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.startsWith('postgres'));
+}
+
 export function getDb(): Db {
   if (instance) return instance;
-  const url = process.env.DATABASE_URL;
-  if (url && url.startsWith('postgres')) {
-    instance = new PostgresDb(url);
+  const candidates = postgresCandidates(process.env.DATABASE_URL);
+  if (candidates.length > 0) {
+    instance = new PostgresDb(candidates);
   } else {
     const path = process.env.MTD_DB_PATH ?? ':memory:';
     instance = new SqliteDb(path);
