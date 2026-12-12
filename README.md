@@ -25,13 +25,14 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | Ideas: eight curated actions, no-cost option on each | Built |
 | Home, Calendar, Explore, My Dates, Ideas, Settings, system states | Built |
 | **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders |
-| **Onboarding** | **Not built — next** |
+| **Onboarding** | Built — three steps, permission asked only when pressed |
 | Accounts, sync, editorial console, wide desktop layout | Specified, not built |
 
-Nine screens are real, on a phone and in a browser. The rest of the surface — 127
-screens and states, phased across MVP/V1/V2 — is documented and deliberately not
-pretended into existence: [docs/02](docs/02-screens.md) has the table and the
-~30-route first build.
+Ten screens are real, on a phone and in a browser, and every one of the seven
+core journeys in [docs/10](docs/10-journeys.md) runs end to end. The rest of the
+surface — 127 screens and states, phased across MVP/V1/V2 — is documented and
+deliberately not pretended into existence: [docs/02](docs/02-screens.md) has the
+table and the ~30-route first build.
 
 ## Getting it running
 
@@ -77,6 +78,7 @@ no notification delivery. That gap is stated in the docs rather than papered ove
 | [07 · Android](docs/07-android.md) | Build profiles, manifest guarantees, notification channel, system chrome, device test list |
 | [08 · Launch](docs/08-launch.md) | What is left before this can be published, and who owns each item |
 | [09 · Store listing](docs/09-store-listing.md) | Play and App Store copy, measured; graphics, data-safety and rating answers |
+| [10 · Journeys](docs/10-journeys.md) | Every user story end to end — flow, code, failure path — and what is still missing |
 
 Earlier planning ran to fifteen documents and 5,000 lines — more prose than code.
 It is in the git history, not in the tree. Everything still true was folded into

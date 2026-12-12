@@ -8,12 +8,12 @@ two different totals.
 
 ## 1. What is built, today
 
-**Nine screens are built**, all of them real components in
-`apps/mobile/src/screens`: five tabs (Home, Calendar, Explore, My Dates, Ideas)
-and a stack with four routes (Settings, Privacy, System states, Observance
-detail). The tenth destination in the inventory below — onboarding — is **not
-built**, and saying a bare total without that qualifier is what made this
-document contradict itself two paragraphs later.
+**Ten screens are built**, all of them real components in
+`apps/mobile/src/screens`: first run, five tabs (Home, Calendar, Explore, My
+Dates, Ideas) and a stack with four routes (Settings, Privacy, System states,
+Observance detail). Saying a bare total without that qualifier is what made this
+document contradict itself two paragraphs later; the total is now complete for
+the MVP surface, and what remains is depth rather than absence.
 
 | Screen | Where | State |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ document contradict itself two paragraphs later.
 | Settings | Stack | Built: appearance, reminders, export, reset, internal states |
 | Privacy | Stack | Built: the whole policy, offline, rendered from `content/legal.ts` |
 | System states | Stack | Built: offline, stale cache, empty, error, permission |
-| Onboarding | — | **Not built.** Decided next (docs/03 §2). |
+| Onboarding | Before the tabs | Built: three steps — what it keeps, may it notify, where the dates live. Skippable, asked once, permission only on a button press |
 
 Two things are deliberately shallow: search runs over a bundled index rather
 than a server, and Ideas is a fixed list rather than a recommendation feed.

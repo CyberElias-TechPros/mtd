@@ -14,7 +14,7 @@ across 12 workstreams" while describing 24 areas) and the sequencing parts of
 | 1 | Local database + schema | Done | Nothing else can be trusted until a date survives a relaunch |
 | 2 | Reminders | Done | The wedge is lead time; without it the app is a list |
 | 3 | Content read path | Done | The public half needs a cache, rules and search before screens |
-| 4 | Onboarding | **Next** | First run is currently a tab with an empty state, which is not a product |
+| 4 | Onboarding | **Done** | Three steps before the tabs; the permission dialog only on a press |
 | 5 | Accounts and sync | Later | Paid, and pointless before retention |
 | 6 | Editorial pipeline | Later | One reviewer can carry 48 records; not 5,000 |
 | 7 | Web shell | Later | Specified in docs/02 §5, not built |
@@ -26,19 +26,35 @@ Two rules govern the order:
    half gets more surface, because a user who cannot save a date will not read
    about World Water Day.
 
-## 2. What "next" means concretely
+## 2. What "next" meant, and what shipped
 
-Onboarding, because the first run currently starts at an empty list with a
-button, and the product's whole claim is that it will remember for you:
+The first run used to start at an empty list with a button, and the product's
+whole claim is that it will remember for you. The plan was one screen, three
+templates, permission at the moment a reminder is created, and a first date
+before the tabs. What shipped (`src/screens/OnboardingScreen.tsx`):
 
-- one screen that says what the app does, in the wedge's words;
-- three templates (birthday, anniversary, memorial) — no sample people;
-- the notification permission asked *at the moment a reminder is created*, not
-  on launch, with the refusal path written out;
-- a first date created before the user reaches the tabs, so Home is never empty.
+- **three steps, not one**: what it keeps (with two sample rows, no sample
+  people), whether it may notify, and where the dates live — in that order,
+  because that is the order the questions arise;
+- **the permission dialog only on a button press.** It never appears at launch,
+  and the refusal path is written out in the same place, with a way into system
+  settings;
+- **skippable at every step**, and skipping is the same stored flag as finishing
+  — one intro, never two;
+- **it hands over to the form**, not to an empty list: the last button opens Add
+  a date with the anchor empty, so the first thing a new person sees is the
+  thing they came to do;
+- **templates stay in the form** where they already were, rather than being
+  duplicated into the intro as a fourth screen.
 
-Done when: a fresh install reaches Home with one real date and one scheduled
-reminder, and a refused permission leaves the date in place.
+Deliberate departure from the plan: the app does not create a date *for* you
+before the tabs. Seeding a stranger's calendar with our idea of a first date is
+the kind of helpfulness that reads as a data-entry error. `Home` is not empty on
+a first run either — it opens on today's observances — so nothing is lost.
+
+Done when: a fresh install reaches the form in three taps, and a refused
+permission leaves every date in place with a notice that says so. Both now hold,
+and the second is what `MyDatesScreen`'s reminder notice exists for.
 
 ## 3. The gate every change passes
 
