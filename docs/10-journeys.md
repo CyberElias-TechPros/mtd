@@ -164,6 +164,13 @@ differences are stated where they matter rather than hidden:
 | Storage | SQLite | `localStorage` — Settings says so |
 | Reminders | scheduled by the OS | `unsupported` — a tab cannot outlive a closed browser |
 | Moving data | export / restore | export / restore (the same block) |
+| Offline | the app is the device | works after the first visit — `sw.js` caches the app, the pages, the fonts and the icons |
+| Installing | Play, then an APK | *Add to Home Screen*, from `manifest.webmanifest` — standalone, own icon |
+
+A reload on the train is the test that matters: with the network off, `/`,
+`/calendar`, `/privacy` and the rest still open, because the worker serves the
+shell and the cached pages. `npm run test:web` is that test, run against the
+built output with the network pulled out from under it.
 
 ---
 

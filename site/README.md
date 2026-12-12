@@ -13,7 +13,14 @@ project, one domain.
 | `privacy.html` | `/privacy` | The privacy policy — the URL both app stores require |
 | `support.html` | `/support` | Reminders that did not arrive, moving phones, deleting everything |
 | `terms.html` | `/terms` | The agreement, in sentences |
-| `404.html` | any miss | Says so, and offers the way back |
+| `404.html` | `/404` | Says so, and offers the way back |
+| `manifest.webmanifest` | `/manifest.webmanifest` | The installable app: name, icons, standalone |
+| `og.png` | `/og.png` | 1200×630, the card a pasted link becomes |
+| `icon-192.png`, `icon-512.png` | — | What the manifest installs; `design/brand/web.mjs` renders them |
+
+The app's shell, its bundle and every file above are cached by `sw.js`, which the
+build generates from the output itself. The second visit works with the network
+off.
 
 Deliberately static. A privacy policy that needs a framework, a CMS or a
 JavaScript bundle to render is a policy that can break at the moment someone
@@ -114,6 +121,10 @@ Then open it on a phone, on mobile data, signed out — that is what a store
 reviewer does — and add a date in the browser, export it, and restore it in the
 app. That round trip is the only "sync" that exists, so it is the one worth
 proving.
+
+Finally: load the site once, switch the phone to aeroplane mode, and open
+`/calendar` again. It should open. That is the service worker, and
+`npm run test:web` is the version of the same check that runs in CI.
 
 ## Adding a page
 

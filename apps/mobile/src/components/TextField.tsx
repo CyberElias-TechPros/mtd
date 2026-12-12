@@ -1,6 +1,6 @@
 import React from 'react';
 import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 

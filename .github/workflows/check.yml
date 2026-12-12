@@ -2,7 +2,7 @@ name: Check
 
 on:
   push:
-    branches: ['**']
+    branches: ["**"]
   pull_request:
 
 concurrency:
@@ -66,6 +66,19 @@ jobs:
         working-directory: apps/mobile
         run: npm run build:web
 
+      # The output, not the source: the manifest's icons are the size they
+      # claim, the service worker caches what shipped, and no URL in the shell
+      # points at a file that is not there.
+      - name: Web deployment
+        working-directory: apps/mobile
+        run: npm run check:web
+
+      # The worker is run, not read: install it against a fake Cache API, pull
+      # the network, and ask whether /calendar and /privacy still open.
+      - name: Offline
+        working-directory: apps/mobile
+        run: npm run test:web
+
       # The pages at mtd.name.ng: links resolve, nothing is served that the
       # Content-Security-Policy would block, every page offers the way into the
       # app, and the privacy policy still matches the copy inside it. No
@@ -79,7 +92,7 @@ jobs:
       - name: Android manifest guarantees
         working-directory: apps/mobile
         env:
-          EXPO_NO_TELEMETRY: '1'
+          EXPO_NO_TELEMETRY: "1"
         run: |
           npx expo prebuild --platform android --no-install
           node scripts/assert-android-manifest.mjs

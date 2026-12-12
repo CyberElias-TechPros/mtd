@@ -4,7 +4,6 @@ import {
   NavigationContainer,
   DarkTheme,
   DefaultTheme,
-  type LinkingOptions,
   type Theme as NavTheme,
 } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,9 +11,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Linking from 'expo-linking';
-import { BodoniModa_600SemiBold } from '@expo-google-fonts/bodoni-moda';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro';
+// Deep imports, not the package root: each root module requires *every* weight
+// in its family, which put 13 MB of unused italics into the web export.
+import { BodoniModa_600SemiBold } from '@expo-google-fonts/bodoni-moda/600SemiBold';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { SourceCodePro_500Medium } from '@expo-google-fonts/source-code-pro/500Medium';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import {
   getThemePreference,
@@ -22,17 +25,19 @@ import {
   subscribeThemePreference,
 } from './src/theme/themePreference';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { linkingConfig } from './src/navigation/linking';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { completeOnboarding, resolveFirstRun } from './src/data/firstRun';
 import type { FirstRunVerdict } from './src/domain/firstRun';
 import { navigationRef } from './src/navigation/ref';
-import type { RootStackParamList } from './src/navigation/types';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { recordOpen } from './src/data/appOpens';
 import { todayISO } from './src/domain/occurrence';
 import { initReminders } from './src/notifications/reminderService';
 import { useNotificationTap } from './src/notifications/useNotificationTap';
 import { useSystemBars, initialCanvas } from './src/platform/systemBars';
+import { announceRoute, installWebChrome, setDocumentTitle } from './src/platform/webChrome';
+import { routeLabel } from './src/navigation/routeTitles';
 
 /**
  * Hold the splash until the fonts and the appearance preference are known.
@@ -47,31 +52,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
  * map. `dates` is the one that matters in practice: it is what a reminder tap
  * aims at.
  */
-const linking: LinkingOptions<RootStackParamList> = {
-  /**
-   * `mtd://` on a phone; the deployment's own origin in a browser. Without the
-   * web origin, the app renders at `/` but never updates the URL when you change
-   * tab, and a link to `/calendar` opens Home — which is the difference between a
-   * website and an app that happens to be on the web.
-   */
-  prefixes: [Linking.createURL('/'), 'mtd://', 'https://mtd.name.ng'],
-  config: {
-    screens: {
-      Tabs: {
-        screens: {
-          Home: '',
-          Calendar: 'calendar',
-          Explore: 'explore',
-          MyDates: 'dates',
-          Ideas: 'ideas',
-        },
-      },
-      Settings: 'settings',
-      Privacy: 'privacy',
-      ObservanceDetail: 'observance/:id',
-    },
-  },
-};
+const linking = linkingConfig([Linking.createURL('/'), 'mtd://', 'https://mtd.name.ng']);
 
 /** Maps our tokens onto React Navigation's theme so system UI matches the app. */
 function ThemedApp() {
@@ -110,6 +91,20 @@ function ThemedApp() {
   }, [ready, pendingIntent]);
 
   useSystemBars({ dark: theme.dark, canvas: theme.colors.canvas });
+
+  /**
+   * The browser's chrome, once: a live region for route announcements. The tab
+   * title and the announcement itself follow every navigation, below.
+   */
+  React.useEffect(() => {
+    installWebChrome();
+  }, []);
+
+  const syncChrome = React.useCallback(() => {
+    const label = routeLabel(navigationRef.getCurrentRoute()?.name);
+    setDocumentTitle(label.title);
+    announceRoute(label.description);
+  }, []);
   useNotificationTap(ready);
 
   // Reminders reconcile once per session: read the setting, then make the OS
@@ -151,7 +146,11 @@ function ThemedApp() {
       ref={navigationRef}
       theme={navTheme}
       linking={linking}
-      onReady={() => setReady(true)}
+      onReady={() => {
+        setReady(true);
+        syncChrome();
+      }}
+      onStateChange={syncChrome}
     >
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       {firstRun === 'unknown' ? (

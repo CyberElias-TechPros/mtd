@@ -1,4 +1,4 @@
-# mtd.name.ng — four static pages, no scripts, no analytics.
+# mtd.name.ng — the app, five pages beside it, no analytics.
 User-agent: *
 Allow: /
 

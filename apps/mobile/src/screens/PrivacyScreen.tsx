@@ -1,5 +1,5 @@
 import { Linking, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
 import { Card } from '../components/Card';

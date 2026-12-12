@@ -1,7 +1,7 @@
 import React from 'react';
 import { AccessibilityInfo, Animated, Easing, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout } from '../theme/tokens';
 import { Text } from '../components/Text';

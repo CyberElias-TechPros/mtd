@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Button } from './Button';
 import { Text } from './Text';
 import { colorSchemes, spacing, radius, type } from '../theme/tokens';

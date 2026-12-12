@@ -22,6 +22,11 @@ export type RootStackParamList = {
   /** The policy, offline. Store listings link to the web copy at mtd.name.ng. */
   Privacy: undefined;
   ObservanceDetail: { id: string };
+  /**
+   * A URL or deep link that matches no screen. Reachable only from the web's
+   * catch-all or a bad `mtd://` link, never from a button.
+   */
+  NotFound: undefined;
 };
 
 /**

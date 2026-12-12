@@ -24,7 +24,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | Public catalogue: 48 records, 20 countries, every one with a URL | Built, cached, searchable |
 | Ideas: eight curated actions, no-cost option on each | Built |
 | Home, Calendar, Explore, My Dates, Ideas, Settings, system states | Built |
-| **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders |
+| **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders, installable and offline after the first visit |
 | **Onboarding** | Built — three steps, permission asked only when pressed |
 | Accounts, sync, editorial console, wide desktop layout | Specified, not built |
 
@@ -42,8 +42,13 @@ npm install
 npm start            # Expo dev server: press i, a, or w
 npm run check        # what CI runs
 
+npm run build:web    # the deployment: app at /, pages beside it, offline layer
+npm run check:web    # the output: manifest, worker, every URL resolves
+npm run test:web     # the worker, run with the network pulled out
+node ../../site/scripts/serve.mjs 4173 dist   # then open it as Vercel would
+
 cd ../..
-node site/scripts/check.mjs   # the four static pages, their links, and the policy
+node site/scripts/check.mjs   # the five static pages, their links, and the policy
 ```
 
 `npm run check` is the gate:
@@ -52,8 +57,8 @@ node site/scripts/check.mjs   # the four static pages, their links, and the poli
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
   → format (prettier)
-  → 154 tests (node:test, no device, no simulator; includes the Android channel
-    and iOS permission-enum checks)
+  → 168 tests (node:test, no device, no simulator; includes the URL map, the
+    Android channel and iOS permission-enum checks)
   → 16 schema checks against a real SQLite engine
   → design tokens (design/tokens.json must match src/theme/tokens.ts)
 ```
