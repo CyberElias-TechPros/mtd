@@ -22,7 +22,7 @@ account system are only paid by people who ask for one of those two features.
 | Database | Supabase Postgres (or any Postgres); SQLite for development and for the tests |
 | Mail | Resend, over its HTTP API; logged and not sent when no key is configured |
 | Push | Web Push with VAPID keys; `web-push` does the RFC 8291 encryption |
-| Worker | Vercel Cron, every minute, `POST/GET /api/cron/reminders` |
+| Worker | `/api/cron/reminders`, called every minute by Supabase `pg_cron`; Vercel's own cron is a daily safety net |
 
 `npm run migrate` applies `db/schema.sql`. Every statement is `IF NOT EXISTS`, so
 running it twice is the same as running it once, and a deploy step can run it
@@ -95,6 +95,37 @@ than "whoever signed up first", which is a race, not a policy).
 The queue is `catalogue_reviews`, uploaded from the app's own content file by a
 release step, so there is one catalogue and not two. Every change is written to
 `audit_log` with who did it and when.
+
+## The clock, and the plan it runs on
+
+Vercel's Hobby plan allows one cron run a day, which is not a reminder service.
+The minute-by-minute clock therefore lives where the data does: `pg_cron` in
+Supabase calls the endpoint with `pg_net`, every minute, with the `CRON_SECRET`.
+The entry in `vercel.json` stays as a daily safety net for a week when the
+database-side scheduler is broken — a reminder that arrives a few hours late is
+better than one that never arrives.
+
+The endpoint is idempotent, so the two clocks overlapping is harmless: whichever
+runs first marks the reminder `sent` and the other finds nothing due.
+
+```sql
+-- once, in the Supabase SQL editor
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select cron.schedule(
+  'mtd-reminders',
+  '* * * * *',
+  $$
+  select net.http_get(
+    url := 'https://api.mtd.name.ng/api/cron/reminders?secret=<CRON_SECRET>'
+  );
+  $$
+);
+```
+
+`select * from cron.job_run_details order by start_time desc limit 20;` is the
+first place to look when a reminder did not arrive.
 
 ## Running it
 
