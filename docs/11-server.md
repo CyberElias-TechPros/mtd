@@ -211,6 +211,10 @@ If its cache is ever tuned, this is the rule set that fits:
 | Shell and worker | `http.request.uri.path in {"/" "/index.html" "/sw.js" "/sw-register.js" "/manifest.webmanifest"}` | Bypass cache |
 | Pages | anything ending `.html` | standard (Cloudflare does not cache HTML by default) |
 
+One setting behind all of that: **Caching → Browser Cache TTL** must stay on
+*Respect Existing Headers*. A fixed figure there overrides the shell's
+`max-age=0` and re-introduces the stale shell by a different route.
+
 Why bypass the shell rather than cache it for a day: this is a single-page app
 whose bundle names are hashes. A cached `index.html` pointing at the previous
 deploy's bundle is a blank page, and the service worker already makes navigations
