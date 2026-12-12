@@ -58,13 +58,18 @@ jobs:
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir /tmp/dist-android
 
-      - name: Bundle (web)
+      # The deployment itself, not just the export: this script exports the app,
+      # copies the policy pages beside it and dresses the shell so `/` is a
+      # product rather than an empty div. A broken mtd.name.ng build fails here
+      # instead of on Vercel, where the first person to notice would be a user.
+      - name: Deployment build (app at /, pages beside it)
         working-directory: apps/mobile
-        run: npx expo export --platform web --output-dir /tmp/dist-web
+        run: npm run build:web
 
-      # The four static pages at mtd.name.ng: links resolve, nothing is served
-      # that the Content-Security-Policy would block, and the privacy policy
-      # still matches the copy inside the app. No dependencies, no build.
+      # The pages at mtd.name.ng: links resolve, nothing is served that the
+      # Content-Security-Policy would block, every page offers the way into the
+      # app, and the privacy policy still matches the copy inside it. No
+      # dependencies, no build of its own.
       - name: Website and privacy policy
         run: node site/scripts/check.mjs
 
