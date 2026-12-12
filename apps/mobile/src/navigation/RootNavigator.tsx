@@ -12,6 +12,7 @@ import { SystemStatesScreen } from '../screens/SystemStatesScreen';
 import { PrivacyScreen } from '../screens/PrivacyScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { AppTabBar } from './AppTabBar';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { withScreenBoundary } from './ScreenBoundary';
 import type { RootStackParamList, RootTabParamList } from './types';
 
@@ -36,11 +37,19 @@ const screens = {
 };
 
 function Tabs() {
+  // The same navigator, two shapes: a dock along the bottom of a phone, a rail
+  // down the left of a browser window. `tabBarPosition` is what makes the
+  // navigator lay the scene out beside the bar instead of under it.
+  const { wide } = useBreakpoint();
+
   return (
     <Tab.Navigator
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        // A screen option in v7, not a navigator prop. Set here so every tab
+        // agrees, and so the layout reserves the rail's width.
+        tabBarPosition: wide ? 'left' : 'bottom',
         // The dock floats over the page, so the scene itself keeps its own
         // background and the bar is drawn on top of it.
         sceneStyle: { backgroundColor: 'transparent' },

@@ -126,6 +126,18 @@ interface states rather than hides:
 - reminders report `unsupported`, because a browser cannot deliver one after the
   tab closes. The row points at the phone app instead of pretending.
 
-Still specified and not built: the wide layout the web could justify — a
-persistent filter rail on Explore, a sidebar calendar with a detail column — and
-an editorial console for reviews. Conditions for those are in docs/03 §7.
+**Built: the wide layout.** From 1024 points the app stops being a phone column
+in a browser. The dock becomes a rail down the left edge (wordmark, today,
+five destinations, Settings); the page's measure opens from 448 to 1024; the
+calendar puts the month and the selected day side by side; Explore keeps a
+persistent filter rail with the catalogue in two columns beside it; My Dates and
+Ideas go to two columns; Home sets the timeline beside what is computed from it.
+Narrow windows keep the phone layout exactly, and resizing swaps live.
+
+The browser's own capabilities are part of that layout, not bolted on: a date
+exports as a **file** and restores from the file picker, an observance **shares**
+its `/observance/:id` link, Explore's search is in the address bar (`?q=…&category=…`,
+`replaceState` so back is not an undo stack), and every route has a title.
+
+Still not built: the editorial console for reviews. Its conditions are in
+docs/03 §7.

@@ -8,7 +8,11 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout } from '../theme/tokens';
 import { Text } from '../components/Text';
 import { Tappable } from '../components/Tappable';
-import type { RootTabParamList } from './types';
+import { BrandMark } from '../components/BrandMark';
+import { useBreakpoint } from '../hooks/useBreakpoint';
+import { useToday } from '../hooks/useToday';
+import { formatMediumDate } from '../utils/dates';
+import { useAppNavigation, type RootTabParamList } from './types';
 import { tick } from '../utils/haptics';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
@@ -35,7 +39,149 @@ const ICONS: Record<keyof RootTabParamList, { active: IconName; idle: IconName; 
  * indicator on every device rather than under it, and the bar scales with text
  * instead of clipping at 200%.
  */
-export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function AppTabBar(props: BottomTabBarProps) {
+  const { wide } = useBreakpoint();
+  // Two chromes, one app. A phone gets the dock it was designed around; a
+  // browser window gets a rail, because five icons floating in the middle of a
+  // 1,400-point window is a phone screenshot, not an application.
+  return wide ? <Rail {...props} /> : <Dock {...props} />;
+}
+
+/**
+ * The wide chrome: a rail down the left edge.
+ *
+ * It carries what the dock cannot — the wordmark, today's date, Settings, and
+ * room for real labels — and it costs the page nothing, because the navigator
+ * lays the scene out beside it rather than under it.
+ */
+function Rail({ state, descriptors, navigation }: BottomTabBarProps) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const appNavigation = useAppNavigation();
+  const today = useToday();
+
+  return (
+    <View
+      style={{
+        width: layout.sidebarWidth,
+        paddingTop: insets.top + theme.spacing.lg,
+        paddingBottom: insets.bottom + theme.spacing.lg,
+        paddingHorizontal: theme.spacing.sm,
+        borderRightWidth: 1,
+        borderRightColor: theme.colors.borderSubtle,
+        backgroundColor: theme.dark ? 'rgba(27,23,22,0.5)' : 'rgba(255,255,255,0.4)',
+        justifyContent: 'space-between',
+      }}
+    >
+      <View style={{ rowGap: theme.spacing.xl }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            columnGap: theme.spacing.xs,
+            paddingHorizontal: theme.spacing.xs,
+          }}
+        >
+          <BrandMark size={32} accessibilityLabel="Mark The Date" />
+          <View style={{ flex: 1, rowGap: 1 }}>
+            <Text variant="label">Mark The Date</Text>
+            <Text variant="eyebrow" color="textMuted">
+              {formatMediumDate(today).toUpperCase()}
+            </Text>
+          </View>
+        </View>
+
+        <View style={{ rowGap: 2 }} accessibilityRole="tablist">
+          {state.routes.map((route, index) => {
+            const { options } = descriptors[route.key] ?? {};
+            const focused = state.index === index;
+            const icon = ICONS[route.name as keyof RootTabParamList];
+
+            const onPress = () => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) {
+                tick();
+                navigation.navigate(route.name);
+              }
+            };
+
+            return (
+              <RailItem
+                key={route.key}
+                focused={focused}
+                label={options?.title ?? icon?.label ?? route.name}
+                icon={focused ? (icon?.active ?? 'circle') : (icon?.idle ?? 'circle')}
+                onPress={onPress}
+              />
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={{ rowGap: theme.spacing.xs }}>
+        <View style={{ height: 1, backgroundColor: theme.colors.borderSubtle }} />
+        <RailItem
+          focused={false}
+          label="Settings"
+          icon="tune"
+          onPress={() => appNavigation.navigate('Settings')}
+        />
+        <Text variant="eyebrow" color="textDisabled" align="center" style={{ marginTop: theme.spacing.xxs }}>
+          NO ACCOUNT · NO SYNC
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function RailItem({
+  focused,
+  label,
+  icon,
+  onPress,
+}: {
+  focused: boolean;
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+
+  return (
+    <Tappable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      scaleTo={0.98}
+      hoverStyle={{ backgroundColor: theme.colors.surfaceRaised }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        columnGap: theme.spacing.sm,
+        paddingVertical: 10,
+        paddingHorizontal: theme.spacing.sm,
+        borderRadius: theme.radius.md,
+        backgroundColor: focused ? theme.colors.brandTint : 'transparent',
+      }}
+    >
+      <MaterialIcons
+        name={icon}
+        size={19}
+        color={focused ? theme.colors.brandStrong : theme.colors.textMuted}
+      />
+      <Text
+        variant="label"
+        numberOfLines={1}
+        style={{ color: focused ? theme.colors.brandStrong : theme.colors.textSecondary }}
+      >
+        {label}
+      </Text>
+    </Tappable>
+  );
+}
+
+function Dock({ state, descriptors, navigation }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 

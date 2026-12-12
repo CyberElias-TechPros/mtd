@@ -26,6 +26,7 @@ import { formatMediumDate, partsOf } from '../utils/dates';
 import { useToday } from '../hooks/useToday';
 import { stops } from '../utils/gradient';
 import { useAppNavigation } from '../navigation/types';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 
 type Feed = 'all' | 'mine' | 'world';
 
@@ -70,6 +71,7 @@ export function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useAppNavigation();
+  const { wide } = useBreakpoint();
 
   // The cover says which day it is, so it has to follow the day. `useToday`
   // re-renders at midnight and on foreground rather than freezing the first
@@ -216,126 +218,148 @@ export function HomeScreen() {
         />
       </Reveal>
 
-      <Reveal index={1} style={{ marginTop: theme.spacing.xl }}>
-        <SectionHeader
-          title="Next up"
-          eyebrow="Both halves"
-          meta={`${feed === 'world' ? world.length : feed === 'mine' ? personal.length : personal.length + world.length} DATED`}
-        />
-        <SegmentedControl
-          label="Filter the timeline"
-          segments={[
-            { value: 'all', label: 'All', icon: 'auto-awesome' },
-            { value: 'mine', label: 'Yours', icon: 'favorite-border' },
-            { value: 'world', label: 'World', icon: 'public' },
-          ]}
-          value={feed}
-          onChange={setFeed}
-        />
+      {/*
+        Wide: the timeline and the things computed from it sit side by side, so
+        a browser window uses its width instead of reading as one long phone
+        column with air on both sides.
+      */}
+      <View
+        style={
+          wide
+            ? {
+                flexDirection: 'row',
+                columnGap: theme.spacing.xl,
+                alignItems: 'flex-start',
+                marginTop: theme.spacing.xl,
+              }
+            : null
+        }
+      >
+        <View style={wide ? { flex: 1.15, minWidth: 0 } : null}>
+          <Reveal index={1} style={{ marginTop: wide ? 0 : theme.spacing.xl }}>
+            <SectionHeader
+              title="Next up"
+              eyebrow="Both halves"
+              meta={`${feed === 'world' ? world.length : feed === 'mine' ? personal.length : personal.length + world.length} DATED`}
+            />
+            <SegmentedControl
+              label="Filter the timeline"
+              segments={[
+                { value: 'all', label: 'All', icon: 'auto-awesome' },
+                { value: 'mine', label: 'Yours', icon: 'favorite-border' },
+                { value: 'world', label: 'World', icon: 'public' },
+              ]}
+              value={feed}
+              onChange={setFeed}
+            />
 
-        <View style={{ rowGap: theme.spacing.xs, marginTop: theme.spacing.md }}>
-          {timeline.length === 0 ? (
-            <Card variant="quiet">
-              <Text variant="titleMd">Nothing in this window yet</Text>
-              <Text variant="caption" color="textMuted" style={{ marginTop: 4 }}>
-                {feed === 'world'
-                  ? 'The catalogue has no dated observance in the next year.'
-                  : 'Add a birthday or an anniversary and it will appear here.'}
-              </Text>
-            </Card>
-          ) : (
-            timeline.map((item) => <TimelineRow key={item.key} item={item} onPress={item.onPress} />)
-          )}
+            <View style={{ rowGap: theme.spacing.xs, marginTop: theme.spacing.md }}>
+              {timeline.length === 0 ? (
+                <Card variant="quiet">
+                  <Text variant="titleMd">Nothing in this window yet</Text>
+                  <Text variant="caption" color="textMuted" style={{ marginTop: 4 }}>
+                    {feed === 'world'
+                      ? 'The catalogue has no dated observance in the next year.'
+                      : 'Add a birthday or an anniversary and it will appear here.'}
+                  </Text>
+                </Card>
+              ) : (
+                timeline.map((item) => <TimelineRow key={item.key} item={item} onPress={item.onPress} />)
+              )}
+            </View>
+          </Reveal>
         </View>
-      </Reveal>
 
-      {overlaps.length > 0 ? (
-        <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
-          <SectionHeader
-            title="Where they meet"
-            eyebrow="Computed, not curated"
-            meta={`${overlaps.length} FOUND`}
-          />
-          <View style={{ rowGap: theme.spacing.xs }}>
-            {overlaps.map((hit) => (
-              <Card
-                key={`${hit.occurrence.record.id}-${hit.observance.id}`}
-                accent={theme.colors.gold}
-                onPress={() => navigation.navigate('ObservanceDetail', { id: hit.observance.id })}
-                accessibilityLabel={`${hit.occurrence.record.name} falls on ${hit.observance.name}`}
-                accessibilityHint="Opens the observance"
-              >
-                <View style={{ rowGap: 6 }}>
-                  <View
-                    style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, flexWrap: 'wrap' }}
+        <View style={wide ? { flex: 1, minWidth: 0 } : null}>
+          {overlaps.length > 0 ? (
+            <Reveal index={2} style={{ marginTop: wide ? 0 : theme.spacing.xl }}>
+              <SectionHeader
+                title="Where they meet"
+                eyebrow="Computed, not curated"
+                meta={`${overlaps.length} FOUND`}
+              />
+              <View style={{ rowGap: theme.spacing.xs }}>
+                {overlaps.map((hit) => (
+                  <Card
+                    key={`${hit.occurrence.record.id}-${hit.observance.id}`}
+                    accent={theme.colors.gold}
+                    onPress={() => navigation.navigate('ObservanceDetail', { id: hit.observance.id })}
+                    accessibilityLabel={`${hit.occurrence.record.name} falls on ${hit.observance.name}`}
+                    accessibilityHint="Opens the observance"
                   >
-                    <Chip label="Yours" variant="personal" size="sm" />
-                    <MaterialIcons name="add" size={12} color={theme.colors.textMuted} />
-                    <Chip label="Public" variant="public" size="sm" />
-                    <View style={{ flex: 1 }} />
-                    <DatePill date={hit.occurrence.date} />
-                  </View>
-                  <Text variant="h3">
-                    {hit.occurrence.record.name} falls on {hit.observance.name}
-                  </Text>
-                  <Text variant="caption" color="textMuted">
-                    {hit.observance.name} is marked in {hit.observance.countries.length}{' '}
-                    {hit.observance.countries.length === 1 ? 'place' : 'places'}. Plan the personal moment
-                    around the closures.
-                  </Text>
-                </View>
-              </Card>
-            ))}
-          </View>
-        </Reveal>
-      ) : null}
+                    <View style={{ rowGap: 6 }}>
+                      <View
+                        style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, flexWrap: 'wrap' }}
+                      >
+                        <Chip label="Yours" variant="personal" size="sm" />
+                        <MaterialIcons name="add" size={12} color={theme.colors.textMuted} />
+                        <Chip label="Public" variant="public" size="sm" />
+                        <View style={{ flex: 1 }} />
+                        <DatePill date={hit.occurrence.date} />
+                      </View>
+                      <Text variant="h3">
+                        {hit.occurrence.record.name} falls on {hit.observance.name}
+                      </Text>
+                      <Text variant="caption" color="textMuted">
+                        {hit.observance.name} is marked in {hit.observance.countries.length}{' '}
+                        {hit.observance.countries.length === 1 ? 'place' : 'places'}. Plan the personal moment
+                        around the closures.
+                      </Text>
+                    </View>
+                  </Card>
+                ))}
+              </View>
+            </Reveal>
+          ) : null}
 
-      {action ? (
-        <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
-          <SectionHeader title="Do something good" eyebrow="No cost, no catch" />
-          <Tappable
-            onPress={() => navigation.navigate('Ideas')}
-            accessibilityLabel={action.title}
-            accessibilityHint="Opens all ideas"
-            scaleTo={0.98}
-            style={{
-              backgroundColor: theme.colors.surface,
-              borderRadius: theme.radius.lg,
-              padding: theme.spacing.md,
-              borderWidth: 1,
-              borderColor: theme.colors.borderSubtle,
-              ...theme.shadows.soft,
-            }}
-          >
-            <View style={{ flexDirection: 'row', columnGap: theme.spacing.md, alignItems: 'center' }}>
-              <View
+          {action ? (
+            <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
+              <SectionHeader title="Do something good" eyebrow="No cost, no catch" />
+              <Tappable
+                onPress={() => navigation.navigate('Ideas')}
+                accessibilityLabel={action.title}
+                accessibilityHint="Opens all ideas"
+                scaleTo={0.98}
                 style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: theme.radius.md,
-                  backgroundColor: theme.colors.goldTint,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  backgroundColor: theme.colors.surface,
+                  borderRadius: theme.radius.lg,
+                  padding: theme.spacing.md,
+                  borderWidth: 1,
+                  borderColor: theme.colors.borderSubtle,
+                  ...theme.shadows.soft,
                 }}
               >
-                <MaterialIcons name="volunteer-activism" size={24} color={theme.colors.gold} />
-              </View>
-              <View style={{ flex: 1, rowGap: 3 }}>
-                <Text variant="eyebrow" color="gold">
-                  {(action.budget ?? 'ANY BUDGET').toUpperCase()} · {action.effort.toUpperCase()} EFFORT
-                </Text>
-                <Text variant="h3" numberOfLines={2}>
-                  {action.title}
-                </Text>
-                <Text variant="caption" color="textMuted" numberOfLines={2}>
-                  {action.detail}
-                </Text>
-              </View>
-              <MaterialIcons name="chevron-right" size={20} color={theme.colors.textMuted} />
-            </View>
-          </Tappable>
-        </Reveal>
-      ) : null}
+                <View style={{ flexDirection: 'row', columnGap: theme.spacing.md, alignItems: 'center' }}>
+                  <View
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: theme.radius.md,
+                      backgroundColor: theme.colors.goldTint,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <MaterialIcons name="volunteer-activism" size={24} color={theme.colors.gold} />
+                  </View>
+                  <View style={{ flex: 1, rowGap: 3 }}>
+                    <Text variant="eyebrow" color="gold">
+                      {(action.budget ?? 'ANY BUDGET').toUpperCase()} · {action.effort.toUpperCase()} EFFORT
+                    </Text>
+                    <Text variant="h3" numberOfLines={2}>
+                      {action.title}
+                    </Text>
+                    <Text variant="caption" color="textMuted" numberOfLines={2}>
+                      {action.detail}
+                    </Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={20} color={theme.colors.textMuted} />
+                </View>
+              </Tappable>
+            </Reveal>
+          ) : null}
+        </View>
+      </View>
 
       <Text variant="mono" color="textDisabled" align="center" style={{ marginTop: theme.spacing.xl }}>
         YOUR DATES NEVER LEAVE THIS DEVICE

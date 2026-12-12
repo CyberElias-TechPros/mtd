@@ -146,6 +146,18 @@ if (manifest) {
   if (!icons.some((icon) => (icon.purpose ?? '').includes('maskable'))) {
     fail('manifest.webmanifest: no maskable icon — Android will crop the mark');
   }
+
+  // Long-press the installed icon: the three places worth going straight to.
+  const shortcuts = manifest.shortcuts ?? [];
+  if (shortcuts.length < 3) fail('manifest.webmanifest: no shortcuts — long-press has nowhere to go');
+  for (const shortcut of shortcuts) {
+    if (!shortcut.url?.startsWith('/')) fail(`manifest.webmanifest: shortcut ${shortcut.name} has no url`);
+    const path = shortcut.url.replace(/^\//, '');
+    // App routes have no file; the shell serves them. Only page routes must exist.
+    if (path && !resolves(shortcut.url) && !['calendar', 'dates', 'explore'].includes(path)) {
+      fail(`manifest.webmanifest: shortcut ${shortcut.name} points at ${shortcut.url}, which is nothing`);
+    }
+  }
   notes.push(`${icons.length} icons, installable`);
 }
 

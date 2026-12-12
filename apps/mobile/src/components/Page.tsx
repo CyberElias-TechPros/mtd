@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout } from '../theme/tokens';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { Aurora } from './Aurora';
 
 export type PageProps = {
@@ -39,7 +40,9 @@ export function Page({
 }: PageProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const paddingBottom = bottomSpace ?? insets.bottom + theme.sizing.dockSpace;
+  const { wide } = useBreakpoint();
+  // On a phone the floating dock needs clearance; beside a rail it does not.
+  const paddingBottom = bottomSpace ?? (wide ? theme.spacing.xxl : insets.bottom + theme.sizing.dockSpace);
 
   /**
    * The measure. Phones are already narrower than this, so nothing changes
@@ -47,9 +50,14 @@ export function Page({
    * instead of a line of text 1,200 pt wide. `layout.appMaxWidth` was declared
    * in the tokens from the beginning and used by nothing.
    */
+  /**
+   * The measure. A phone is already narrower than the reading width, so nothing
+   * changes there; a browser gets the full 1024 instead of a 448-wide column
+   * floating in the middle of a 1440 window.
+   */
   const contentFrame = {
     width: '100%',
-    maxWidth: layout.appMaxWidth,
+    maxWidth: wide ? layout.contentMaxWidth : layout.appMaxWidth,
     alignSelf: 'center',
   } as const;
 
@@ -60,7 +68,7 @@ export function Page({
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={[
-            { paddingBottom, paddingHorizontal: theme.spacing.pageMargin },
+            { paddingBottom, paddingHorizontal: wide ? theme.spacing.xl : theme.spacing.pageMargin },
             contentStyle,
           ]}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}

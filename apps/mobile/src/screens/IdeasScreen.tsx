@@ -10,6 +10,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Reveal } from '../components/Reveal';
 import { StateView } from '../components/StateView';
 import { useContent } from '../hooks/useContent';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import type { IdeaKind } from '../content/catalogue';
 import emptyIdeasArt from '../../assets/illustrations/empty-ideas.jpg';
 
@@ -45,6 +46,7 @@ const KIND_STYLE: Record<
  */
 export function IdeasScreen() {
   const theme = useTheme();
+  const { wide } = useBreakpoint();
   const { ideas } = useContent();
   const [kind, setKind] = React.useState<IdeaKind | 'all'>('all');
 
@@ -89,7 +91,7 @@ export function IdeasScreen() {
           onAction={() => setKind('all')}
         />
       ) : (
-        <View style={{ rowGap: theme.spacing.sm }}>
+        <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: theme.spacing.sm }}>
           {visible.map((idea, index) => {
             const style = KIND_STYLE[idea.kind];
             const medallionBg =
@@ -103,7 +105,7 @@ export function IdeasScreen() {
             const medallionFg = theme.colors[style.fg as keyof typeof theme.colors];
 
             return (
-              <Reveal key={idea.id} index={index}>
+              <Reveal key={idea.id} index={index} style={wide ? { width: '48.6%' } : { width: '100%' }}>
                 <Card>
                   <View style={{ flexDirection: 'row', columnGap: theme.spacing.md }}>
                     <View

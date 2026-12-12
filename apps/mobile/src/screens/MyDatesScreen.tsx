@@ -23,6 +23,7 @@ import { PersonalDateCard } from '../components/OccasionCard';
 import { usePersonalDates } from '../hooks/usePersonalDates';
 import { useReminders } from '../hooks/useReminders';
 import type { RootTabParamList } from '../navigation/types';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { addDate, editDate, removeDate } from '../data/personalDatesRepository';
 import {
   CATEGORIES,
@@ -113,6 +114,7 @@ export function MyDatesScreen() {
 
   const route = useRoute<RouteProp<RootTabParamList, 'MyDates'>>();
   const reminders = useReminders();
+  const { wide } = useBreakpoint();
 
   const rows = React.useMemo(() => {
     return records
@@ -431,14 +433,21 @@ export function MyDatesScreen() {
                 onAction={() => setQuery('')}
               />
             ) : (
-              <View style={{ rowGap: theme.spacing.sm }}>
+              <View
+                style={{
+                  flexDirection: wide ? 'row' : 'column',
+                  flexWrap: 'wrap',
+                  gap: theme.spacing.sm,
+                }}
+              >
                 {visible.map((row) => (
-                  <PersonalDateCard
-                    key={row.record.id}
-                    personalDate={row.record}
-                    date={row.date ?? row.record.anchor}
-                    onPress={() => openEdit(row.record)}
-                  />
+                  <View key={row.record.id} style={{ width: wide ? '48.6%' : '100%' }}>
+                    <PersonalDateCard
+                      personalDate={row.record}
+                      date={row.date ?? row.record.anchor}
+                      onPress={() => openEdit(row.record)}
+                    />
+                  </View>
                 ))}
               </View>
             )}

@@ -16,6 +16,8 @@ import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
 import { importDates, removeAllDates } from '../data/personalDatesRepository';
 import { buildExport } from '../data/export';
+import { canUseFiles, downloadText, pickTextFile } from '../platform/files';
+import { todayISO } from '../domain/occurrence';
 import { parseImport, type ImportOutcome } from '../domain/import';
 import { TextField } from '../components/TextField';
 import { loadOpenDates } from '../data/appOpens';
@@ -197,6 +199,8 @@ export function SettingsScreen() {
   const [importPreview, setImportPreview] = React.useState<ImportOutcome | null>(null);
   const [importing, setImporting] = React.useState(false);
   const [importResult, setImportResult] = React.useState<string | null>(null);
+  const [savedAs, setSavedAs] = React.useState<string | null>(null);
+  const files = canUseFiles();
   const [openDates, setOpenDates] = React.useState<string[]>([]);
   const [confirmWipe, setConfirmWipe] = React.useState(false);
   const [wiping, setWiping] = React.useState(false);
@@ -331,7 +335,10 @@ export function SettingsScreen() {
             icon="download"
             label="Export my dates"
             detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · yours to keep`}
-            onPress={() => setExportOpen(true)}
+            onPress={() => {
+              setSavedAs(null);
+              setExportOpen(true);
+            }}
             accent="gold"
           />
           <Row
@@ -486,9 +493,23 @@ export function SettingsScreen() {
         footer={<Button label="Done" onPress={() => setExportOpen(false)} fullWidth />}
       >
         <Text variant="callout" color="textSecondary">
-          Nothing here was ever sent to a server, so this block is the whole of it. Press and hold to copy. It
-          is also the file Restore reads, and the same instructions live at {SITE_URL}.
+          Nothing here was ever sent to a server, so this is the whole of it.{' '}
+          {files ? 'Save it as a file, or copy the block below.' : 'Press and hold to copy.'} It is also what
+          Restore reads, and the same instructions live at {SITE_URL}.
         </Text>
+
+        {files ? (
+          <Button
+            label={savedAs ? 'Saved to your downloads' : 'Save a copy as a file'}
+            icon={savedAs ? 'check' : 'download'}
+            fullWidth
+            onPress={() => {
+              void downloadText(`mark-the-date-${todayISO()}.json`, exportText).then(() =>
+                setSavedAs('saved'),
+              );
+            }}
+          />
+        ) : null}
         <Card variant="quiet" padded>
           <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
             <Text variant="mono" selectable style={{ color: theme.colors.textPrimary, lineHeight: 18 }}>
@@ -554,9 +575,27 @@ export function SettingsScreen() {
         }
       >
         <Text variant="callout" color="textSecondary">
-          Open Export, copy the whole block, then paste it here. Restoring adds dates that are missing and
-          skips the ones you already have, so it is safe to run twice.
+          {files
+            ? 'Choose the file you saved, or paste the block. Restoring adds dates that are missing and skips the ones you already have, so it is safe to run twice.'
+            : 'Open Export, copy the whole block, then paste it here. Restoring adds dates that are missing and skips the ones you already have, so it is safe to run twice.'}
         </Text>
+
+        {files ? (
+          <Button
+            label="Choose a file"
+            icon="upload-file"
+            variant="secondary"
+            fullWidth
+            onPress={() => {
+              void pickTextFile().then((text) => {
+                if (text === null) return;
+                setImportText(text);
+                setImportPreview(parseImport(text));
+                setImportResult(null);
+              });
+            }}
+          />
+        ) : null}
 
         <TextField
           label="Backup JSON"

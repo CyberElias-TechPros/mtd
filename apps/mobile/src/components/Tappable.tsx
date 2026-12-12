@@ -23,6 +23,12 @@ export type TappableProps = {
   hitSlop?: number;
   /** Android only: a circular ripple for small icon/label targets. */
   borderlessRipple?: boolean;
+  /**
+   * Web only: the style applied while the pointer is over the control. A mouse
+   * has no press state to preview, so without this a rail of links and cards is
+   * indistinguishable from a picture of one.
+   */
+  hoverStyle?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -54,6 +60,7 @@ export function Tappable({
   accessibilityState,
   hitSlop,
   borderlessRipple = false,
+  hoverStyle,
 }: TappableProps) {
   const theme = useTheme();
   const scale = React.useRef(new Animated.Value(1)).current;
@@ -87,6 +94,16 @@ export function Tappable({
     [dim, isAndroid, scale, scaleTo, theme.motion.micro, theme.reduceMotion, theme.springs.press],
   );
 
+  /**
+   * react-native-web hands the style function `{ pressed, hovered, focused }`;
+   * native never calls it. Typed loosely because the RN types do not know about
+   * `hovered`, but the runtime does.
+   */
+  const webStyle =
+    Platform.OS === 'web' ? (state: { hovered?: boolean }) => [state.hovered ? hoverStyle : null] : undefined;
+
+  const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : undefined;
+
   const accessibility = {
     accessibilityRole,
     accessibilityLabel,
@@ -109,7 +126,7 @@ export function Tappable({
           borderless: borderlessRipple,
           foreground: true,
         }}
-        style={[style, clip, disabled ? { opacity: 0.5 } : null]}
+        style={[style, clip, pointer, disabled ? { opacity: 0.5 } : null]}
         {...accessibility}
       >
         <Animated.View style={{ opacity: dim }}>{children}</Animated.View>
@@ -124,9 +141,10 @@ export function Tappable({
       onPressOut={() => animate(false)}
       disabled={disabled}
       hitSlop={hitSlop}
+      style={webStyle as never}
       {...accessibility}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }, disabled ? { opacity: 0.5 } : null]}>
+      <Animated.View style={[style, pointer, { transform: [{ scale }] }, disabled ? { opacity: 0.5 } : null]}>
         {children}
       </Animated.View>
     </Pressable>
