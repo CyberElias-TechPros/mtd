@@ -78,9 +78,15 @@ describe('reminders', () => {
     const { token } = await signIn();
     const created = await create(post('/api/reminders', { channel: 'push', fireAt: inDays(1) }, bearer(token)));
     const { reminder } = await bodyOf<{ reminder: { id: string } }>(created);
-    const { markFailed } = await import('../src/lib/reminders.ts');
+    const { claimReminder, markFailed } = await import('../src/lib/reminders.ts');
     const db = getDb();
-    for (let attempt = 0; attempt < 3; attempt += 1) await markFailed(db, reminder.id, 'nope');
+    // Each delivery is claimed first and reported second — markFailed records
+    // the outcome of an attempt that has already been counted.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const row = await db.get<{ attempts: number }>('SELECT attempts FROM reminders WHERE id = ?', [reminder.id]);
+      assert.equal(await claimReminder(db, { id: reminder.id, attempts: Number(row?.attempts) }), true);
+      await markFailed(db, reminder.id, 'nope');
+    }
     const row = await db.get<{ status: string; attempts: number }>(
       'SELECT status, attempts FROM reminders WHERE id = ?',
       [reminder.id],

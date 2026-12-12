@@ -106,7 +106,24 @@ database-side scheduler is broken — a reminder that arrives a few hours late i
 better than one that never arrives.
 
 The endpoint is idempotent, so the two clocks overlapping is harmless: whichever
-runs first marks the reminder `sent` and the other finds nothing due.
+runs first marks the reminder `sent` and the other finds nothing due. That
+sentence used to be true only for two passes *one after the other*. Two passes
+arriving in the same second both read the same `pending` row and both send, so
+the claim is now a single conditional statement:
+
+```sql
+UPDATE reminders SET attempts = attempts + 1
+ WHERE id = ? AND status = 'pending' AND attempts = ?
+```
+
+The `attempts = ?` is the value the worker read, so only one racer can match it,
+and `run()` reports the row count that decides who won — one changed row means
+one email. Marking sent and marking failed then record the outcome without
+counting the attempt again. The attempt is spent at claim time on purpose: a
+worker killed mid-send has used one of its three strikes rather than being
+retried for ever. `apps/cloud/test/cron.test.ts` holds the interleaving —
+"gives one reminder to exactly one of two workers that both found it" — because
+this is the kind of bug that reappears when someone tidies the WHERE clause.
 
 ```sql
 -- once, in the Supabase SQL editor
@@ -186,9 +203,45 @@ Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
 live the moment `misconfigured` turns false. `https://api.mtd.name.ng/` is the
 page that answers with the database, mail and push status in words.
 
-**As it stands:** grey-clouded, answering, and reading `postgres · connected` from
-`eu-west-2`. Mail is the one row still red, because `RESEND_API_KEY` does not
-exist yet — everything else on that page is green.
+**As it stands:** grey-clouded, answering, and all four rows green —
+`postgres · connected` from `eu-west-2`, `Mail · Resend`, `Push · VAPID keys
+present`, `Worker · secret set`. Mail is no longer a claim about configuration:
+a sign-in link arrived in a real inbox from `reminders@mtd.name.ng`, and opening
+it produced owner account, session, and cookie.
+
+### What one sign-in proves
+
+The link is the cheapest end-to-end test the product has, because it crosses
+every boundary at once: Resend accepts the message, DKIM survives Gmail, the
+token reaches a URL on a different host from the app, and the database records
+what happened. The four things to look at afterwards, in Supabase → SQL editor:
+
+```sql
+select email, used_at, expires_at from magic_links order by created_at desc limit 3;
+select email, is_owner, created_at from accounts order by created_at desc limit 3;
+select created_at, expires_at, revoked_at from sessions order by created_at desc limit 3;
+```
+
+A good sign-in looks like: `used_at` set to the second the link was clicked and
+not before; one `accounts` row whose `is_owner` is 1 because `OWNER_EMAIL`
+matched, not because it was first; one `sessions` row expiring sixty days later
+with a user agent on it. Then click the same link again — the answer must be
+`400 link_invalid`, because `consumeMagicLink` claims the row with
+`UPDATE … WHERE used_at IS NULL` and reads the timestamp back before it trusts
+the win. If a second click signs anyone in, the whole model is broken and the
+`used_at` column will show it.
+
+Two traps in testing this. The callback is a `303`, so a client that follows
+redirects shows you the app's landing page rather than the response — the
+evidence is in the database, not in what the browser renders. And a fetch tool
+that caches will happily serve the first `303` again; add a junk query parameter
+(`&n=1`) to be sure the endpoint was actually hit, or a green result proves
+nothing.
+
+The cookie is host-only on `api.mtd.name.ng`, `HttpOnly`, `SameSite=Lax`,
+`Secure`. Because `mtd.name.ng` and `api.mtd.name.ng` share a registrable
+domain, that is *same-site* — the app's `credentials: 'include'` calls carry it
+without `SameSite=None`, and no page script can read it.
 
 ### The connection string, and the one parameter that breaks it
 

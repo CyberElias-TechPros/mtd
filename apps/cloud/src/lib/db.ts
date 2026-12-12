@@ -19,7 +19,8 @@ export interface Db {
   readonly driver: 'postgres' | 'sqlite';
   all<T extends Row = Row>(sql: string, params?: readonly unknown[]): Promise<T[]>;
   get<T extends Row = Row>(sql: string, params?: readonly unknown[]): Promise<T | null>;
-  run(sql: string, params?: readonly unknown[]): Promise<void>;
+  /** Resolves with how many rows the statement touched — the basis for claims. */
+  run(sql: string, params?: readonly unknown[]): Promise<{ changes: number }>;
   exec(sql: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -51,8 +52,9 @@ class SqliteDb implements Db {
     return (row ?? null) as T | null;
   }
 
-  async run(sql: string, params: readonly unknown[] = []): Promise<void> {
-    this.#db.prepare(sql).run(...(params as never[]));
+  async run(sql: string, params: readonly unknown[] = []): Promise<{ changes: number }> {
+    const result = this.#db.prepare(sql).run(...(params as never[]));
+    return { changes: Number(result.changes ?? 0) };
   }
 
   async exec(sql: string): Promise<void> {
@@ -65,7 +67,7 @@ class SqliteDb implements Db {
 }
 
 interface PgLike {
-  query: (text: string, values?: unknown[]) => Promise<{ rows: Row[] }>;
+  query: (text: string, values?: unknown[]) => Promise<{ rows: Row[]; rowCount?: number | null }>;
   end: () => Promise<void>;
 }
 
@@ -163,9 +165,10 @@ class PostgresDb implements Db {
     return rows[0] ?? null;
   }
 
-  async run(sql: string, params: readonly unknown[] = []): Promise<void> {
+  async run(sql: string, params: readonly unknown[] = []): Promise<{ changes: number }> {
     const pool = await this.#connection();
-    await pool.query(toPostgres(sql), [...params]);
+    const result = await pool.query(toPostgres(sql), [...params]);
+    return { changes: result.rowCount ?? 0 };
   }
 
   async exec(sql: string): Promise<void> {

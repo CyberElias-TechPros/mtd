@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { bearer, bodyOf, freshDb, get, signIn } from './helpers.ts';
 import { GET as cron } from '../app/api/cron/reminders/route.ts';
-import { runDue } from '../src/lib/worker.ts';
-import { createReminder } from '../src/lib/reminders.ts';
+import { deliverReminder, runDue } from '../src/lib/worker.ts';
+import { createReminder, dueReminders } from '../src/lib/reminders.ts';
 import { getDb } from '../src/lib/db.ts';
 
 describe('the reminder worker', () => {
@@ -48,6 +48,36 @@ describe('the reminder worker', () => {
 
     const second = await cron(get('/api/cron/reminders', { authorization: 'Bearer test-secret' }));
     assert.equal((await bodyOf<{ sent: number }>(second)).sent, 0, 'a second run finds nothing due');
+  });
+
+  it('gives one reminder to exactly one of two workers that both found it', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('race@example.com');
+    const reminder = await createReminder(db, accountId, {
+      channel: 'email',
+      fireAt: new Date(Date.now() + 86_400_000).toISOString(),
+      label: 'Race',
+    });
+    await backdate(db, reminder.id);
+
+    // Both schedulers list the same due row before either has delivered it —
+    // the exact interleaving that would otherwise send two emails for one date.
+    const seen = await dueReminders(db);
+    assert.equal(seen.length, 1);
+
+    const stale = seen[0];
+    assert.ok(stale);
+    const first = await deliverReminder(db, stale);
+    const second = await deliverReminder(db, stale);
+    assert.equal(first, 'sent');
+    assert.equal(second, 'skipped', 'the second worker finds nothing left to claim');
+
+    const row = await db.get<{ status: string; attempts: number }>(
+      'SELECT status, attempts FROM reminders WHERE id = ?',
+      [reminder.id],
+    );
+    assert.equal(row?.status, 'sent');
+    assert.equal(Number(row?.attempts), 1, 'one attempt, not two');
   });
 
   it('leaves a future reminder alone', async () => {

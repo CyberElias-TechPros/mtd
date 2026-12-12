@@ -138,21 +138,42 @@ export async function dueReminders(db: Db, now = new Date(), limit = 100): Promi
   return rows.map(toReminder);
 }
 
+/**
+ * Take one reminder for delivery, and say whether we won it.
+ *
+ * `dueReminders` only *finds* work. Two schedulers run against this table —
+ * Supabase `pg_cron` every minute and the daily Vercel cron — and both can find
+ * the same row within the same second, which without a claim would mean two
+ * emails for one birthday. The guard is the `attempts = ?` in the WHERE clause:
+ * it is the value we read, so the first update moves it and every other racer
+ * finds nothing left to match. One row changed means one worker owns it.
+ *
+ * Counting the attempt here rather than after delivery also means a worker
+ * killed mid-send has already spent one of its three strikes, so a poison
+ * reminder cannot be retried for ever.
+ */
+export async function claimReminder(db: Db, reminder: Pick<Reminder, 'id' | 'attempts'>): Promise<boolean> {
+  const result = await db.run(
+    "UPDATE reminders SET attempts = attempts + 1 WHERE id = ? AND status = 'pending' AND attempts = ?",
+    [reminder.id, reminder.attempts],
+  );
+  return result.changes === 1;
+}
+
+/** The attempt was counted by `claimReminder`; this only records the outcome. */
 export async function markSent(db: Db, id: string, at = new Date()): Promise<void> {
-  await db.run("UPDATE reminders SET status = 'sent', sent_at = ?, attempts = attempts + 1 WHERE id = ?", [
-    at.toISOString(),
-    id,
-  ]);
+  await db.run("UPDATE reminders SET status = 'sent', sent_at = ? WHERE id = ?", [at.toISOString(), id]);
 }
 
 export async function markFailed(db: Db, id: string, error: string): Promise<void> {
   // Three strikes, then a row stops being retried rather than emailing a person
-  // every five minutes forever.
+  // every five minutes forever. The strike was counted by the claim, so this
+  // reads `attempts` rather than incrementing it — counting twice here would
+  // burn a reminder after two failures and call it three.
   await db.run(
     `UPDATE reminders
-       SET attempts = attempts + 1,
-           last_error = ?,
-           status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE 'pending' END
+       SET last_error = ?,
+           status = CASE WHEN attempts >= ? THEN 'failed' ELSE 'pending' END
      WHERE id = ?`,
     [error.slice(0, 300), MAX_ATTEMPTS, id],
   );

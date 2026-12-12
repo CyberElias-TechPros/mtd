@@ -9,7 +9,7 @@
 import type { Db } from './db';
 import { reminderMessage, sendMail } from './mail';
 import { dropSubscription, pushConfigured, sendPush, subscriptionsFor } from './push';
-import { dueReminders, markFailed, markSent, type Reminder } from './reminders';
+import { claimReminder, dueReminders, markFailed, markSent, type Reminder } from './reminders';
 import { signedToken } from './tokens';
 
 export interface Report {
@@ -35,6 +35,11 @@ export function unsubscribeLink(reminderId: string): string {
 }
 
 export async function deliverReminder(db: Db, reminder: Reminder): Promise<'sent' | 'failed' | 'skipped'> {
+  // Claim before looking at anything else. Losing the race is not a failure —
+  // someone else is sending it, and sending it twice is the one outcome this
+  // product must never produce.
+  if (!(await claimReminder(db, reminder))) return 'skipped';
+
   const account = await db.get<{ email: string }>('SELECT email FROM accounts WHERE id = ?', [reminder.accountId]);
   if (!account) {
     await markFailed(db, reminder.id, 'account no longer exists');

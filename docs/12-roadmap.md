@@ -210,20 +210,31 @@ CRON_SECRET=…   # from Vercel → mtd-cloud → CRON_SECRET
 
 ### 4.1 Health and database
 
-- [ ] `[owner]` `curl -s $API/api/health` → `{"ok":true,…}` (or the status page's
-      `Database … connected`).
-- [ ] `[agent]` Confirm the driver in the response says **postgres**, not
+- [x] `[agent]` `curl -s $API/api/health` → `{"ok":true,…}`, and the status page's
+      `Database … connected`. **Done** — `postgres · connected`, twice, a day
+      apart.
+- [x] `[agent]` Confirm the driver in the response says **postgres**, not
       `sqlite` — SQLite in production would mean `DATABASE_URL` is missing and
-      every request writes to a file that disappears with the lambda.
-- [ ] `[agent]` Confirm the schema is the deployed one: 9 tables
+      every request writes to a file that disappears with the lambda. **Done** —
+      postgres.
+- [x] `[agent]` Confirm the schema is the deployed one: 9 tables
       (`accounts`, `magic_links`, `sessions`, `vaults`, `vault_history`,
       `push_subscriptions`, `reminders`, `catalogue_reviews`, `audit_log`).
+      **Done** — `information_schema` lists all nine.
 
 ### 4.2 Sessions
 
-- [ ] `[owner]` Sign in once (Phase 3.3), then open
-      `https://api.mtd.name.ng/api/auth/session` in the same browser → 
-      `{"signedIn":true,"account":{…}}`.
+- [x] `[owner]` Ask for a sign-in link and open it. **Done** — the mail arrived
+      from `reminders@mtd.name.ng`, and the callback signed in.
+- [x] `[agent]` The database afterwards: `magic_links.used_at` set once,
+      one `accounts` row with `is_owner = 1` (matched `OWNER_EMAIL`), one
+      `sessions` row expiring sixty days out. **Done.**
+- [x] `[agent]` Click the same link again → `400 link_invalid`. **Done.**
+- [ ] `[owner]` In a browser: open
+      `https://api.mtd.name.ng/api/auth/session` after signing in →
+      `{"signedIn":true,"account":{…}}`, and `https://api.mtd.name.ng/admin`
+      opens. This is the one step an agent cannot take, because the cookie
+      belongs to your browser, not to a fetch tool.
 - [ ] `[owner]` Reload `mtd.name.ng` → Settings still shows the address. The
       cookie is `httpOnly` on `api.`, so a page cannot read it and a reload
       cannot lose it.
@@ -245,19 +256,27 @@ CRON_SECRET=…   # from Vercel → mtd-cloud → CRON_SECRET
 
 ### 4.4 Reminders, email and the clock
 
-- [ ] `[owner]` Turn reminders on and schedule one for ~10 minutes ahead, with
-      your address.
+- [x] **Worker run** — a due reminder was inserted for the owner's address and
+      `/api/cron/reminders` was called: `{considered:1, sent:1, failed:0}`, the
+      row came back `status='sent'` with `sent_at` and one attempt, and the mail
+      arrived. **Done.**
+- [ ] `[owner]` Turn reminders on in the app and schedule one for ~10 minutes
+      ahead, with your address — the path through the UI rather than through
+      the worker.
 - [ ] **Verification:** the mail arrives within a couple of minutes of the time.
       If it does not, ask the agent: the Supabase `pg_cron` job
       `mtd-reminders` runs every minute and calls
       `/api/cron/reminders?secret=…`; a wrong or rotated secret makes it 401
       silently.
-- [ ] `[agent]` **Idempotency, before the double send.** Two schedulers call the
+- [x] `[agent]` **Idempotency, before the double send.** Two schedulers call the
       same endpoint: Supabase `pg_cron` every minute *and* `vercel.json`'s daily
-      cron at 06:00 UTC. The claim row is `status='pending'` and flips to `sent`
-      with `sent_at`, so a second pass should find nothing due — but prove it
-      once: schedule a reminder, watch two cron passes, count the emails. Two
-      means the claim is not exclusive.
+      cron at 06:00 UTC. **Done, and it was not safe as written:** a second pass
+      found nothing due (`considered: 0`), but two passes *in the same second*
+      both read the same `pending` row. Fixed — the claim is now
+      `UPDATE … SET attempts = attempts + 1 WHERE id = ? AND status = 'pending'
+      AND attempts = ?`, so exactly one caller changes a row and the loser
+      delivers nothing. Test: "gives one reminder to exactly one of two workers
+      that both found it".
 - [ ] `[agent]` Then remove the duplicate: delete the `crons` block from
       `apps/cloud/vercel.json` (Hobby cannot run it more often than daily anyway)
       and keep the minute clock in Supabase as the only scheduler. Re-deploy.
@@ -667,8 +686,11 @@ terms into one record.
 | `api.mtd.name.ng` answers | **Verified** | grey-clouded; the status page answers |
 | The database is reachable from Vercel | **Verified** | `postgres · connected`, and `/api/auth/session` reads the real `sessions` table |
 | The nine tables exist, with the right shapes | **Verified** | `information_schema` lists all nine; column counts 4–11 as designed |
-| The sending domain is verified | **Verified** | Resend reports DKIM, both SPF CNAMEs and the domain green; no mail has been sent yet |
-| A reminder arrives once | **Unknown** | needs Phase 3.4 |
+| The sending domain is verified | **Verified** | Resend reports DKIM, both SPF CNAMEs and the domain green |
+| A sign-in email actually arrives | **Verified** | one arrived in a Gmail inbox from `reminders@mtd.name.ng`; the SHA-256 of its token matched the `magic_links` row exactly |
+| The link signs you in, and only once | **Verified** | first click set `used_at`, created the owner account (`is_owner = 1`) and a 60-day session; a second click answers `400 link_invalid` |
+| The console is closed to strangers | **Verified** | `/api/admin/reviews` returns an error body without a session, not data — `requireOwner` guards it |
+| A reminder arrives once | **Verified** | one due reminder: `sent:1`, then `considered:0` on a second pass; and the concurrent case is now a claim that only one worker can win |
 | Push round-trips | **Unknown** | needs Phase 3.5 |
 | Anything on a real Android device | **Unknown** | needs Phase 6 |
 | Offline on a second visit in a real browser | **Proved in CI only** | `npm run test:web` runs the worker against a fake Cache API |
@@ -683,9 +705,10 @@ terms into one record.
 2. Grey-cloud `api`. `[owner]` (2 minutes)
 3. Create the Resend account and add the domain. `[owner]` (10 minutes)
 4. Paste the Resend records into Cloudflare; press Verify. `[owner]` (10 minutes)
-5. Create the API key, add `RESEND_API_KEY`, redeploy. `[owner]` (10 minutes)
-6. Send yourself a sign-in link, and open `https://api.mtd.name.ng/`. `[owner]`
-   (5 minutes)
+5. ~~Create the API key, add `RESEND_API_KEY`, redeploy.~~ **Done.**
+6. ~~Send yourself a sign-in link, and open `https://api.mtd.name.ng/`.~~
+   **Done** — the link arrived and signed in. What is left is opening
+   `https://api.mtd.name.ng/admin` in a browser that holds the cookie. `[owner]`
 
 At the end of that hour the whole server side of the product is either working or
 has told you exactly which row of its own status page is red — and Google's clock
