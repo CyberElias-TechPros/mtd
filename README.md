@@ -94,7 +94,7 @@ these six.
 ## Repository map
 
 ```
-site/                 mtd.name.ng — four static pages, no build, no scripts
+site/                 the pages that ship beside the app: no build, no scripts
 apps/mobile/          the product: Expo + React Native + SQLite
   src/domain/         pure logic: dates, occurrences, reminders, observances
   src/data/           the store contract, SQLite engine, cache, export + import

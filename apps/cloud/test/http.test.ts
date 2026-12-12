@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { bodyOf, freshDb, get, post } from './helpers.ts';
-import { HttpError, json, rateLimit, readJson, resetRateLimits, route } from '../src/lib/http.ts';
+import { HttpError, clientIp, json, rateLimit, readJson, resetRateLimits, route } from '../src/lib/http.ts';
 import { cookiesAllowedOrigin } from '../src/lib/origins.ts';
 import { GET as session } from '../app/api/auth/session/route.ts';
 
@@ -47,6 +47,30 @@ describe('responses', () => {
     await assert.rejects(() => readJson(notJson), /not JSON/);
     const empty = new Request('http://localhost/x', { method: 'POST', body: '' });
     await assert.rejects(() => readJson(empty), /required/);
+  });
+
+  it('keys rate limits on the address the edge vouches for, not one the caller picked', () => {
+    const withChain = new Request('http://localhost/x', {
+      headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1, 10.0.0.2' },
+    });
+    assert.equal(clientIp(withChain), '203.0.113.7');
+
+    // A caller cannot pick the bucket by claiming a different hop.
+    const appended = new Request('http://localhost/x', {
+      headers: { 'x-forwarded-for': '198.51.100.9, 203.0.113.7' },
+    });
+    assert.equal(clientIp(appended), '198.51.100.9');
+
+    assert.equal(clientIp(new Request('http://localhost/x', { headers: { 'x-real-ip': '203.0.113.9' } })), '203.0.113.9');
+    assert.equal(clientIp(new Request('http://localhost/x')), 'unknown');
+
+    // `cf-connecting-ip` is not consulted: behind a proxy it is the only way to
+    // see a visitor, but the origin is also reachable directly, so anyone could
+    // send it. If this assertion ever changes, read the comment in http.ts.
+    const cloudflare = new Request('http://localhost/x', {
+      headers: { 'cf-connecting-ip': '198.51.100.200', 'x-forwarded-for': '203.0.113.7' },
+    });
+    assert.equal(clientIp(cloudflare), '203.0.113.7');
   });
 
   it('counts requests in a fixed window', () => {

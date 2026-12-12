@@ -166,6 +166,89 @@ is what Vercel expects for a subdomain it terminates TLS for.
 Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
 live the moment `misconfigured` turns false.
 
+## A CDN in front of a CDN
+
+Cloudflare already sits in front of the apex, so the question that keeps arriving
+is whether to push more of the product through it — orange-cloud the API, cache
+pages for a day, move the images to R2. The answer differs per hostname, and the
+reasons are specific to this deployment rather than general.
+
+**`api.mtd.name.ng` stays grey.** Three reasons, in order of how much they cost
+when ignored:
+
+1. **There is nothing to cache.** Every API response is `cache-control: no-store`
+   (`src/lib/http.ts`): sessions, vault rows, the console. A CDN in front of it
+   would forward every byte and add nothing but a hop.
+2. **It would quietly break the rate limiter.** Vercel overwrites
+   `x-forwarded-for` with the address that connected to it and refuses to forward
+   an outside value. Behind the proxy that address is a Cloudflare edge, so every
+   visitor behind that edge shares one bucket — the sign-in limit becomes one
+   20-per-hour budget for a whole city. `cf-connecting-ip` looks like the fix and
+   is not: on Hobby the origin is also reachable directly, so anyone can send
+   that header and mint a fresh bucket per request. `clientIp()` in
+   `src/lib/http.ts` is where this is written down; the per-address limit in the
+   database is what actually bounds magic-link abuse.
+3. **Certificates and verification are simpler without it.** Vercel can see a
+   CNAME when nobody is in the middle. Behind the proxy the dashboard can report
+   `misconfigured` on a domain that is serving perfectly, which is a bad thing to
+   debug on a bad night.
+
+If the API is ever actually abused, the order to reach for is: Vercel's own
+firewall (mitigated traffic is not counted towards Hobby transfer), then the
+per-address limits, then — last — orange-cloud the API and disable Bot Fight
+Mode, which challenges `fetch()` and the crawlers that render link previews.
+
+**`mtd.name.ng` is already orange-cloud, and that is safe here** for one
+structural reason: that host has no server. It serves files to everybody
+identically, sets no cookie, and holds no API, so there is no rule about
+`session` or `rsc` to get wrong. The export is content-hashed.
+
+If its cache is ever tuned, this is the rule set that fits:
+
+| Rule | Match | Setting |
+|---|---|---|
+| Assets | `starts_with(http.request.uri.path, "/_expo/") or starts_with(http.request.uri.path, "/assets/")` | Eligible, Edge TTL 1 month, Browser TTL 1 year |
+| Shell and worker | `http.request.uri.path in {"/" "/index.html" "/sw.js" "/sw-register.js" "/manifest.webmanifest"}` | Bypass cache |
+| Pages | anything ending `.html` | standard (Cloudflare does not cache HTML by default) |
+
+Why bypass the shell rather than cache it for a day: this is a single-page app
+whose bundle names are hashes. A cached `index.html` pointing at the previous
+deploy's bundle is a blank page, and the service worker already makes navigations
+network-first (`apps/mobile/web/sw.js`) for exactly that reason. Caching the
+assets is the whole win, and it is small, because they already carry
+`immutable` in the browser and are precached by the worker.
+
+What not to switch on, and what it would break: **Rocket Loader** (rewrites
+scripts; the CSP refuses it and React breaks), **Email Address Obfuscation** and
+**Web Analytics** (both inject a third-party script, which the CSP blocks and
+`PRIVACY.md` promises does not exist — the policy would have to change first),
+**Bot Fight Mode** (challenges `fetch()` and link-preview crawlers), and
+**R2 for media** (there is nothing to move: `dist/` is 3.2 MB, the largest file
+is a 1.2 MB bundle, and cross-origin assets would break the worker's precache and
+`img-src 'self'`).
+
+The generic Cloudflare-on-Vercel checklist, mapped onto this repo:
+
+| Common advice | Here |
+|---|---|
+| Cache pages, Edge TTL 1 day | No — stale shell pointing at a deleted bundle |
+| Cache `/_next/static/` | `/_expo/` and `/assets/` |
+| Bypass `/api/`, `/.well-known/`, `rsc` header, session cookie | The apex has no `/api/`, no RSC, and the session cookie is scoped to `api.mtd.name.ng` — the rules would be empty |
+| `images: { unoptimized: true }`, move media to R2 | No `next/image` anywhere in the product, and nothing big enough to move |
+| Swap Vercel Analytics for Cloudflare Web Analytics | Neither exists; that is the promise, not an oversight |
+| `prefetch={false}` on link-heavy pages | No Next.js `Link` in the app and no prefetching to suppress |
+| Host it on Workers instead | The static half could move to Cloudflare Pages for free later; the API cannot (Next route handlers, `pg`, cron). Two vendors for one product is a cost at this size |
+
+Whether any of it is worth doing comes down to numbers. Hobby includes 100 GB of
+Fast Data Transfer and a million CDN requests a month. A first visit costs about
+3.2 MB; a repeat visit costs roughly nothing, because the assets are immutable
+and the worker serves them offline. That is on the order of thirty thousand new
+visitors a month before the allowance is interesting — at which point the honest
+answer is a paid plan, not a proxy.
+
+Note also that Hobby is for personal, non-commercial use. Nothing about a CDN
+changes that.
+
 ## Running it
 
 ```bash

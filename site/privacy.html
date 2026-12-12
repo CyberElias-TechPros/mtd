@@ -280,17 +280,20 @@
 
             <h2 id="website">10. This website</h2>
             <p>
-              mtd.name.ng is four static pages. They load one stylesheet and a few images from this
-              domain. There is no JavaScript, no cookie, no analytics script, no embedded font, no
-              third-party request of any kind — and a
-              <code>Content-Security-Policy</code> response header forbids all of them, so the claim
-              is enforced rather than promised. You can check it in your browser's network tab.
+              mtd.name.ng is the app itself, running in your browser, with this policy, the terms
+              and the support page beside it. This page is plain HTML: one stylesheet and a few
+              images from this domain, no JavaScript, no cookie, no analytics script, no embedded
+              third-party font. The app is JavaScript, and it too loads everything — script, fonts,
+              icons — from this domain and nowhere else. A <code>Content-Security-Policy</code>
+              response header enforces that, so the claim is checkable rather than promised: the
+              only address either half may contact is api.mtd.name.ng, and only for the two features
+              in section 6. Until you switch one on, no request is made at all.
             </p>
             <p>
-              Our hosting provider records standard web-server logs — IP address, user agent, path,
-              timestamp — to serve the pages, keep the service running and stop abuse. We do not use
-              them to build a profile, and we do not combine them with anything. They are kept for the
-              short period the host retains them and then discarded.
+              Our hosting providers — Cloudflare in front of Vercel for the pages, Vercel for the
+              API — record standard web-server logs: IP address, user agent, path, timestamp. They
+              serve the pages, keep the service running and stop abuse. Neither is asked to build a
+              profile, and the logs are not combined with anything or handed on.
             </p>
 
             <h2 id="changes">11. Changes to this policy</h2>

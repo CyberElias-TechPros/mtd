@@ -95,6 +95,34 @@ export async function route(request: Request, handler: () => Promise<Response>):
  */
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
+/**
+ * The caller's address, as far as the platform will vouch for it.
+ *
+ * It exists only to key a rate limit, so the one property that matters is that
+ * the caller cannot choose it. On Vercel it cannot: the edge *overwrites*
+ * `x-forwarded-for` with the address that connected to it and explicitly does
+ * not forward an outside value, which is why the first entry is the right one
+ * here and the wrong one almost everywhere else. One function, one comment, so
+ * that nobody has to rediscover which is which.
+ *
+ * What is deliberately *not* read:
+ *
+ *  - **`cf-connecting-ip`.** If Cloudflare is ever put in front of this
+ *    deployment, `x-forwarded-for` becomes the Cloudflare edge's address and
+ *    everyone behind that edge shares one bucket — `cf-connecting-ip` would look
+ *    like the obvious fix. It is not: the origin is reachable directly on Hobby,
+ *    so anyone can send that header and mint a fresh bucket per request. What
+ *    actually bounds magic-link abuse is the per-address limit in the database;
+ *    this counter only has to stop one script from fanning out. The proxy stays
+ *    grey-cloud for this reason as well as the others in `docs/11-server.md`.
+ *  - **Geo, ASN, anything else about the caller.** Nothing here needs it.
+ */
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const real = request.headers.get('x-real-ip')?.trim();
+  return forwarded || real || 'unknown';
+}
+
 export function rateLimit(key: string, limit: number, windowMs: number): void {
   const now = Date.now();
   const bucket = buckets.get(key);

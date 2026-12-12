@@ -1,13 +1,12 @@
 import { accountById, createSession, sessionCookie } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { HttpError, json, preflight, rateLimit, readJson, route } from '@/lib/http';
+import { HttpError, clientIp, json, preflight, rateLimit, readJson, route } from '@/lib/http';
 import { consumeMagicLink } from '@/lib/magicLinks';
 
 /** Turns a link into a session — one use, thirty minutes, single purpose. */
 export async function POST(request: Request) {
   return route(request, async () => {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-    rateLimit(`verify:ip:${ip}`, 60, 60 * 60 * 1000);
+    rateLimit(`verify:ip:${clientIp(request)}`, 60, 60 * 60 * 1000);
 
     const body = await readJson<{ token?: unknown }>(request, 8 * 1024);
     if (typeof body.token !== 'string' || body.token.length < 10) {

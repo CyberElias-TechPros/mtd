@@ -51,8 +51,10 @@ const TYPES = {
 // attributes are how it draws, so `style-src` has to allow them. `script-src`
 // stays `'self'` in both — nothing is ever eval'd or inlined as code.
 const PAGE_CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
+// `connect-src` names the API and nothing else: the app may talk to the optional
+// server, and no other origin can be reached even if something injected a fetch.
 const APP_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.mtd.name.ng; base-uri 'none'; form-action 'none'";
 
 const exists = async (path) => {
   try {

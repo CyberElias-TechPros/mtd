@@ -123,14 +123,17 @@ deleted. Ask us to delete it sooner and we will.
 
 ## This website
 
-<https://mtd.name.ng> is four static pages with no JavaScript, no cookies, no
-analytics and no third-party requests. A `Content-Security-Policy` header forbids
-them, so the claim is enforced rather than promised — you can check it in your
-browser's network tab.
+<https://mtd.name.ng> is the app itself, running in the browser, with this
+policy, the terms and the support page beside it. Everything either half loads
+comes from that domain: no cookies, no analytics, no third-party script or font.
+A `Content-Security-Policy` header enforces it — the only address the page may
+contact is `api.mtd.name.ng`, and only for the two features above. Until one is
+switched on, no request is made at all.
 
-Our host records standard web-server logs — IP address, user agent, path,
-timestamp — to serve the pages, keep the service running and stop abuse. They are
-not used to build a profile and are not combined with anything.
+Our hosting providers — Cloudflare in front of Vercel for the pages, Vercel for
+the API — record standard web-server logs: IP address, user agent, path,
+timestamp. They serve the pages, keep the service running and stop abuse. They
+are not used to build a profile and are not combined with anything.
 
 ## Changes to this policy
 

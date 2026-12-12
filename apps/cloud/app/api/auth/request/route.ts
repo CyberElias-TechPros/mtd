@@ -1,6 +1,6 @@
 import { createSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { HttpError, json, preflight, rateLimit, readJson, route } from '@/lib/http';
+import { HttpError, clientIp, json, preflight, rateLimit, readJson, route } from '@/lib/http';
 import { magicLinkMessage, sendMail } from '@/lib/mail';
 import { normaliseEmail } from '@/lib/auth';
 import { randomToken, sha256 } from '@/lib/tokens';
@@ -18,8 +18,7 @@ function callbackBase(request: Request): string {
 export async function POST(request: Request) {
   return route(request, async () => {
     // Per-IP first, so a script cannot fan out across a thousand addresses.
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-    rateLimit(`auth:ip:${ip}`, 20, 60 * 60 * 1000);
+    rateLimit(`auth:ip:${clientIp(request)}`, 20, 60 * 60 * 1000);
 
     const body = await readJson<{ email?: unknown }>(request, 8 * 1024);
     const email = normaliseEmail(body.email);

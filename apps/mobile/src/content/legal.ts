@@ -173,7 +173,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: 'paragraph',
-        text: 'mtd.name.ng is four static pages with no JavaScript, no cookies, no analytics and no third-party requests. A Content-Security-Policy header forbids them, so the claim is enforced rather than promised.',
+        text: 'mtd.name.ng is the app itself, running in your browser, with this policy, the terms and the support page beside it. Everything the page loads comes from that domain: no cookie, no analytics, no ad, no third-party script or font. A Content-Security-Policy header enforces it, so the claim is checkable rather than promised. The only address the page is allowed to contact is api.mtd.name.ng, and only for the two things you can switch on — until you switch one on, the app makes no request at all.',
       },
       {
         kind: 'paragraph',
