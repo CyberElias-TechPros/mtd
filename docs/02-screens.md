@@ -126,6 +126,14 @@ interface states rather than hides:
 - reminders report `unsupported`, because a browser cannot deliver one after the
   tab closes. The row points at the phone app instead of pretending.
 
+**Built: Settings → Beyond this device.** The one section that talks to a
+server (docs/11), and only on the web: an emailed sign-in link, then a button
+that sends the next reminders with the date's name and the time — nothing else —
+so an email arrives when the tab is closed. Turning it off signs out and deletes
+the schedule. On Android the section does not render, because the native client's
+token and encryption work is not done, and a switch that cannot keep its word is
+worse than no switch.
+
 **Built: the wide layout.** From 1024 points the app stops being a phone column
 in a browser. The dock becomes a rail down the left edge (wordmark, today,
 five destinations, Settings); the page's measure opens from 448 to 1024; the

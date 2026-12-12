@@ -59,7 +59,7 @@ node site/scripts/check.mjs   # the five static pages, their links, and the poli
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
   → format (prettier)
-  → 168 tests (node:test, no device, no simulator; includes the URL map, the
+  → 175 tests (node:test, no device, no simulator; includes the URL map, the
     Android channel and iOS permission-enum checks)
   → 16 schema checks against a real SQLite engine
   → design tokens (design/tokens.json must match src/theme/tokens.ts)

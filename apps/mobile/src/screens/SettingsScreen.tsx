@@ -17,6 +17,7 @@ import { useAppNavigation } from '../navigation/types';
 import { importDates, removeAllDates } from '../data/personalDatesRepository';
 import { buildExport } from '../data/export';
 import { canUseFiles, downloadText, pickTextFile } from '../platform/files';
+import { CloudReminders } from '../components/CloudReminders';
 import { todayISO } from '../domain/occurrence';
 import { parseImport, type ImportOutcome } from '../domain/import';
 import { TextField } from '../components/TextField';
@@ -319,6 +320,13 @@ export function SettingsScreen() {
       </Reveal>
 
       <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="Beyond this device" eyebrow="Off until you ask" />
+        <Card>
+          <CloudReminders records={records} />
+        </Card>
+      </Reveal>
+
+      <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="Your data" eyebrow="On this device, and nowhere else" />
         <Group>
           <Row
@@ -362,7 +370,7 @@ export function SettingsScreen() {
         </Group>
       </Reveal>
 
-      <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
+      <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="About" eyebrow="What this is" />
         <Group>
           <Row
@@ -406,7 +414,7 @@ export function SettingsScreen() {
         </Card>
       </Reveal>
 
-      <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
+      <Reveal index={5} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="Internal" eyebrow="For testing this build" />
         <Group>
           <Row

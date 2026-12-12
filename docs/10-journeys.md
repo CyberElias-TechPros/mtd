@@ -170,6 +170,7 @@ differences are stated where they matter rather than hidden:
 | Taking a copy out | the copyable block | the block **and** a downloaded `.json`; restore reads the same file back |
 | Sharing | the system sheet | `navigator.share`, falling back to the clipboard |
 | Finding it again | — | Explore's search lives in the URL: `?q=lights&category=cultural` |
+| A reminder with the app closed | the phone schedules it | opt in with an emailed link; the email carries the date's name and the time, nothing else (docs/11) |
 
 A reload on the train is the test that matters: with the network off, `/`,
 `/calendar`, `/privacy` and the rest still open, because the worker serves the
