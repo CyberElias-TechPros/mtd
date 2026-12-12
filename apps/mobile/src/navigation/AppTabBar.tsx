@@ -5,6 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
+import { layout } from '../theme/tokens';
 import { Text } from '../components/Text';
 import { Tappable } from '../components/Tappable';
 import type { RootTabParamList } from './types';
@@ -46,12 +47,19 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
         left: 0,
         right: 0,
         bottom: 0,
+        alignItems: 'center',
         paddingHorizontal: theme.spacing.md,
         paddingBottom: Math.max(insets.bottom, theme.spacing.sm),
       }}
     >
       <View
         style={{
+          // Same measure as the page above it. On a phone this is the screen
+          // width; in a browser it stops the dock from becoming a strip of five
+          // icons stretched across 1,400 points, which is the single clearest
+          // tell that a phone app was only pointed at the web.
+          width: '100%',
+          maxWidth: layout.appMaxWidth,
           borderRadius: theme.radius.xxl,
           overflow: 'hidden',
           borderWidth: 1,
