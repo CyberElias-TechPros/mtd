@@ -79,6 +79,24 @@ jobs:
         working-directory: apps/mobile
         run: npm run test:web
 
+      # The pages at mtd.name.ng: links resolve, nothing is served that the
+      # Content-Security-Policy would block, every page offers the way into the
+      # app, and the privacy policy still matches the copy inside it. No
+      # dependencies, no build of its own.
+      - name: Website and privacy policy
+        run: node site/scripts/check.mjs
+
+      # Generates the native project from app.json and asserts the manifest
+      # guarantees the product depends on (notification permission, the channel,
+      # backups off, predictive back, the mtd:// scheme).
+      - name: Android manifest guarantees
+        working-directory: apps/mobile
+        env:
+          EXPO_NO_TELEMETRY: "1"
+        run: |
+          npx expo prebuild --platform android --no-install
+          node scripts/assert-android-manifest.mjs
+
   # The server is a separate deployment with its own dependencies, so it gets
   # its own job: a broken API must fail here, not on the first reminder that is
   # due at three in the morning.
@@ -113,21 +131,3 @@ jobs:
       - name: Build
         working-directory: apps/cloud
         run: npx next build
-
-      # The pages at mtd.name.ng: links resolve, nothing is served that the
-      # Content-Security-Policy would block, every page offers the way into the
-      # app, and the privacy policy still matches the copy inside it. No
-      # dependencies, no build of its own.
-      - name: Website and privacy policy
-        run: node site/scripts/check.mjs
-
-      # Generates the native project from app.json and asserts the manifest
-      # guarantees the product depends on (notification permission, the channel,
-      # backups off, predictive back, the mtd:// scheme).
-      - name: Android manifest guarantees
-        working-directory: apps/mobile
-        env:
-          EXPO_NO_TELEMETRY: "1"
-        run: |
-          npx expo prebuild --platform android --no-install
-          node scripts/assert-android-manifest.mjs
