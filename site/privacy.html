@@ -206,7 +206,38 @@
               your own data. The app does not do it, and cannot.
             </p>
 
-            <h2 id="control">6. Your controls</h2>
+            <h2 id="optional">6. Two things you can switch on, and what they send</h2>
+            <p>
+              Everything above describes the default, and the default is nothing. There is also an
+              optional server at <code>api.mtd.name.ng</code>, and until you switch one of the
+              following on yourself, the app has never made a request to it.
+            </p>
+            <ul>
+              <li>
+                <strong>Reminders by email or notification.</strong> You sign in with a link sent to
+                your address — there is no password. The server stores the address, the time a
+                reminder is due, and the label you typed for it, if you typed one. It stores nothing
+                else about the date: not its kind, its relationship, its note or whether it repeats.
+              </li>
+              <li>
+                <strong>A backup that stays encrypted.</strong> The app encrypts the whole of your
+                dates with a passphrase you choose, on your device, before sending anything. The
+                server holds the result and cannot open it: the key is derived from your passphrase
+                and never leaves the device, so a copy of the database is useless to anyone who
+                takes it — including us.
+              </li>
+              <li>
+                Neither service carries analytics, advertising, a device fingerprint or a third-party
+                script. There is no code for any of it in the app or on the server.
+              </li>
+            </ul>
+            <p class="note">
+              Both are off by default, both are turned off and deleted from Settings, and deleting
+              your account deletes the encrypted file and every reminder at once — not on a schedule,
+              immediately.
+            </p>
+
+            <h2 id="control">7. Your controls</h2>
             <ul>
               <li>
                 <strong>Export.</strong> Settings → Export my dates writes a readable JSON copy of
@@ -230,14 +261,14 @@
               request to wait for. That is the point of the design, not a loophole in it.
             </p>
 
-            <h2 id="children">7. Children</h2>
+            <h2 id="children">8. Children</h2>
             <p>
               The app is not directed at children under 13, and it collects no personal data from
               anyone, of any age. A child using it would be storing dates on their own phone, exactly
               as an adult would.
             </p>
 
-            <h2 id="email">8. If you email us</h2>
+            <h2 id="email">9. If you email us</h2>
             <p>
               Writing to <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> is the only way
               we receive personal data, and it is voluntary. We get your email address, your message,
@@ -247,7 +278,7 @@
               resolved, then deleted. Ask us to delete it sooner and we will.
             </p>
 
-            <h2 id="website">9. This website</h2>
+            <h2 id="website">10. This website</h2>
             <p>
               mtd.name.ng is four static pages. They load one stylesheet and a few images from this
               domain. There is no JavaScript, no cookie, no analytics script, no embedded font, no
@@ -262,7 +293,7 @@
               short period the host retains them and then discarded.
             </p>
 
-            <h2 id="changes">10. Changes to this policy</h2>
+            <h2 id="changes">11. Changes to this policy</h2>
             <p>
               If the app ever gains a feature that changes any of the above — an account, a sync, a
               crash reporter — this page changes before that feature ships, with a new version number
@@ -270,7 +301,7 @@
               quietly widen a policy that says "nothing".
             </p>
 
-            <h2 id="contact">11. Contact</h2>
+            <h2 id="contact">12. Contact</h2>
             <p>
               <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> — for privacy questions,
               data requests, corrections to an observance, or anything else. If you are unhappy with

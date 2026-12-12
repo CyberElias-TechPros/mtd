@@ -86,7 +86,10 @@ It is measured, and it is measured on the device. `domain/metrics.ts` computes i
 from a stored list of the days the app was opened (`domain/openHistory.ts`, capped
 at 90 dates), and Settings → Internal shows the number to the person it describes.
 No SDK, no server, no device id: a product that says nothing leaves the device
-cannot ship a vendor in to watch retention.
+cannot ship a vendor in to watch retention. The optional server (docs/11) is
+built for two jobs — reminders with the tab closed, and an encrypted backup —
+and holds no metric of any kind, because a server that counts opens is the
+vendor this one refused to be.
 
 The honest limitation: this counts an **open**, not an acknowledged *done*. A
 "done" action on a date is the next increment; until it exists the metric

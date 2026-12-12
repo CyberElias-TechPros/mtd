@@ -1,0 +1,33 @@
+{
+  "name": "mark-the-date-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The server half of Mark The Date: sessions, an encrypted vault, push reminders and the review console.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test --import ./scripts/register-ts-resolve.mjs test/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "migrate": "node scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/web-push": "^3.6.4",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

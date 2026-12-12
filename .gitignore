@@ -24,6 +24,9 @@ android/
 # build output
 build/
 *.tsbuildinfo
+apps/cloud/.next/
+apps/cloud/.data/
+next-env.d.ts
 
 # logs
 npm-debug.log*

@@ -27,7 +27,8 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders, installable and offline after the first visit |
 | **Onboarding** | Built — three steps, permission asked only when pressed |
 | Wide desktop layout: rail, two columns, calendar split | Built — from 1024 px |
-| Accounts, sync, editorial console | Specified, not built |
+| A server: sessions, encrypted backup, push/email reminders, review console | Built — `apps/cloud`, opt-in |
+| Accounts, sync in the app, console UI in the app | Specified, not built |
 
 Ten screens are real, on a phone and in a browser, and every one of the seven
 core journeys in [docs/10](docs/10-journeys.md) runs end to end. The rest of the

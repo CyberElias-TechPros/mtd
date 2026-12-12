@@ -79,6 +79,41 @@ jobs:
         working-directory: apps/mobile
         run: npm run test:web
 
+  # The server is a separate deployment with its own dependencies, so it gets
+  # its own job: a broken API must fail here, not on the first reminder that is
+  # due at three in the morning.
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/cloud/package-lock.json
+
+      - name: Install
+        working-directory: apps/cloud
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: apps/cloud
+        run: npm run typecheck
+
+      # Runs against a real SQLite engine with the same SQL that production
+      # sends to Postgres. No database service to stand up, nothing mocked but
+      # the network the server would mail through.
+      - name: Tests
+        working-directory: apps/cloud
+        run: npm test
+
+      - name: Build
+        working-directory: apps/cloud
+        run: npx next build
+
       # The pages at mtd.name.ng: links resolve, nothing is served that the
       # Content-Security-Policy would block, every page offers the way into the
       # app, and the privacy policy still matches the copy inside it. No

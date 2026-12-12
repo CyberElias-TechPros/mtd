@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import { bearer, bodyOf, freshDb, get, signIn } from './helpers.ts';
+import { GET as cron } from '../app/api/cron/reminders/route.ts';
+import { runDue } from '../src/lib/worker.ts';
+import { createReminder } from '../src/lib/reminders.ts';
+import { getDb } from '../src/lib/db.ts';
+
+describe('the reminder worker', () => {
+  beforeEach(async () => {
+    await freshDb();
+    process.env.CRON_SECRET = 'test-secret';
+    delete process.env.VAPID_PUBLIC_KEY;
+    delete process.env.VAPID_PRIVATE_KEY;
+    delete process.env.RESEND_API_KEY;
+  });
+
+  it('is closed without the secret', async () => {
+    const open = await cron(get('/api/cron/reminders'));
+    assert.equal(open.status, 403);
+    const wrong = await cron(get('/api/cron/reminders', { authorization: 'Bearer nope' }));
+    assert.equal(wrong.status, 403);
+  });
+
+  it('sends an email reminder once, and never twice', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('reminded@example.com');
+    // Scheduled in the future — because that is the only thing the API accepts —
+    // and then aged into the past, which is what time does in production.
+    const reminder = await createReminder(db, accountId, {
+      channel: 'email',
+      fireAt: new Date(Date.now() + 86_400_000).toISOString(),
+      label: 'Mum',
+    });
+    await backdate(db, reminder.id);
+
+    const first = await cron(get('/api/cron/reminders', { authorization: 'Bearer test-secret' }));
+    const report = await bodyOf<{ sent: number; considered: number }>(first);
+    assert.equal(report.sent, 1);
+    assert.equal(report.considered, 1);
+
+    const row = await db.get<{ status: string; sent_at: string | null }>(
+      'SELECT status, sent_at FROM reminders WHERE id = ?',
+      [reminder.id],
+    );
+    assert.equal(row?.status, 'sent');
+    assert.ok(row?.sent_at);
+
+    const second = await cron(get('/api/cron/reminders', { authorization: 'Bearer test-secret' }));
+    assert.equal((await bodyOf<{ sent: number }>(second)).sent, 0, 'a second run finds nothing due');
+  });
+
+  it('leaves a future reminder alone', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('later@example.com');
+    await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+    const report = await runDue(db);
+    assert.equal(report.considered, 0);
+  });
+
+  it('skips push when no VAPID keys are configured rather than failing the run', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('push@example.com');
+    const reminder = await createReminder(db, accountId, {
+      channel: 'push',
+      fireAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    await backdate(db, reminder.id);
+    const report = await runDue(db);
+    assert.equal(report.skipped, 1);
+    const row = await db.get<{ status: string }>('SELECT status FROM reminders');
+    assert.equal(row?.status, 'pending', 'nothing was claimed as delivered');
+  });
+
+  it('fails a push reminder whose account has no subscription', async () => {
+    process.env.VAPID_PUBLIC_KEY = 'public';
+    process.env.VAPID_PRIVATE_KEY = 'private';
+    const db = getDb();
+    const { accountId } = await signIn('nopush@example.com');
+    const reminder = await createReminder(db, accountId, {
+      channel: 'push',
+      fireAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    await backdate(db, reminder.id);
+    const report = await runDue(db);
+    assert.equal(report.failed, 1);
+    const row = await db.get<{ attempts: number; last_error: string }>('SELECT attempts, last_error FROM reminders WHERE id = ?', [
+      reminder.id,
+    ]);
+    assert.equal(Number(row?.attempts), 1);
+    assert.match(row?.last_error ?? '', /subscription/);
+  });
+
+  it('signs an unsubscribe link that cancels email reminders only', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('unsub@example.com');
+    const email = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+    const push = await createReminder(db, accountId, { channel: 'push', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+
+    const { signedToken } = await import('../src/lib/tokens.ts');
+    const { GET: unsubscribe } = await import('../app/api/reminders/unsubscribe/route.ts');
+    const token = signedToken(process.env.SESSION_SECRET ?? 'development-secret', email.id);
+    const response = await unsubscribe(new Request(`http://localhost/api/reminders/unsubscribe?token=${token}`));
+    assert.equal(response.status, 200);
+
+    const rows = await db.all<{ id: string; status: string }>('SELECT id, status FROM reminders');
+    const byId = new Map(rows.map((row) => [row.id, row.status]));
+    assert.equal(byId.get(email.id), 'cancelled');
+    assert.equal(byId.get(push.id), 'pending');
+  });
+});
+
+/** Moves a reminder's time into the past, so the worker has something due. */
+async function backdate(db: ReturnType<typeof getDb>, id: string): Promise<void> {
+  await db.run('UPDATE reminders SET fire_at = ? WHERE id = ?', [
+    new Date(Date.now() - 60_000).toISOString(),
+    id,
+  ]);
+}

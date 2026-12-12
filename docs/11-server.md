@@ -1,0 +1,123 @@
+# 11 · The server
+
+The app is local-first. This document describes the second half: an optional
+Next.js service that exists because two things a calendar must do cannot be done
+by a page on its own.
+
+1. **Wake up when the tab is closed.** A browser will not run JavaScript for a
+   page nobody has open. A reminder that arrives at 08:00 needs something awake.
+2. **Survive the device.** A backup you keep only in one browser's storage is a
+   backup until the browser is cleared.
+
+Nothing else needed a server, and nothing else got one. The catalogue still
+ships in the bundle; the app still works signed-out; the fixed costs of an
+account system are only paid by people who ask for one of those two features.
+
+## Where it lives
+
+| | |
+|---|---|
+| Code | `apps/cloud` — Next.js 15, App Router, TypeScript |
+| Deployment | Vercel project `mtd-cloud`, root `apps/cloud`, `https://api.mtd.name.ng` |
+| Database | Supabase Postgres (or any Postgres); SQLite for development and for the tests |
+| Mail | Resend, over its HTTP API; logged and not sent when no key is configured |
+| Push | Web Push with VAPID keys; `web-push` does the RFC 8291 encryption |
+| Worker | Vercel Cron, every minute, `POST/GET /api/cron/reminders` |
+
+`npm run migrate` applies `db/schema.sql`. Every statement is `IF NOT EXISTS`, so
+running it twice is the same as running it once, and a deploy step can run it
+without a migration ledger.
+
+## What the server knows
+
+This is the whole of it, and it is the reason the policy (app, website and
+`PRIVACY.md`) says "by default nothing is collected" rather than "nothing".
+
+| Table | Columns that could identify a person | What is *not* there |
+|---|---|---|
+| `accounts` | email, `is_owner` | name, phone, address, password |
+| `magic_links` | email, a SHA-256 of the token | the token itself |
+| `sessions` | a SHA-256 of the session token | the token, an IP, a fingerprint |
+| `vaults` | an AES-GCM blob | any readable date — the key never arrives |
+| `reminders` | a time, a channel, an optional label | what the date *is*, who it is about |
+| `push_subscriptions` | endpoint, `p256dh`, `auth` | anything about the dates |
+| `catalogue_reviews` | the public catalogue | anything about a person |
+| `audit_log` | account id, action, target | the contents of anything changed |
+
+Two deliberate omissions:
+
+- **No IP storage.** Rate limiting is in memory, per instance, and forgotten. It
+  stops a flood; it does not become a log of who visited.
+- **No third-party SDK.** No analytics, no error tracker, no feature flags. A
+  server that stores almost nothing should not ship four libraries that store
+  more than it does.
+
+## The vault
+
+The client encrypts; the server stores. PBKDF2-SHA256 over a passphrase the
+person chooses, then AES-256-GCM, then base64 — and only that base64 is sent.
+
+The server's whole contribution is `version`: a client says which version it
+started from, and a mismatch is a `409` carrying the server's copy, so two
+devices produce a conflict someone can resolve instead of one silently eating the
+other's afternoon. The last five snapshots are kept, encrypted the same way,
+because a mistake deserves an undo.
+
+What this buys, honestly: a database dump is worthless. What it costs: a
+forgotten passphrase is a lost backup — there is no reset, because a reset would
+mean we could decrypt it.
+
+## Reminders
+
+`POST /api/reminders` takes `{ channel, fireAt, label?, dedupeKey? }`. There is
+no field for a date, a name or an occasion; `label` is free text a person typed
+into a notification they asked for, capped at 120 characters, nullable.
+
+- **Push** goes to every live subscription on the account. A `404/410` means the
+  browser threw the subscription away, so the row is deleted rather than retried
+  forever.
+- **Email** goes through Resend with an unsubscribe link signed by
+  `SESSION_SECRET`, so it works without signing in and cannot be forged.
+- **Three strikes.** A failure increments `attempts`; at three the row moves to
+  `failed` and stops being retried. One dead browser does not stop the email
+  sitting next to it in the queue.
+- **Idempotent.** `dedupeKey` makes a re-sent schedule a no-op, and the worker
+  marks a reminder `sent` in the same request that delivers it, so a duplicate
+  cron tick finds nothing to do.
+
+## The review console
+
+`/admin` is a page, not an app screen: reviewing a catalogue is a desk job.
+Sign-in is the same emailed link; the session is an httpOnly cookie; only
+`OWNER_EMAIL` gets in (`is_owner` in the database, set from configuration rather
+than "whoever signed up first", which is a race, not a policy).
+
+The queue is `catalogue_reviews`, uploaded from the app's own content file by a
+release step, so there is one catalogue and not two. Every change is written to
+`audit_log` with who did it and when.
+
+## Running it
+
+```bash
+cd apps/cloud
+cp .env.example .env      # fill in DATABASE_URL and SESSION_SECRET at minimum
+npm install
+npm run migrate
+npm run dev               # http://localhost:3000
+npm test                  # 39 tests, SQLite, no network
+```
+
+Without `DATABASE_URL` the server uses SQLite at `MTD_DB_PATH` (default
+`:memory:`), which is a development convenience and nothing else: one process,
+one disk, no backups.
+
+## What is deliberately absent
+
+- **No sign-in for the app itself.** The app works, entirely, signed out. An
+  account is only ever created by someone turning on reminders or a backup.
+- **No plaintext sync.** Not a limitation of effort: a server that can read your
+  dates is a server that can be asked for them.
+- **No IP log, no device graph, no "last seen from" map.** None of it is needed
+  to deliver a reminder.
+- **No data sales, no ad tech, no "partners".** There is nothing to sell and
+  nobody to sell it to.

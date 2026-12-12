@@ -71,6 +71,29 @@ website receives an ordinary web request (§ *This website*).
 And if you export your dates and send the file to someone, that is you choosing
 to share your own data. The app does not do it, and cannot.
 
+## Two things you can switch on, and what they send
+
+Everything above describes the default, and the default is nothing. There is also
+an optional server at `api.mtd.name.ng`, and until you switch one of the
+following on yourself, the app has never made a request to it.
+
+- **Reminders by email or notification.** You sign in with a link sent to your
+  address — there is no password. The server stores the address, the time a
+  reminder is due, and the label you typed for it, if you typed one. It stores
+  nothing else about the date: not its kind, its relationship, its note or
+  whether it repeats.
+- **A backup that stays encrypted.** The app encrypts the whole of your dates
+  with a passphrase you choose, on your device, before sending anything. The
+  server holds the result and cannot open it: the key is derived from your
+  passphrase and never leaves the device, so a copy of the database is useless to
+  anyone who takes it — including us.
+- Neither service carries analytics, advertising, a device fingerprint or a
+  third-party script. There is no code for any of it in the app or on the server.
+
+Both are off by default, both are turned off and deleted from Settings, and
+deleting your account deletes the encrypted file and every reminder at once — not
+on a schedule, immediately.
+
 ## Your controls
 
 - **Export my dates** writes a readable JSON copy of everything the app holds.

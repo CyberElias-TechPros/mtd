@@ -29,9 +29,10 @@ export const PRIVACY_VERSION = '1.0';
 export const PRIVACY_EFFECTIVE = '10 December 2026';
 
 export const PRIVACY_SUMMARY =
-  'The app stores what you type into the app, on the device, and sends none of it anywhere. ' +
-  'There is no sign-in, so we never learn who you are. There is no analytics or crash-reporting ' +
-  'SDK, so we never learn how you use it. Delete the app and it is gone.';
+  'The app stores what you type into the app, on the device, and by default sends none of it ' +
+  'anywhere. You can turn on a server for two things only — reminders that arrive with the app ' +
+  'closed, and a backup encrypted before it leaves — and both stay off until you do. There is no ' +
+  'analytics or crash-reporting SDK, so we never learn how you use it. Delete the app and it is gone.';
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -40,7 +41,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: 'paragraph',
-        text: 'Everything is kept in a database inside the app’s private storage on your device. Your phone keeps other apps out of it. None of it is transmitted.',
+        text: 'Everything is kept in a database inside the app’s private storage on your device. Your phone keeps other apps out of it. By default none of it is transmitted; the two optional services that change that are described in section 6.',
       },
       {
         kind: 'bullets',
@@ -71,7 +72,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           'No contacts, calendar, photos, files, microphone or camera.',
           'No analytics, event logging or A/B testing.',
           'No crash reporting: if the app fails, it fails on your phone and stays there.',
-          'No IP address reaches us from the app, because the app makes no network requests.',
+          'No IP address reaches us by default, because the app makes no network requests until you turn on one of the two optional services described below.',
           'No advertising, and nothing sold or shared with anyone.',
         ],
       },
@@ -102,6 +103,28 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       {
         kind: 'paragraph',
         text: 'The links to this website inside the app open your browser too. And if you export your dates and send the file to someone, that is you choosing to share your own data. The app does not do it, and cannot.',
+      },
+    ],
+  },
+  {
+    id: 'optional',
+    title: 'Two things you can switch on, and what they send',
+    blocks: [
+      {
+        kind: 'paragraph',
+        text: 'Everything above describes the default, and the default is nothing. There is also an optional server at api.mtd.name.ng, and until you switch one of the following on yourself, the app has never made a request to it.',
+      },
+      {
+        kind: 'bullets',
+        items: [
+          'Reminders by email or notification. You sign in with a link sent to your address — there is no password. The server stores the address, the time a reminder is due, and the label you typed for it, if you typed one. It stores nothing else about the date: not its kind, its relationship, its note or whether it repeats.',
+          'A backup that stays encrypted. The app encrypts the whole of your dates with a passphrase you choose, on your device, before sending anything. The server holds the result and cannot open it: the key is derived from your passphrase and never leaves the device, so a copy of the database is useless to anyone who takes it — including us.',
+          'Neither service carries analytics, advertising, a device fingerprint or a third-party script. There is no code for any of it in the app or on the server.',
+        ],
+      },
+      {
+        kind: 'note',
+        text: 'Both are off by default, both are turned off and deleted from Settings, and deleting your account deletes the encrypted file and every reminder at once — not on a schedule, immediately.',
       },
     ],
   },
