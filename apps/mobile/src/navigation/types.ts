@@ -5,7 +5,12 @@ export type RootTabParamList = {
   Home: undefined;
   Explore: undefined;
   Calendar: undefined;
-  MyDates: undefined;
+  /**
+   * `add` and `edit` are timestamps: a new value acts once, an old one is
+   * ignored. `anchor` pre-fills the date, so "add one here" from the calendar
+   * opens the form with that day already chosen.
+   */
+  MyDates: { add?: number; edit?: { id: string; at: number }; anchor?: string } | undefined;
   Ideas: undefined;
 };
 

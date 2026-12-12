@@ -102,7 +102,7 @@ export function CalendarScreen() {
         title: record.name,
         half: 'personal' as const,
         meta: [record.relationship, reminderLabel(record.reminderDaysBefore)].filter(Boolean).join(' · '),
-        onPress: () => navigation.navigate('MyDates'),
+        onPress: () => navigation.navigate('MyDates', { edit: { id: record.id, at: Date.now() } }),
       })),
     ],
     [navigation, observances, records],
@@ -335,7 +335,7 @@ export function CalendarScreen() {
             title="Nothing on this day"
             body="No public observance and no date of your own. Quiet days are allowed."
             actionLabel="Add a date here"
-            onAction={() => navigation.navigate('MyDates')}
+            onAction={() => navigation.navigate('MyDates', { add: Date.now(), anchor: selected })}
           />
         ) : (
           <View style={{ rowGap: theme.spacing.xs }}>

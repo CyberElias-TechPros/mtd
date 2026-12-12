@@ -22,6 +22,9 @@ import {
   subscribeThemePreference,
 } from './src/theme/themePreference';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { completeOnboarding, resolveFirstRun } from './src/data/firstRun';
+import type { FirstRunVerdict } from './src/domain/firstRun';
 import { navigationRef } from './src/navigation/ref';
 import type { RootStackParamList } from './src/navigation/types';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -74,6 +77,37 @@ const linking: LinkingOptions<RootStackParamList> = {
 function ThemedApp() {
   const theme = useTheme();
   const [ready, setReady] = React.useState(false);
+  /**
+   * `unknown` until the flag has been read. Painting the app first and the
+   * onboarding on top of it would flash the tab bar at every first launch.
+   */
+  const [firstRun, setFirstRun] = React.useState<FirstRunVerdict | 'unknown'>('unknown');
+
+  React.useEffect(() => {
+    void resolveFirstRun().then(setFirstRun);
+  }, []);
+
+  /**
+   * What the flow hands over to. `dates` opens the add form, which is the one
+   * thing a new person came to do; `home` is for anyone who skipped.
+   */
+  const [pendingIntent, setPendingIntent] = React.useState<'dates' | null>(null);
+
+  const finishOnboarding = React.useCallback((intent: 'home' | 'dates') => {
+    setFirstRun('app');
+    void completeOnboarding();
+    setPendingIntent(intent === 'dates' ? 'dates' : null);
+  }, []);
+
+  /**
+   * The navigator does not exist while the onboarding is on screen, so the
+   * hand-off waits for it to say it is ready rather than guessing with a timer.
+   */
+  React.useEffect(() => {
+    if (!ready || pendingIntent !== 'dates') return;
+    setPendingIntent(null);
+    navigationRef.current?.navigate('Tabs', { screen: 'MyDates', params: { add: Date.now() } });
+  }, [ready, pendingIntent]);
 
   useSystemBars({ dark: theme.dark, canvas: theme.colors.canvas });
   useNotificationTap(ready);
@@ -120,7 +154,14 @@ function ThemedApp() {
       onReady={() => setReady(true)}
     >
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <RootNavigator />
+      {firstRun === 'unknown' ? (
+        // One frame of paper, in the right canvas colour, while the flag is read.
+        <View style={{ flex: 1, backgroundColor: theme.colors.canvas }} />
+      ) : firstRun === 'onboarding' ? (
+        <OnboardingScreen onFinish={finishOnboarding} />
+      ) : (
+        <RootNavigator />
+      )}
     </NavigationContainer>
   );
 }

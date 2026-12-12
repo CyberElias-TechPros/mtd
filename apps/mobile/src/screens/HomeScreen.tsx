@@ -171,7 +171,7 @@ export function HomeScreen() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.xs }}>
           <IconButton
-            onPress={() => navigation.navigate('MyDates')}
+            onPress={() => navigation.navigate('MyDates', { add: Date.now() })}
             label="Add a date"
             tone="solid"
             icon={<MaterialIcons name="add" size={20} color={theme.colors.onBrand} />}
@@ -210,7 +210,9 @@ export function HomeScreen() {
             if (first) navigation.navigate('ObservanceDetail', { id: first.id });
             else navigation.navigate('Calendar');
           }}
-          onAdd={() => navigation.navigate('MyDates')}
+          // Straight into the form, not onto an empty list: on a first run the
+          // list is the thing they have nothing for.
+          onAdd={() => navigation.navigate('MyDates', { add: Date.now() })}
         />
       </Reveal>
 

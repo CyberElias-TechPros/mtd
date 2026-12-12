@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useRoute, type RouteProp } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
@@ -13,12 +14,15 @@ import { TextField } from '../components/TextField';
 import { ChoiceChips } from '../components/ChoiceChips';
 import { Sheet } from '../components/Sheet';
 import { SectionHeader } from '../components/SectionHeader';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { StateView } from '../components/StateView';
 import { Sparkle } from '../components/Sparkle';
 import { InlineBanner } from '../components/InlineBanner';
 import { SkeletonCard } from '../components/Skeleton';
 import { PersonalDateCard } from '../components/OccasionCard';
 import { usePersonalDates } from '../hooks/usePersonalDates';
+import { useReminders } from '../hooks/useReminders';
+import type { RootTabParamList } from '../navigation/types';
 import { addDate, editDate, removeDate } from '../data/personalDatesRepository';
 import {
   CATEGORIES,
@@ -37,6 +41,14 @@ import { daysBetween, nextOccurrence } from '../domain/occurrence';
 import { useToday } from '../hooks/useToday';
 import { removed, saved } from '../utils/haptics';
 import emptyDatesArt from '../../assets/illustrations/empty-dates.jpg';
+
+type SortOrder = 'soonest' | 'name' | 'added';
+
+const SORTS: { value: SortOrder; label: string }[] = [
+  { value: 'soonest', label: 'Soonest' },
+  { value: 'name', label: 'A–Z' },
+  { value: 'added', label: 'Added' },
+];
 
 const BLANK: PersonalDateDraft = {
   name: '',
@@ -89,6 +101,18 @@ export function MyDatesScreen() {
   const [confirmRemove, setConfirmRemove] = React.useState(false);
   const [burst, setBurst] = React.useState(0);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [query, setQuery] = React.useState('');
+  const [sort, setSort] = React.useState<SortOrder>('soonest');
+  /**
+   * Set when the date that was just saved carries a reminder the app cannot
+   * deliver — reminders off, permission refused, or a browser. Silence here is
+   * the bug: the date is kept, the notification never arrives, and nothing said
+   * so.
+   */
+  const [reminderNotice, setReminderNotice] = React.useState<'off' | 'denied' | 'web' | null>(null);
+
+  const route = useRoute<RouteProp<RootTabParamList, 'MyDates'>>();
+  const reminders = useReminders();
 
   const rows = React.useMemo(() => {
     return records
@@ -103,28 +127,79 @@ export function MyDatesScreen() {
 
   const next = rows.find((row) => row.date !== null);
 
+  /**
+   * Search and sort, but only once there is something to search. At five dates
+   * the list is the search; at fifty it is not, and the screen had no way to
+   * find a name except scrolling.
+   */
+  const canSearch = rows.length >= 6;
+  const visible = React.useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const matching = needle
+      ? rows.filter(({ record }) =>
+          [record.name, record.relationship ?? '', record.note ?? ''].some((field) =>
+            field.toLowerCase().includes(needle),
+          ),
+        )
+      : rows;
+
+    if (sort === 'name') return [...matching].sort((a, b) => a.record.name.localeCompare(b.record.name));
+    if (sort === 'added')
+      return [...matching].sort((a, b) => b.record.createdAt.localeCompare(a.record.createdAt));
+    return matching;
+  }, [rows, query, sort]);
+
   const validation = validateDraft(draft, {
     existing: editing ? records.filter((record) => record.id !== editing.id) : records,
   });
   const showErrors = submitted;
 
-  const openAdd = (preset?: Partial<PersonalDateDraft>) => {
+  const openAdd = React.useCallback((preset?: Partial<PersonalDateDraft>) => {
     setEditing(null);
     setDraft({ ...BLANK, ...preset, anchor: preset?.anchor ?? '' });
     setSubmitted(false);
     setConfirmRemove(false);
     setSaveError(null);
     setSheetOpen(true);
-  };
+  }, []);
 
-  const openEdit = (record: PersonalDate) => {
+  const openEdit = React.useCallback((record: PersonalDate) => {
     setEditing(record);
     setDraft(draftFrom(record));
     setSubmitted(false);
     setConfirmRemove(false);
     setSaveError(null);
     setSheetOpen(true);
-  };
+  }, []);
+
+  /**
+   * `mtd://dates?add=…`, and the "add a date" button on Home, arrive here as a
+   * timestamp in the route params. Each new value opens the form once; the same
+   * value twice does nothing, so returning to the tab does not re-open it.
+   */
+  const addRequest = route.params?.add;
+  const anchorRequest = route.params?.anchor;
+  const handledAdd = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    if (!addRequest || handledAdd.current === addRequest) return;
+    handledAdd.current = addRequest;
+    openAdd(anchorRequest ? { anchor: anchorRequest } : undefined);
+  }, [addRequest, anchorRequest, openAdd]);
+
+  /**
+   * Tapping your own date in the calendar opens that date, rather than dropping
+   * you on a list to find it again. The record may not have loaded on the first
+   * pass, so the effect waits for `records` instead of giving up.
+   */
+  const editRequest = route.params?.edit;
+  const handledEdit = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    if (!editRequest || handledEdit.current === editRequest.at) return;
+    const record = records.find((item) => item.id === editRequest.id);
+    if (!record) return;
+    handledEdit.current = editRequest.at;
+    openEdit(record);
+  }, [editRequest, records, openEdit]);
 
   const close = () => {
     setSheetOpen(false);
@@ -142,6 +217,12 @@ export function MyDatesScreen() {
         await editDate(editing.id, draft);
       } else {
         await addDate(draft);
+      }
+      if (draft.reminderDaysBefore !== null) {
+        if (reminders.permission === 'unsupported') setReminderNotice('web');
+        else if (reminders.enabled === false) {
+          setReminderNotice(reminders.permission === 'denied' ? 'denied' : 'off');
+        } else setReminderNotice(null);
       }
       saved();
       setBurst((current) => current + 1);
@@ -204,6 +285,39 @@ export function MyDatesScreen() {
       {error ? (
         <View style={{ marginBottom: theme.spacing.md }}>
           <InlineBanner tone="error" title="Your dates could not be read" body={error} />
+        </View>
+      ) : null}
+
+      {reminderNotice ? (
+        <View style={{ marginBottom: theme.spacing.md }}>
+          <InlineBanner
+            tone={reminderNotice === 'denied' ? 'error' : 'info'}
+            title={
+              reminderNotice === 'web'
+                ? 'Saved — the reminder needs the phone app'
+                : reminderNotice === 'denied'
+                  ? 'Saved, but notifications are blocked'
+                  : 'Saved — reminders are switched off'
+            }
+            body={
+              reminderNotice === 'web'
+                ? 'A browser cannot deliver a notification after the tab closes, so the date is kept and the reminder waits for the Android app.'
+                : reminderNotice === 'denied'
+                  ? 'Android will not ask again. Allow notifications in system settings, then turn reminders on.'
+                  : 'The date is on the calendar. No notification will arrive until you turn reminders on.'
+            }
+            actionLabel={
+              reminderNotice === 'denied' ? 'Open settings' : reminderNotice === 'off' ? 'Turn on' : undefined
+            }
+            onAction={
+              reminderNotice === 'denied'
+                ? () => void reminders.openSettings()
+                : reminderNotice === 'off'
+                  ? () => void reminders.setEnabled(true)
+                  : undefined
+            }
+            onDismiss={() => setReminderNotice(null)}
+          />
         </View>
       ) : null}
 
@@ -276,27 +390,61 @@ export function MyDatesScreen() {
             </Card>
           </Reveal>
 
-          <Reveal index={1}>
+          {canSearch ? (
+            <Reveal index={1}>
+              <View style={{ rowGap: theme.spacing.sm, marginBottom: theme.spacing.md }}>
+                <TextField
+                  label="Search your dates"
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="A name, a relationship, a word from a note"
+                  icon="search"
+                  returnKeyType="search"
+                />
+                <SegmentedControl label="Sort your dates" segments={SORTS} value={sort} onChange={setSort} />
+              </View>
+            </Reveal>
+          ) : null}
+
+          <Reveal index={canSearch ? 2 : 1}>
             <SectionHeader
-              eyebrow="Soonest first"
+              eyebrow={
+                query.trim()
+                  ? 'Matching your search'
+                  : sort === 'name'
+                    ? 'A to Z'
+                    : sort === 'added'
+                      ? 'Newest first'
+                      : 'Soonest first'
+              }
               title="Your dates"
-              meta={`${rows.length} STORED`}
+              meta={query.trim() ? `${visible.length} OF ${rows.length}` : `${rows.length} STORED`}
               actionLabel="Add"
               onAction={() => openAdd()}
             />
-            <View style={{ rowGap: theme.spacing.sm }}>
-              {rows.map((row) => (
-                <PersonalDateCard
-                  key={row.record.id}
-                  personalDate={row.record}
-                  date={row.date ?? row.record.anchor}
-                  onPress={() => openEdit(row.record)}
-                />
-              ))}
-            </View>
+            {visible.length === 0 ? (
+              <StateView
+                icon="search-off"
+                title="No date matches that"
+                body={`Nothing here contains “${query.trim()}”. Try a shorter word, or clear the search.`}
+                actionLabel="Clear search"
+                onAction={() => setQuery('')}
+              />
+            ) : (
+              <View style={{ rowGap: theme.spacing.sm }}>
+                {visible.map((row) => (
+                  <PersonalDateCard
+                    key={row.record.id}
+                    personalDate={row.record}
+                    date={row.date ?? row.record.anchor}
+                    onPress={() => openEdit(row.record)}
+                  />
+                ))}
+              </View>
+            )}
           </Reveal>
 
-          <Reveal index={2} style={{ marginTop: theme.spacing.lg }}>
+          <Reveal index={canSearch ? 3 : 2} style={{ marginTop: theme.spacing.lg }}>
             <Card variant="quiet">
               <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.sm }}>
                 <MaterialIcons name="lock-outline" size={18} color={theme.colors.teal} />
@@ -429,7 +577,11 @@ export function MyDatesScreen() {
             helper={
               draft.reminderDaysBefore === null
                 ? 'Nothing is scheduled for this date.'
-                : `A notification at 09:00, ${reminderLabel(draft.reminderDaysBefore).toLowerCase()}.`
+                : reminders.permission === 'unsupported'
+                  ? 'Saved with the date. The phone app delivers the notification.'
+                  : reminders.enabled === false
+                    ? `A notification at 09:00, ${reminderLabel(draft.reminderDaysBefore).toLowerCase()} — once reminders are on.`
+                    : `A notification at 09:00, ${reminderLabel(draft.reminderDaysBefore).toLowerCase()}.`
             }
           />
 
