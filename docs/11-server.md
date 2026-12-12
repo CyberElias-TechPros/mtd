@@ -139,32 +139,52 @@ first place to look when a reminder did not arrive.
 is a Next.js project on the same repository. Both track this branch until the
 work lands on `main`, at which point the production branch is `main`.
 
-Three details that are easy to lose an afternoon to:
+Four details that are easy to lose an afternoon to:
 
-- **Deployment protection.** Team projects default to SSO protection on every
-  deployment *except* those behind a custom domain. That is why the API must be
-  reached at `api.mtd.name.ng` and not at its `*.vercel.app` alias: the alias
-  answers a bot with a login page, and a cron job cannot click it.
-- **The apex is bound to this branch** while the work is on it, so the domain
-  follows the branch alias rather than `main`. Re-point it when the branch is
-  merged.
+- **Deployment protection.** Projects default to Vercel Authentication on preview
+  deployments. Two consequences: the `*.vercel.app` aliases answer with a login
+  page (which is fine and even useful — a cron job cannot click it, so it must
+  use the custom domain), and **a custom domain bound to a git branch is a login
+  wall**, because a branch-bound domain serves a preview. That was observed: with
+  `mtd.name.ng` bound to `arena/…`, every visitor got `vercel.com/login`.
+- **So domains are not branch-bound.** The apex and `api` each point at their
+  project's *production* deployment. Until the work is merged, a production
+  deployment is created deliberately:
+
+  ```bash
+  # after a push has produced a preview, promote the same commit explicitly
+  # POST /v13/deployments  { name, project, target: "production", gitSource: {…} }
+  ```
+
+  After the merge, pushes to `main` do this on their own and nothing below is
+  needed.
+- **Removing the apex needs `www` first.** Vercel refuses to detach a domain
+  while another domain redirects to it: remove `www`, then the apex, then add
+  both back.
 - **`mtd-site`** still exists and no longer holds the apex; it is kept as a
   preview of the static pages only, and can be deleted without losing anything.
 
 ### DNS, as the account needs it
 
-Hostnames live in Cloudflare for `mtd.name.ng`. Cloudflare's proxy is on for the
-apex today; records added for the API should be **DNS only** (grey cloud), which
-is what Vercel expects for a subdomain it terminates TLS for.
+Hostnames live in Cloudflare for `mtd.name.ng`. The apex is proxied and works
+through the proxy; **the `api` record must be DNS only (grey cloud)**, and it did
+not work orange. Evidence, for whoever meets it again: Vercel reported
+`misconfigured: false` and `verified: true` for `api.mtd.name.ng` while every
+request to it failed at the edge, through the same Cloudflare zone and settings
+that served the apex from Vercel without complaint. Suspicion is the zone's
+certificate coverage for the subdomain under `Full (strict)`, but the point is
+symmetric: with no cacheable response and an IP-based rate limiter to preserve
+(see below), there was never a reason to proxy it.
 
 | Type | Name | Value | Proxy |
 |---|---|---|---|
-| CNAME | `api` | `cname.vercel-dns.com` | DNS only |
+| CNAME | `api` | `cname.vercel-dns.com` | **DNS only** |
 | CNAME | `www` | `cname.vercel-dns.com` | DNS only |
-| A / CNAME | `@` | `216.198.79.1` or `cname.vercel-dns.com` | as it is |
+| A / CNAME | `@` | `216.198.79.1` or `cname.vercel-dns.com` | proxied (works) |
 
 Check with `vercel domains inspect api.mtd.name.ng` or the dashboard; the API is
-live the moment `misconfigured` turns false.
+live the moment `misconfigured` turns false. `https://api.mtd.name.ng/` is the
+page that answers with the database, mail and push status in words.
 
 ## A CDN in front of a CDN
 
