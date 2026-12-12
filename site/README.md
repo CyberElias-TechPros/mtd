@@ -54,6 +54,10 @@ CI runs it on every push.
 
 ## Deploy to Vercel
 
+(This is the website only. The app itself is built with EAS and published to
+Google Play — `docs/08-launch.md` §0b has the three-way distinction, including
+the optional web preview of the app as a second Vercel project.)
+
 One project, root directory `site`, **no build command**, framework preset
 "Other". Nothing to compile; Vercel serves the files.
 

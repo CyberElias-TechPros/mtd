@@ -36,6 +36,86 @@ five-minute setting nobody has set yet.
 
 ---
 
+## 0b. Three things, three homes
+
+"Hosting" means something different for each of the three artefacts in this
+repository, and only two of them belong on Vercel.
+
+| What | Runs on | Hosted by | Notes |
+| --- | --- | --- | --- |
+| **The app** (`apps/mobile`) | the user's phone | **Google Play** (and the App Store later) | A native build distributed as an `.aab`. There is no server, so there is nothing to host |
+| **The website** (`site/`) | `https://mtd.name.ng` | **Vercel**, static | Five files, no build step, no dependencies |
+| **The web preview** (`apps/mobile`, exported for web) | `https://preview.mtd.name.ng` (suggested) | **Vercel**, static | Optional. A way to show someone the app before there is a Play listing |
+
+The distinction matters for one commercial reason and one honest one. Commercially,
+a web build cannot be a Play listing: it has no installer, no reminders, and no
+reason for a store to carry it. Honestly, the web build is **not the product** —
+it swaps SQLite for the browser's `localStorage` and reports reminders as
+unsupported, because browsers cannot deliver a notification after the tab closes.
+It is a demo, and it should be labelled one.
+
+### Project A — the website
+
+| Vercel field | Value |
+| --- | --- |
+| Project name | `mtd-site` |
+| **Root Directory** | **`site`** |
+| **Framework Preset** | **Other** |
+| **Build Command** | *(empty — delete the default `npm run build`)* |
+| **Output Directory** | *(empty — leave the default)* |
+| **Install Command** | *(empty)* |
+| Node.js Version | 22.x (nothing runs, but pin it) |
+
+`site/vercel.json` supplies `cleanUrls`, the security headers and the CSP, so
+`/privacy` works without the `.html` and nothing on the domain can load a script.
+
+### Project B — the web preview (optional)
+
+| Vercel field | Value |
+| --- | --- |
+| Project name | `mtd-web` |
+| **Root Directory** | **`apps/mobile`** |
+| **Framework Preset** | **Other** — *not* "Expo" |
+| **Build Command** | `npx expo export --platform web --output-dir dist` |
+| **Output Directory** | `dist` |
+| **Install Command** | `npm ci` |
+| Node.js Version | 22.x (`engines` requires ≥ 22.5) |
+
+`apps/mobile/vercel.json` already contains the build, output, install, rewrite and
+`noindex` header, so the dashboard only needs the root directory and the preset —
+the rest is read from the file.
+
+The "Expo" preset is wrong here: it assumes a dev server and a framework adapter,
+and it will override the export. "Other" plus an explicit build command is the
+honest configuration, and it is the one that matches what `npm run check` already
+proves builds.
+
+Two details in that file are not optional:
+
+- **The rewrite** `/(.*) → /index.html`. The web export is a single page with a
+  client-side router, so `/calendar` and `/dates` exist only in the browser's
+  history. Without the rewrite, a shared link to any screen except `/` is a 404.
+- **`X-Robots-Tag: noindex`.** A half-product served from a public URL should not
+  turn up in search results next to the real listing.
+
+### Hosting the app itself
+
+Not Vercel, and not any web host:
+
+```bash
+cd apps/mobile
+npx eas init                              # once: links the project, writes projectId
+npx eas build --profile production --platform android
+npx eas submit --profile production --platform android
+```
+
+EAS builds the `.aab` on Expo's machines (no Android SDK needed locally), Play
+carries it, and Play is where "hosting" ends. `docs/07-android.md` covers the
+build profiles; `docs/09-store-listing.md` covers what Play asks for on the way
+in.
+
+---
+
 ## 1. Decisions only the owner can make
 
 These block real work further down, so they come first.
