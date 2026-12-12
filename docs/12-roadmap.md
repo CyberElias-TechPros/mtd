@@ -128,13 +128,25 @@ session survives a reload.
 - [ ] `[owner]` Create a Resend account at `resend.com` (GitHub or email sign-in).
 - [ ] `[owner]` **Domains → Add domain** → `mtd.name.ng` → region: pick the
       closest to `eu-west-2` (Europe).
-- [ ] `[owner]` Resend shows 3–4 DNS records. Copy each into **Cloudflare → DNS →
-      Records** for `mtd.name.ng`, all **DNS only (grey)**:
-  - [ ] `MX` (or `TXT` depending on what Resend issues) as shown — usually
-        `send.mtd.name.ng` **MX** → `feedback-smtp.eu-west-1.amazonses.com`, priority 10
-  - [ ] `TXT` on the same `send` subdomain — the SPF line, `v=spf1 include:amazonses.com ~all`
-  - [ ] `TXT` on `resend._domainkey` — the DKIM public key (one long string, paste exactly, no line breaks)
-  - [ ] Any extra record Resend lists for the region (some regions add a second DKIM).
+- [ ] `[owner]` Resend shows its records. Copy each into **Cloudflare → DNS →
+      Records**, all **DNS only (grey)**. What it actually issued for this zone,
+      region Ireland (`eu-west-1`), on its current "Forge" platform:
+
+  | Type | Name | Content | Purpose |
+  |---|---|---|---|
+  | `TXT` | `resend._domainkey` | `p=MIGfMA0GCSq…IDAQAB` | DKIM — the signature that makes the mail trusted |
+  | `CNAME` | `resend` | `resend-euw1.forge.rmta.net` | return-path, so bounces land somewhere real |
+  | `CNAME` | `send` | `send.forge.rmta.net` | SPF, by delegation rather than a TXT line |
+  | `MX` | `@` | `receive-euw1.forge.rmta.net`, priority 10 | **receiving — optional, see below** |
+
+- [ ] `[owner]` **Decide about that `MX` before adding it.** It is Resend's
+      *inbound* mail, and it collides with the better tool for `support@`:
+      Cloudflare Email Routing (§3.4). Two MX sets on `@` means a sender picks
+      one by priority and the other silently loses the message — the exact
+      failure where "support never replied" has no error anywhere. Keep the
+      Resend `MX` **only** if inbound mail is going to be read through Resend's
+      API; otherwise delete it (sending is unaffected: it is verified by DKIM and
+      the two CNAMEs) and use Email Routing.
 - [ ] `[owner]` Back in Resend, press **Verify DNS records**. It can take minutes
       to an hour; DKIM is usually first.
 - [ ] **Verification:** all records show green in Resend and the domain reads
@@ -630,12 +642,12 @@ Decisions, not omissions — each is written up in `docs/02-screens.md` or
 | CNAME | `www` | `cname.vercel-dns.com` | DNS only | 301 → `@` |
 | CNAME | `api` | `cname.vercel-dns.com` | **DNS only** | the API. Proxied did not work |
 | TXT | `_vercel` | as Vercel shows | — | domain ownership |
-| MX | `send` (as Resend issues) | Resend/SES feedback host | DNS only | bounce handling for sending |
-| TXT | `send` | `v=spf1 include:amazonses.com ~all` | DNS only | SPF for sending |
-| TXT | `resend._domainkey` | Resend's DKIM key | DNS only | DKIM |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:support@mtd.name.ng; pct=100` | — | anti-spoofing, tighten to `quarantine` after two clean weeks |
-| MX | `@` | Cloudflare Email Routing hosts | DNS only | so `support@` receives mail |
-| TXT | `@` | Cloudflare Email Routing SPF (`v=spf1 include:_spf.mx.cloudflare.net ~all`) | — | SPF for the inbox |
+| CNAME | `resend` | `resend-euw1.forge.rmta.net` | DNS only | return-path / bounces (what Resend issues) |
+| CNAME | `send` | `send.forge.rmta.net` | DNS only | SPF, delegated to Resend |
+| TXT | `resend._domainkey` | `p=MIGf…` (Resend's key) | — | DKIM for `mtd.name.ng` |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:support@mtd.name.ng; pct=100` | — | anti-spoofing; tighten to `quarantine` after two clean weeks |
+| MX | `@` | **one** of: Cloudflare Email Routing · Resend receiving | DNS only | so `support@` receives mail — never both |
+| TXT | `@` | `v=spf1 include:_spf.mx.cloudflare.net ~all` (if Email Routing) | — | SPF for the inbox, separate from Resend's sending path |
 
 Two SPF records on different names are correct. Two SPF records on the **same**
 name are not — if Resend and Email Routing both want `@`, merge the `include:`
@@ -655,7 +667,7 @@ terms into one record.
 | `api.mtd.name.ng` answers | **Verified** | grey-clouded; the status page answers |
 | The database is reachable from Vercel | **Verified** | `postgres · connected`, and `/api/auth/session` reads the real `sessions` table |
 | The nine tables exist, with the right shapes | **Verified** | `information_schema` lists all nine; column counts 4–11 as designed |
-| Mail sends | **Unknown** | needs Phase 2 |
+| The sending domain is verified | **Verified** | Resend reports DKIM, both SPF CNAMEs and the domain green; no mail has been sent yet |
 | A reminder arrives once | **Unknown** | needs Phase 3.4 |
 | Push round-trips | **Unknown** | needs Phase 3.5 |
 | Anything on a real Android device | **Unknown** | needs Phase 6 |
