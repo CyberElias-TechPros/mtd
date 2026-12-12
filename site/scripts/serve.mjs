@@ -40,14 +40,18 @@ const TYPES = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
+// These are the deployed policies *minus* the frame restrictions. Vercel sends
+// `frame-ancestors 'none'` and `X-Frame-Options: DENY`, and should; a local
+// preview is embedded in a frame by the editor that shows it, so sending those
+// here would produce a blank rectangle rather than a website.
+//
 // The pages need no scripts and no inline styles, so they get the strict policy.
 // The app is a React Native Web bundle: one external script, but inline style
 // attributes are how it draws, so `style-src` has to allow them. `script-src`
 // stays `'self'` in both — nothing is ever eval'd or inlined as code.
-const PAGE_CSP =
-  "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const PAGE_CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
 const APP_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'";
 
 const exists = async (path) => {
   try {
@@ -108,7 +112,6 @@ const server = createServer(async (request, response) => {
       'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-store',
       'Content-Security-Policy': isApp ? APP_CSP : PAGE_CSP,
       'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     });
