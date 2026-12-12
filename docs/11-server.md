@@ -127,6 +127,18 @@ select cron.schedule(
 `select * from cron.job_run_details order by start_time desc limit 20;` is the
 first place to look when a reminder did not arrive.
 
+## The deployments, as they exist
+
+| What | Project | Root | URL |
+|---|---|---|---|
+| The app and its pages | `mtd-app` | `apps/mobile` | `mtd.name.ng` |
+| The API and the console | `mtd-cloud` | `apps/cloud` | `api.mtd.name.ng` |
+| The static site, if it is kept | `mtd-site` | `site` | — |
+
+`mtd-app` builds with `node scripts/build-web.mjs` and serves `dist`; `mtd-cloud`
+is a Next.js project on the same repository. Both track this branch until the
+work lands on `main`, at which point the production branch is `main`.
+
 ## Running it
 
 ```bash
