@@ -690,6 +690,7 @@ terms into one record.
 | A sign-in email actually arrives | **Verified** | one arrived in a Gmail inbox from `reminders@mtd.name.ng`; the SHA-256 of its token matched the `magic_links` row exactly |
 | The link signs you in, and only once | **Verified** | first click set `used_at`, created the owner account (`is_owner = 1`) and a 60-day session; a second click answers `400 link_invalid` |
 | The console is closed to strangers | **Verified** | `/api/admin/reviews` returns an error body without a session, not data — `requireOwner` guards it |
+| The Supabase minute clock runs and delivers on its own | **Verified** | `cron.job` shows `mtd-reminders` at `* * * * *`, and it sent a due reminder at 18:44:00 with nobody calling the endpoint |
 | A reminder arrives once | **Verified** | one due reminder: `sent:1`, then `considered:0` on a second pass; and the concurrent case is now a claim that only one worker can win |
 | Push round-trips | **Unknown** | needs Phase 3.5 |
 | Anything on a real Android device | **Unknown** | needs Phase 6 |
