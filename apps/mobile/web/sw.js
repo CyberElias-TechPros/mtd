@@ -110,11 +110,19 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(request);
       if (hit) return hit;
-      const response = await fetch(request);
-      if (response.ok && response.type === 'basic') {
-        await cache.put(request, response.clone());
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch {
+        // A subresource that cannot be fetched — an aborted request as the page
+        // navigates away, a font behind a captive portal — must not reject
+        // `respondWith`, which is what prints "Uncaught (in promise) TypeError:
+        // Failed to fetch" in the console of someone who merely reloaded.
+        return Response.error();
       }
-      return response;
     })(),
   );
 });

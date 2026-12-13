@@ -13,6 +13,7 @@ import { Aurora } from '../components/Aurora';
 import { BrandMark } from '../components/BrandMark';
 import { useReminders } from '../hooks/useReminders';
 import type { PermissionState } from '../notifications/scheduler';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 type Step = {
   eyebrow: string;
@@ -72,7 +73,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: (intent: 'home' | 'da
       toValue: 1,
       duration: theme.motion.transition,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     }).start();
   }, [step, progress, theme.motion.transition, theme.reduceMotion]);
 

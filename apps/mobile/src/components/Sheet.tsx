@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { stops } from '../utils/gradient';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type SheetProps = {
   visible: boolean;
@@ -60,10 +61,25 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
    * right landing place: it says what the sheet is for before its controls.
    */
   const focusTitle = React.useCallback(() => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : undefined;
-    if (node === undefined || node === null) return;
     // A frame after `onShow`, because the modal is still laying out.
-    setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 120);
+    setTimeout(() => {
+      const node = titleRef.current;
+      if (!node) return;
+
+      if (Platform.OS === 'web') {
+        // react-native-web's `findNodeHandle` is a function whose entire body is
+        // `throw new Error('findNodeHandle is not supported on web')`, and
+        // `onShow` is no place to throw from: the error escapes as an unhandled
+        // render error and unmounts the whole tree, so every screen with a sheet
+        // went blank in the browser. On the web the ref already *is* the element,
+        // so it is focused directly — same intent, one less abstraction.
+        (node as unknown as { focus?: () => void }).focus?.();
+        return;
+      }
+
+      const handle = findNodeHandle(node);
+      if (handle != null) AccessibilityInfo.setAccessibilityFocus(handle);
+    }, 120);
   }, []);
 
   React.useEffect(() => {
@@ -71,7 +87,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
       setMounted(true);
       const animation = Animated.spring(progress, {
         toValue: 1,
-        useNativeDriver: true,
+        useNativeDriver: NATIVE_DRIVER,
         damping: theme.springs.enter.damping,
         stiffness: theme.springs.enter.stiffness,
         mass: theme.springs.enter.mass,
@@ -83,7 +99,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
     const animation = Animated.timing(progress, {
       toValue: 0,
       duration: theme.reduceMotion ? theme.motion.micro : theme.motion.exit,
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     });
     animation.start(({ finished }) => {
       if (finished) setMounted(false);
@@ -175,7 +191,14 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
               }}
             >
               <View style={{ flex: 1, rowGap: 2 }}>
-                <View ref={titleRef} accessible accessibilityRole="header">
+                <View
+                  ref={titleRef}
+                  accessible
+                  accessibilityRole="header"
+                  // Only on the web, and only so `focus()` above has something to
+                  // land on: a div is not focusable unless it is told it can be.
+                  {...(Platform.OS === 'web' ? ({ tabIndex: -1 } as Record<string, unknown>) : {})}
+                >
                   <Text variant="h2">{title}</Text>
                 </View>
                 {subtitle ? (

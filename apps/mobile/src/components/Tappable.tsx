@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type TappableProps = {
   children: React.ReactNode;
@@ -78,14 +79,14 @@ export function Tappable({
         Animated.timing(dim, {
           toValue: pressed ? 0.92 : 1,
           duration: theme.motion.micro,
-          useNativeDriver: true,
+          useNativeDriver: NATIVE_DRIVER,
         }).start();
         return;
       }
       if (theme.reduceMotion) return;
       Animated.spring(scale, {
         toValue: pressed ? scaleTo : 1,
-        useNativeDriver: true,
+        useNativeDriver: NATIVE_DRIVER,
         damping: theme.springs.press.damping,
         stiffness: theme.springs.press.stiffness,
         mass: theme.springs.press.mass,

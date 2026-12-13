@@ -259,6 +259,17 @@ check('offline assets come from the cache', Boolean(offlineAsset?.ok));
 const offlineManifest = await request('/manifest.webmanifest');
 check('offline manifest comes from the cache', Boolean(offlineManifest?.ok));
 
+// A subresource that is neither cached nor reachable must resolve to a failed
+// response rather than rejecting `respondWith`. Rejecting is what puts
+// "Uncaught (in promise) TypeError: Failed to fetch" in the console of someone
+// who reloaded while a file was still in flight.
+const unreachable = await request('/never-cached.png');
+check(
+  'an unreachable subresource fails quietly instead of rejecting',
+  unreachable !== null && unreachable.ok === false,
+  unreachable === null ? 'the promise rejected' : `ok=${unreachable.ok}`,
+);
+
 // The worker must never cache or serve itself, or an update is unreachable.
 const offlineWorker = await request('/sw.js');
 check('the worker never serves itself', offlineWorker === null);

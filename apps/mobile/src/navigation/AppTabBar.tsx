@@ -14,6 +14,7 @@ import { useToday } from '../hooks/useToday';
 import { formatMediumDate } from '../utils/dates';
 import { useAppNavigation, type RootTabParamList } from './types';
 import { tick } from '../utils/haptics';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
@@ -279,7 +280,7 @@ function TabButton({
   React.useEffect(() => {
     Animated.spring(scale, {
       toValue: focused ? 1 : 0,
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
       damping: theme.springs.press.damping,
       stiffness: theme.springs.press.stiffness,
       mass: theme.springs.press.mass,

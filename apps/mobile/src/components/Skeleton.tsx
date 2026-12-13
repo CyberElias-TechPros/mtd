@@ -1,6 +1,7 @@
 import React from 'react';
 import { Animated, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type SkeletonProps = {
   width?: number | `${number}%`;
@@ -28,8 +29,8 @@ export function Skeleton({ width = '100%', height = 16, radius, style }: Skeleto
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 780, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.55, duration: 780, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 780, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0.55, duration: 780, useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();
