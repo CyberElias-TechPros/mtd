@@ -95,6 +95,10 @@ class MemoryCache {
     this.entries.set(keyOf(request), response);
   }
 
+  async delete(request) {
+    return this.entries.delete(keyOf(request));
+  }
+
   async add(request) {
     const response = await networkFetch(request);
     if (!response.ok) throw new Error(`add failed: ${keyOf(request)} ${response.status}`);
@@ -112,6 +116,15 @@ class MemoryCacheStorage {
 
   async keys() {
     return [...this.stores.keys()];
+  }
+
+  /** CacheStorage.match, which searches every cache rather than one. */
+  async match(request) {
+    for (const store of this.stores.values()) {
+      const hit = await store.match(request);
+      if (hit) return hit;
+    }
+    return undefined;
   }
 
   async delete(name) {
@@ -277,6 +290,19 @@ check('the worker never serves itself', offlineWorker === null);
 // A URL nobody ever visited, while offline, must not throw: the shell answers.
 const offlineUnknown = await body(await request('/no-such-page', 'navigate'));
 check('offline unknown URL still reaches the app', offlineUnknown.includes('<div id="root">'));
+
+// A browser mid-handover: this version's cache has lost the shell (a flaky
+// install, or the old cache deleted underneath a running worker), and an older
+// one still has it. The app must still open; a network error is not an answer.
+const handover = await caches.open('mtd-previousversion');
+await handover.put('/index.html', await (await caches.open(cacheNames[0])).match('/index.html'));
+await (await caches.open(cacheNames[0])).delete('/index.html');
+const fromOlderCache = await body(await request('/calendar', 'navigate'));
+check(
+  'a navigation still finds the shell in an older cache',
+  fromOlderCache.includes('<div id="root">'),
+  `${fromOlderCache.length} bytes`,
+);
 
 online = true;
 

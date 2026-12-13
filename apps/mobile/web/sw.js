@@ -74,7 +74,17 @@ async function offlineNavigation(pathname) {
     const hit = await cache.match(page);
     if (hit) return hit;
   }
-  return (await cache.match(SHELL)) || (await cache.match('/')) || Response.error();
+  // `caches.match` searches every cache, not only this version's. During a
+  // handover the previous worker answers navigations while the new one is
+  // deleting the old cache, and a flaky install can leave a file out of this
+  // version's precache — in both cases the shell is very likely in another
+  // `mtd-*` cache, and showing the app beats a network error.
+  return (
+    (await cache.match(SHELL)) ||
+    (await caches.match(SHELL)) ||
+    (await caches.match('/')) ||
+    Response.error()
+  );
 }
 
 self.addEventListener('fetch', (event) => {
