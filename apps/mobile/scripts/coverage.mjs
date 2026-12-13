@@ -1,0 +1,217 @@
+/**
+ * What the catalogue actually covers, measured rather than claimed.
+ *
+ * `docs/06` says "48 records across 20 countries is a curated start". That is a
+ * sentence; this script is the number behind it, and the difference matters when
+ * somebody asks whether the app will miss a day that matters to them.
+ *
+ * It answers three questions:
+ *
+ *   1. Which days of the year have nothing at all on them?
+ *   2. Which of the world's countries have nothing at all on them?
+ *   3. How much of what is there has been read by a person, with a link?
+ *
+ * Run with `npm run coverage`. No exit code is a verdict: an empty day is not a
+ * failure, it is a fact the roadmap needs to know.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const source = readFileSync(join(here, '..', 'src', 'content', 'catalogue.ts'), 'utf8');
+
+/* ------------------------------------------------------------------ */
+/* A reader for the catalogue file, not a parser for TypeScript        */
+/* ------------------------------------------------------------------ */
+
+/** The declared country list, in source order. */
+function declaredCountries() {
+  const block = source.slice(
+    source.indexOf('export const COUNTRIES'),
+    source.indexOf('export const COUNTRY_NAMES'),
+  );
+  return [...block.matchAll(/code: '([A-Z]{2})', name: '([^']+)'/g)].map((m) => ({
+    code: m[1],
+    name: m[2],
+  }));
+}
+
+/**
+ * One record per `id: '...'` at the start of an object. Everything is read from
+ * the text between this record and the next, which is enough for the four fields
+ * a coverage question needs, and honest about never executing the source.
+ */
+function records() {
+  const starts = [...source.matchAll(/\bid: '([a-z0-9-]+)'/g)].filter((m) => {
+    // Record ids live inside the observances array only; ideas are separate.
+    return source.slice(m.index, m.index + 20).includes("'") && m[1].length > 2;
+  });
+  const out = [];
+  for (let i = 0; i < starts.length; i += 1) {
+    const from = starts[i].index;
+    const to = i + 1 < starts.length ? starts[i + 1].index : source.length;
+    const chunk = source.slice(from, to);
+    if (!chunk.includes('dateRule') && !chunk.includes('dateRuleText')) continue;
+    const rule = /kind: '([a-z-]+)'/.exec(chunk)?.[1] ?? 'unknown';
+    out.push({
+      id: starts[i][1],
+      scope: /scope: '([a-z]+)'/.exec(chunk)?.[1] ?? 'international',
+      category: /category: '([a-z-]+)'/.exec(chunk)?.[1] ?? 'unknown',
+      review: /review: '([a-z]+)'/.exec(chunk)?.[1] ?? 'reviewed',
+      countries: [...(chunk.match(/countries: \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([A-Z]{2})'/g)].map(
+        (m) => m[1],
+      ),
+      rule,
+      month: Number(/month: (\d+)/.exec(chunk)?.[1] ?? 0) || null,
+      day: Number(/\bday: (\d+)/.exec(chunk)?.[1] ?? 0) || null,
+      weekday: Number(/weekday: (\d+)/.exec(chunk)?.[1] ?? NaN),
+      nth: Number(/\bnth: (-?\d+)/.exec(chunk)?.[1] ?? NaN),
+      easterDays: Number(/days: (-?\d+)/.exec(chunk)?.[1] ?? NaN),
+      hasSource: /sources: \[/.test(chunk),
+    });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dates, so a day with nothing on it can be named                     */
+/* ------------------------------------------------------------------ */
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+/** Anonymous Gregorian computus — the same algorithm the app uses. */
+function westernEaster(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function nthWeekdayOf(year, month, weekday, nth) {
+  if (nth > 0) {
+    const first = new Date(Date.UTC(year, month - 1, 1));
+    const shift = (weekday - first.getUTCDay() + 7) % 7;
+    return new Date(Date.UTC(year, month - 1, 1 + shift + (nth - 1) * 7));
+  }
+  const last = new Date(Date.UTC(year, month, 0));
+  const shift = (last.getUTCDay() - weekday + 7) % 7;
+  return new Date(Date.UTC(year, month - 1, last.getUTCDate() - shift));
+}
+
+/** The days of `year` this record lands on, as MM-DD. Lunar rules are unknown. */
+function datesOf(record, year) {
+  if (record.rule === 'fixed' && record.month && record.day) {
+    return [`${pad(record.month)}-${pad(record.day)}`];
+  }
+  if (record.rule === 'nth-weekday' && record.month && !Number.isNaN(record.weekday)) {
+    const d = nthWeekdayOf(year, record.month, record.weekday, record.nth);
+    return [`${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`];
+  }
+  if (record.rule === 'easter-offset' && !Number.isNaN(record.easterDays)) {
+    const d = westernEaster(year);
+    d.setUTCDate(d.getUTCDate() + record.easterDays);
+    return [`${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`];
+  }
+  return [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Report                                                              */
+/* ------------------------------------------------------------------ */
+
+const year = Number(process.argv[2]) || new Date().getUTCFullYear() + 1;
+const all = records();
+const countries = declaredCountries();
+
+const byScope = {};
+const byReview = {};
+const byCategory = {};
+for (const r of all) {
+  byScope[r.scope] = (byScope[r.scope] ?? 0) + 1;
+  byReview[r.review] = (byReview[r.review] ?? 0) + 1;
+  byCategory[r.category] = (byCategory[r.category] ?? 0) + 1;
+}
+
+const covered = new Set();
+const perCountry = new Map(countries.map((c) => [c.code, 0]));
+const lunarByCalendar = all.filter((r) => r.rule === 'lunar').length;
+for (const r of all) {
+  for (const d of datesOf(r, year)) covered.add(d);
+  for (const code of r.countries) perCountry.set(code, (perCountry.get(code) ?? 0) + 1);
+}
+
+const daysInYear = (y) => {
+  const start = Date.UTC(y, 0, 1);
+  const end = Date.UTC(y + 1, 0, 1);
+  const days = [];
+  for (let t = start; t < end; t += 86400000) {
+    const d = new Date(t);
+    days.push(`${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`);
+  }
+  return days;
+};
+
+const days = daysInYear(year);
+const empty = days.filter((d) => !covered.has(d));
+
+const line = (label, value) => console.log(`${label.padEnd(34)} ${value}`);
+
+console.log(`\nMARK THE DATE — catalogue coverage, measured for ${year}\n`);
+line('records in the catalogue', all.length);
+line('  international', byScope.international ?? 0);
+line('  national', byScope.national ?? 0);
+line('  regional', byScope.regional ?? 0);
+line('citing a source', `${all.filter((r) => r.hasSource).length}/${all.length}`);
+line('read by a person (reviewed)', `${byReview.reviewed ?? 0}/${all.length}`);
+line('provisional', byReview.provisional ?? 0);
+line('dates we cannot compute (lunar)', lunarByCalendar);
+
+console.log('');
+line('days of the year with a record', `${covered.size}/${days.length}`);
+line('days with nothing at all', `${empty.length}/${days.length}`);
+if (empty.length) {
+  const months = {};
+  for (const d of empty) {
+    const m = Number(d.slice(0, 2));
+    months[m] = (months[m] ?? 0) + 1;
+  }
+  const worst = Object.entries(months)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([m, n]) => `${m.toString().padStart(2, '0')}: ${n} empty`);
+  line('  emptiest months', worst.join(' · '));
+}
+
+console.log('');
+const zero = [...perCountry.entries()].filter(([, n]) => n === 0);
+line('countries in the app', countries.length);
+line('countries with zero records', zero.length ? zero.map(([c]) => c).join(', ') : 'none');
+line(
+  'ISO 3166-1 countries covered',
+  `${countries.length}/249 (${((countries.length / 249) * 100).toFixed(0)}%)`,
+);
+
+const thinnest = [...perCountry.entries()].sort((a, b) => a[1] - b[1]).slice(0, 5);
+console.log('');
+line('thinnest five', thinnest.map(([c, n]) => `${c}=${n}`).join(' '));
+line(
+  'categories',
+  Object.entries(byCategory)
+    .map(([k, n]) => `${k}=${n}`)
+    .join(' '),
+);
+console.log('');

@@ -20,7 +20,8 @@
     "tokens:check": "node --no-warnings scripts/export-design-tokens.mjs --check",
     "build:web": "node scripts/build-web.mjs",
     "check:web": "node scripts/check-web.mjs",
-    "test:web": "node scripts/test-service-worker.mjs"
+    "test:web": "node scripts/test-service-worker.mjs",
+    "coverage": "node scripts/coverage.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",

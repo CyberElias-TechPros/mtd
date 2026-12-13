@@ -121,11 +121,19 @@ notices, translations, and media.
 
 ## 9. Deliberately not built
 
-- **A global almanac.** 5,000 records with no source is the failure mode this file
-  exists to prevent.
+- **A global almanac of everything.** The failure mode this file exists to prevent
+  is volume without provenance, and it is still prevented: every record keeps a
+  source a person can open. What changed is the *target* — `docs/14` defines a
+  closed universe (statutory holidays for all 249 countries, the ~180 UN days,
+  and a named awareness list) and the pipeline that fills it. An imported record
+  cites its source and stays `provisional` until a person reads it; it is never
+  merged into "reviewed" by a script.
 - **Lunar conversion tables.** They need data with a licence and a maintainer.
-- **Live updates.** The bundle ships in the binary; a remote catalogue is a
-  backend, and the backend is docs/03 §7.
+- **Live updates at runtime.** The bundle still ships in the binary and the app
+  still talks to nobody by default. Currency comes from a *build-time* import
+  (weekly pull request, human merge — `docs/14` §3), not a fetch on the device.
+  A remote snapshot endpoint behind an opt-in toggle is the later, optional
+  addition; today, deploying the app is how the catalogue updates.
 - **Virtualised lists.** 48 records in a `ScrollView` is faster than the
   bookkeeping; `FlatList` lands with the remote catalogue, at the same time as
   pagination, so the two changes are tested together rather than twice.
