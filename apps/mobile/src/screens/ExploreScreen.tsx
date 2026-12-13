@@ -316,7 +316,7 @@ export function ExploreScreen() {
                 title={query.trim() ? `Nothing matches “${query.trim()}”` : 'Nothing in this category'}
                 body={
                   query.trim()
-                    ? 'Only the seeded countries are covered. Try a broader word, or clear the category.'
+                    ? 'Nothing in the catalogue matches that. Try a broader word, or clear the category.'
                     : 'Clear the category to see everything the catalogue holds.'
                 }
                 actionLabel={filter !== 'all' ? 'Show everything' : undefined}

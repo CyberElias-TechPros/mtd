@@ -15,7 +15,7 @@ import {
   BUNDLED_OBSERVANCES,
   CATALOGUE_VERSION,
   COUNTRIES,
-  COUNTRY_NAMES,
+  countryLabel,
 } from './catalogue.ts';
 import { coverageStats, occurrenceInYear } from '../domain/observance.ts';
 
@@ -58,7 +58,7 @@ test('scope and countries agree with each other', () => {
   for (const observance of BUNDLED_OBSERVANCES) {
     for (const code of observance.countries) {
       assert.ok(codes.has(code), `${observance.id} names ${code}, which is not in COUNTRIES`);
-      assert.ok(COUNTRY_NAMES[code], `${observance.id} names ${code} with no name`);
+      assert.ok(countryLabel(code), `${observance.id} names ${code} with no name`);
     }
 
     // `countries` means "where this is a public holiday or officially kept",

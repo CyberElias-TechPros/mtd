@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./scripts/register-ts-resolve.mjs --test src/domain/*.test.ts src/navigation/*.test.ts src/data/*.test.ts src/content/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts",
+    "test": "node --import ./scripts/register-ts-resolve.mjs --test src/domain/*.test.ts src/navigation/*.test.ts src/data/*.test.ts src/content/*.test.ts src/catalogue/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema && npm run tokens:check",
     "lint": "eslint . --max-warnings=0",
@@ -21,7 +21,9 @@
     "build:web": "node scripts/build-web.mjs",
     "check:web": "node scripts/check-web.mjs",
     "test:web": "node scripts/test-service-worker.mjs",
-    "coverage": "node scripts/coverage.mjs"
+    "coverage": "node scripts/coverage.mjs",
+    "catalogue:sync": "node --no-warnings scripts/catalogue-sync.ts",
+    "catalogue:check": "node --no-warnings scripts/catalogue-sync.ts --check"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",

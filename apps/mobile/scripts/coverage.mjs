@@ -14,12 +14,21 @@
  * Run with `npm run coverage`. No exit code is a verdict: an empty day is not a
  * failure, it is a fact the roadmap needs to know.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, '..', 'src', 'content', 'catalogue.ts'), 'utf8');
+const curated = readFileSync(join(here, '..', 'src', 'content', 'catalogue.ts'), 'utf8');
+/**
+ * The imported half, when the sync has run. Both files are read as text for the
+ * same reason: the numbers must include what actually ships, and what ships is
+ * the merge of the two.
+ */
+const generatedPath = join(here, '..', 'src', 'content', 'catalogue.generated.ts');
+const generated = existsSync(generatedPath) ? readFileSync(generatedPath, 'utf8') : '';
+const source = `${curated}\n${generated}`;
+const curatedText = curated;
 
 /* ------------------------------------------------------------------ */
 /* A reader for the catalogue file, not a parser for TypeScript        */

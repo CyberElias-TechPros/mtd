@@ -174,7 +174,50 @@ survive contact with a Kenyan, a Japanese and a Turkish user.
 
 ---
 
-## 6. How to check any of this
+## 6. What has landed
+
+Phase 1, built and running, with the honest line drawn where the sandbox ended:
+
+| Piece | Where | State |
+|---|---|---|
+| Rule inference — dates → `fixed` / `easter-offset` / `nth-weekday`, or **null** | `src/catalogue/rules.ts` | done, tested |
+| Nager adapter — validation that refuses rather than coerces | `src/catalogue/nager.ts` | done, tested |
+| Merge — curated wins, imports may only add | `src/catalogue/merge.ts` | done, tested |
+| Diff — changed dates first, additions second | `src/catalogue/diff.ts` | done, tested |
+| CLI — two years per country, retries, fixture mode, `--check` | `scripts/catalogue-sync.ts` | done, tested end to end |
+| Weekly pull request | `.github/workflows/catalogue.yml` | done |
+| App wiring — `BUNDLED_OBSERVANCES` is now the merge | `src/content/catalogue.ts` | done |
+
+Thirteen tests cover it, including one that runs the CLI twice over recorded
+fixtures and asserts the second run is a no-op — because a sync that reports a
+change every week is a pull request nobody reads.
+
+```bash
+npm run catalogue:sync      # the 20 declared countries, next year and the next
+npm run catalogue:sync -- --all        # every country Nager publishes
+npm run catalogue:check     # exit 2 if the snapshot would change
+```
+
+**What is deliberately not done yet, and why it is not a detail:**
+
+1. **The first real import has not run.** This sandbox cannot reach
+   `date.nager.at`; only GitHub and the package registries are open. The fetch
+   path is therefore exercised against fixtures, not the live API. The first
+   scheduled run is the first real one — watch that PR.
+2. **No country names for imported codes.** A record for `PL` shows `PL` on
+   screen (`countryLabel` falls back to the code) until the country is added to
+   `COUNTRIES`. Correct, not pretty.
+3. **The review gate is not wired to `/admin`.** `catalogue_reviews` exists and
+   holds zero rows; the console does not yet list the diff. Until it does, the
+   gate is the pull request itself, which is a real gate — just not the one
+   described in §3.
+4. **The UN index parser is unbuilt.** ~180 international days are the next
+   adapter, and it has the same shape as Nager's, which is why the pipeline was
+   built generic: `normalise → group → merge → diff`.
+
+---
+
+## 7. How to check any of this
 
 ```bash
 cd apps/mobile && npm run coverage        # the numbers in §1, for any year
