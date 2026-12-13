@@ -126,14 +126,48 @@ feature that is visibly absent, or a server capability with no client yet.
 | 4 | **The cloud schedule only reconciles when pressed.** Add a date while signed in and the server does not know until Settings → Send is pressed again. The reconcile is now safe to press repeatedly, but the UI never says "three changes not sent". | Medium | `CloudReminders.tsx` | On sign-in, GET the held rows and render "N of M held"; keep sending explicit, never automatic — a background write on every edit contradicts "nothing leaves unless you ask". |
 | 5 | **Terms and Support open external URLs.** Offline, they dead-end into the browser's error page. The privacy policy is in-app; the other two are not. | Low | `SettingsScreen.tsx`, `constants/links.ts` | Ship both as in-app screens on the `PrivacyScreen` pattern. |
 | 6 | **A reminder tap lands on the list, not the date.** Tapping "Ada's birthday" opens My Dates at the top. | Low | `useNotificationTap.native.ts` | Pass the id in the notification payload and scroll/highlight it. |
-| 7 | **Four secrets are flagged `readable-secret`** by Vercel: `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`. | Medium — security hygiene | Vercel → `mtd-cloud` → Environment | Change each to type **Sensitive**, then redeploy. Owner-only. |
-| 8 | **Cloudflare Web Analytics is still on**, injecting a beacon the CSP blocks and the privacy page denies. | Low — the CSP is holding | Cloudflare dashboard | Analytics & Logs → Web Analytics → disable for `mtd.name.ng`. Owner-only. |
-| 9 | **Two rows still say "Not built"** — observance nudges, accounts and sync. Honest, but they advertise unfinished work on a Settings screen. | Low — product copy | `SettingsScreen.tsx` | Remove the rows, or move them behind the same `__DEV__` gate as the rest. |
-| 10 | **The Resend `MX` on `@` and the missing `_dmarc`** are still outstanding from the mail setup. | Medium — support@ cannot receive | Cloudflare DNS | Delete the Resend MX; add `TXT _dmarc` with `p=none` and a reporting address. Owner-only. |
+| 7 | **The Resend `MX` on `@` and the missing `_dmarc`** are still outstanding from the mail setup. | Medium — support@ cannot receive | Cloudflare DNS | Delete the Resend MX; add `TXT _dmarc` with `p=none` and a reporting address. Owner-only: no connector reaches Cloudflare. |
+| 8 | **Two rows still say "Not built"** — observance nudges, accounts and sync. Honest, but they advertise unfinished work on a Settings screen. | Low — product copy | `SettingsScreen.tsx` | Remove the rows, or move them behind the same `__DEV__` gate as the rest. |
+| 9 | **Cloudflare Web Analytics is still on**, injecting a beacon the CSP blocks and the privacy page denies. | Low — the CSP is holding | Cloudflare dashboard | Analytics & Logs → Web Analytics → disable for `mtd.name.ng`. Owner-only, same reason. |
+
+Two entries were **removed** from this table after being checked against the
+running system rather than the dashboard:
+
+- *"`RESEND_API_KEY` is empty."* It is not. A variable of type `sensitive` always
+  reads back as an empty string through the API and the dashboard, and that was
+  misread as a missing value. The proof is in §5: the worker sent a real email
+  through Resend. This is the most expensive kind of gap — a false one, which
+  sends somebody to fix a thing that works.
+- *"Four secrets are `readable-secret`."* True, and fixed: `DATABASE_URL`,
+  `SESSION_SECRET`, `CRON_SECRET` and `VAPID_PRIVATE_KEY` are all type
+  `sensitive` now, and production was verified intact afterwards (§5).
 
 ---
 
-## 5. How to run this audit again
+## 5. What was proven by running it, rather than reading it
+
+An endpoint that answers is not a feature that works. Where the running system
+could be made to say so itself, it was:
+
+| Claim | How it was tested | Result |
+|---|---|---|
+| The clock sends reminders unaided | Inserted one due reminder in the owner's account, waited for the next minute tick | `cron.job` fired `net.http_post` → **`200`**, body `{"ok":true,"considered":1,"sent":1}`, row `status='sent'`, `attempts=1` |
+| Resend delivers | Read the owner's inbox for `from:reminders@mtd.name.ng` | Arrived **15:05:01**, 1 second after the send |
+| `CRON_SECRET` authenticates the worker | Queried `net._http_response` after the redeploy that changed its type | **`200`** at 15:07, 15:08 and 15:09 — not `401` |
+| `DATABASE_URL` survived its type change | `GET /api/health` after the same redeploy | `database: ok`, driver `postgres`, pooler host resolved |
+| Mail transport is configured | `GET /api/health` | `mail: "resend"` |
+| Push keys are configured | `GET /api/health` | `push: "configured"` |
+
+The test row was deleted afterwards, so the reminders table is empty again. The
+delivered email stays in the inbox — that is the evidence.
+
+The lesson is worth keeping next to rule 3 in §6: **a masked value is not a
+missing value.** Reading `""` from a sensitive variable and concluding the secret
+is absent produced a homework item for the owner that did not exist.
+
+---
+
+## 6. How to run this audit again
 
 ```bash
 # the app: types, lint, formatting, 179 unit tests, schema, design tokens
@@ -155,7 +189,7 @@ states are where the next gap is.
 
 ---
 
-## 6. The rule this pass added to the review checklist
+## 7. The rule this pass added to the review checklist
 
 **Read the copy against the code.** Four of the six fixes in §3 were not missing
 features — the code ran, the screens rendered, nothing threw. They were places
