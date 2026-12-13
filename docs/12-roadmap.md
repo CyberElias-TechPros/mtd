@@ -691,6 +691,7 @@ terms into one record.
 | The link signs you in, and only once | **Verified** | first click set `used_at`, created the owner account (`is_owner = 1`) and a 60-day session; a second click answers `400 link_invalid` |
 | The console is closed to strangers | **Verified** | `/api/admin/reviews` returns an error body without a session, not data — `requireOwner` guards it |
 | The Supabase minute clock runs and delivers on its own | **Verified** | `cron.job` shows `mtd-reminders` at `* * * * *`, and it sent a due reminder at 18:44:00 with nobody calling the endpoint |
+| Opening a sheet in a browser no longer kills the app | **Fixed, unverified in a browser** | `Sheet` called `findNodeHandle` from `onShow`; react-native-web's implementation throws, so the error unmounted the tree and every screen with a sheet went blank. The heading is now focused directly on the web (the ref is the element), handled only on native. Typecheck, lint, the build and the offline suite pass; the browser check is yours |
 | A reminder arrives once | **Verified** | one due reminder: `sent:1`, then `considered:0` on a second pass; and the concurrent case is now a claim that only one worker can win |
 | Push round-trips | **Unknown** | needs Phase 3.5 |
 | Anything on a real Android device | **Unknown** | needs Phase 6 |

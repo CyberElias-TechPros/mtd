@@ -326,7 +326,11 @@ assets is the whole win, and it is small, because they already carry
 What not to switch on, and what it would break: **Rocket Loader** (rewrites
 scripts; the CSP refuses it and React breaks), **Email Address Obfuscation** and
 **Web Analytics** (both inject a third-party script, which the CSP blocks and
-`PRIVACY.md` promises does not exist — the policy would have to change first),
+`PRIVACY.md` promises does not exist — the policy would have to change first;
+the symptom in the console is a refusal to load
+`static.cloudflareinsights.com/beacon.min.js`, and it means Web Analytics is on
+for the zone. Turn it off rather than loosening `script-src`: the block is the
+policy working, not a bug),
 **Bot Fight Mode** (challenges `fetch()` and link-preview crawlers), and
 **R2 for media** (there is nothing to move: `dist/` is 3.2 MB, the largest file
 is a 1.2 MB bundle, and cross-origin assets would break the worker's precache and
