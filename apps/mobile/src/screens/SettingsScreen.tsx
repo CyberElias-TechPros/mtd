@@ -204,6 +204,7 @@ export function SettingsScreen() {
   const files = canUseFiles();
   const [openDates, setOpenDates] = React.useState<string[]>([]);
   const [confirmWipe, setConfirmWipe] = React.useState(false);
+  const [wipeError, setWipeError] = React.useState<string | null>(null);
   const [wiping, setWiping] = React.useState(false);
 
   React.useEffect(() => {
@@ -361,6 +362,16 @@ export function SettingsScreen() {
             accent="teal"
           />
           <Row
+            icon="delete-outline"
+            label="Delete everything on this device"
+            detail="Your dates and their reminders. The catalogue and your settings stay."
+            onPress={() => {
+              setWipeError(null);
+              setConfirmWipe(true);
+            }}
+            accent="rose"
+          />
+          <Row
             icon="cloud-off"
             label="Accounts and sync"
             detail="Not built, and not planned before the local app is finished"
@@ -368,6 +379,40 @@ export function SettingsScreen() {
             trailing={<Chip label="Not built" variant="neutral" size="sm" />}
           />
         </Group>
+
+        {confirmWipe ? (
+          <Card variant="quiet" style={{ rowGap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
+            <InlineBanner
+              tone="error"
+              title="Delete every personal date?"
+              body="This empties the local store and cancels their reminders. The catalogue and your settings stay. It cannot be undone — export first if it matters."
+            />
+            {wipeError ? <InlineBanner tone="error" title="Nothing was deleted" body={wipeError} /> : null}
+            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
+              <Button
+                label="Delete all dates"
+                variant="destructive"
+                loading={wiping}
+                onPress={async () => {
+                  setWiping(true);
+                  setWipeError(null);
+                  try {
+                    await removeAllDates();
+                    setConfirmWipe(false);
+                  } catch (cause) {
+                    // The store refused: a locked database, a full disk. Saying so is
+                    // the point — a delete button that silently does nothing is worse
+                    // than one that fails loudly and says why.
+                    setWipeError(cause instanceof Error ? cause.message : 'The dates could not be removed.');
+                  } finally {
+                    setWiping(false);
+                  }
+                }}
+              />
+              <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
+            </View>
+          </Card>
+        ) : null}
       </Reveal>
 
       <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
@@ -414,80 +459,50 @@ export function SettingsScreen() {
         </Card>
       </Reveal>
 
-      <Reveal index={5} style={{ marginTop: theme.spacing.xl }}>
-        <SectionHeader title="Internal" eyebrow="For testing this build" />
-        <Group>
-          <Row
-            icon="tune"
-            label="System and edge states"
-            detail="Offline, empty, error and permission states, live"
-            onPress={() => navigation.navigate('SystemStates')}
-          />
-          <Row
-            icon="insights"
-            label="Reminder to action"
-            detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
-            accent="teal"
-          />
-          <Row
-            icon="fact-check"
-            label="Content review log"
-            detail="Editorial console — not built"
-            disabled
-            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
-          />
-        </Group>
+      {/*
+        Build-time diagnostics, not a feature. This sat in the shipped app under a
+        heading that read "For testing this build" — which is an admission, on the
+        Settings screen, that the product was still being built. Metro strips the
+        whole block from a release bundle because `__DEV__` is a compile-time
+        constant there.
+      */}
+      {__DEV__ ? (
+        <Reveal index={5} style={{ marginTop: theme.spacing.xl }}>
+          <SectionHeader title="Internal" eyebrow="For testing this build" />
+          <Group>
+            <Row
+              icon="tune"
+              label="System and edge states"
+              detail="Offline, empty, error and permission states, live"
+              onPress={() => navigation.navigate('SystemStates')}
+            />
+            <Row
+              icon="insights"
+              label="Reminder to action"
+              detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
+              accent="teal"
+            />
+            <Row
+              icon="fact-check"
+              label="Content review log"
+              detail="Editorial console — not built"
+              disabled
+              trailing={<Chip label="Not built" variant="neutral" size="sm" />}
+            />
+          </Group>
 
-        <Text
-          variant="caption"
-          color="textMuted"
-          style={{ paddingHorizontal: theme.spacing.xs, marginTop: theme.spacing.xs }}
-        >
-          The one metric this product is judged on: of the reminders that came due in the last{' '}
-          {reminderAction.windowDays} days, how many led to the app being opened on the day. Computed from{' '}
-          {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no device
-          id, nothing sent.
-        </Text>
-
-        <View style={{ marginTop: theme.spacing.md }}>
-          {confirmWipe ? (
-            <Card variant="quiet" style={{ rowGap: theme.spacing.sm }}>
-              <InlineBanner
-                tone="error"
-                title="Delete every personal date?"
-                body="This empties the local store and cancels their reminders. The catalogue and your settings stay. It cannot be undone."
-              />
-              <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
-                <Button
-                  label="Delete all dates"
-                  variant="destructive"
-                  loading={wiping}
-                  onPress={async () => {
-                    setWiping(true);
-                    try {
-                      await removeAllDates();
-                      setConfirmWipe(false);
-                    } finally {
-                      setWiping(false);
-                    }
-                  }}
-                />
-                <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
-              </View>
-            </Card>
-          ) : (
-            <Group>
-              <Row
-                icon="delete-outline"
-                label="Delete all personal dates"
-                detail="Empties the local store so you can see the first-run state"
-                onPress={() => setConfirmWipe(true)}
-                accent="rose"
-              />
-            </Group>
-          )}
-        </View>
-      </Reveal>
+          <Text
+            variant="caption"
+            color="textMuted"
+            style={{ paddingHorizontal: theme.spacing.xs, marginTop: theme.spacing.xs }}
+          >
+            The one metric this product is judged on: of the reminders that came due in the last{' '}
+            {reminderAction.windowDays} days, how many led to the app being opened on the day. Computed from{' '}
+            {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no device
+            id, nothing sent.
+          </Text>
+        </Reveal>
+      ) : null}
 
       <Text variant="mono" color="textDisabled" align="center" style={{ marginTop: theme.spacing.xl }}>
         MARK THE DATE · 0.1.0

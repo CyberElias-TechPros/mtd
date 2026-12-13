@@ -715,3 +715,12 @@ terms into one record.
 At the end of that hour the whole server side of the product is either working or
 has told you exactly which row of its own status page is red — and Google's clock
 is already running.
+
+---
+
+## Appendix E — The flows, state by state
+
+Every screen and endpoint was walked through entry, loading, empty, success,
+error and recovery. What is complete, what was fixed and what is still open is
+in `docs/13-gaps.md` — read it before adding a feature, and re-read rule 3 when
+writing any sentence a user will see.

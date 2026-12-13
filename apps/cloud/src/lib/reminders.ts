@@ -24,6 +24,15 @@ export interface Reminder {
   attempts: number;
   lastError: string | null;
   sentAt: string | null;
+  /**
+   * The client's own identifier for "this record, this occurrence".
+   *
+   * Returned, not just accepted, because a client that keeps the server in step
+   * with its local store has to be able to tell which rows it already owns —
+   * otherwise deleting a birthday cannot cancel the email that was scheduled for
+   * it, and the schedule only ever grows.
+   */
+  dedupeKey: string | null;
   createdAt: string;
 }
 
@@ -100,6 +109,7 @@ function toReminder(row: Record<string, unknown>): Reminder {
     attempts: Number(row.attempts ?? 0),
     lastError: row.last_error === null || row.last_error === undefined ? null : String(row.last_error),
     sentAt: row.sent_at === null || row.sent_at === undefined ? null : String(row.sent_at),
+    dedupeKey: row.dedupe_key === null || row.dedupe_key === undefined ? null : String(row.dedupe_key),
     createdAt: String(row.created_at),
   };
 }

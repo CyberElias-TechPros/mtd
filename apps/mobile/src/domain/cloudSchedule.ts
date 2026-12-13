@@ -73,3 +73,64 @@ export function cloudRemindersFor(
 export function tomorrowAt(hour: number, now: Date = new Date()): string {
   return addDays(todayISO(now), 1) + `T${String(hour).padStart(2, '0')}:00`;
 }
+
+/** A reminder as the server holds it. `dedupeKey` is ours; the rest is state. */
+export interface ExistingCloudReminder {
+  id: string;
+  dedupeKey: string | null;
+  fireAt: string;
+  status: string;
+}
+
+export interface CloudReconcilePlan {
+  /** Rows on the server that no longer correspond to a date, or to its moment. */
+  deleteIds: string[];
+  /** Drafts that are not already held exactly as written. */
+  create: CloudReminderDraft[];
+  unchanged: number;
+}
+
+/** Our keys carry this prefix; anything else on the account is left alone. */
+const OWN_KEY = /^personal:/;
+
+/**
+ * What has to change on the server for it to match the device.
+ *
+ * The local scheduler reconciles rather than appends, and the server schedule
+ * has to keep the same rule or it only ever grows: a deleted birthday would keep
+ * emailing, and moving a reminder from three days to seven would leave both
+ * times held. A row counts as already correct only when the key *and* the moment
+ * match; anything else is removed and re-created, because `createReminder` is
+ * idempotent by key and would otherwise keep the old time.
+ *
+ * Only `pending` rows of ours are touched. A row that has already been sent is
+ * history, and a row without our prefix was put there by something else.
+ */
+export function planCloudReconcile(
+  existing: readonly ExistingCloudReminder[],
+  drafts: readonly CloudReminderDraft[],
+): CloudReconcilePlan {
+  const desired = new Map(drafts.map((draft) => [draft.dedupeKey, draft]));
+  const keep = new Set<string>();
+  const deleteIds: string[] = [];
+
+  for (const reminder of existing) {
+    if (reminder.status !== 'pending') continue;
+    const key = reminder.dedupeKey;
+    if (!key || !OWN_KEY.test(key)) continue;
+
+    const want = desired.get(key);
+    if (!want) {
+      deleteIds.push(reminder.id);
+      continue;
+    }
+    if (new Date(want.fireAt).getTime() === new Date(reminder.fireAt).getTime()) {
+      keep.add(key);
+      continue;
+    }
+    deleteIds.push(reminder.id);
+  }
+
+  const create = drafts.filter((draft) => !keep.has(draft.dedupeKey));
+  return { deleteIds, create, unchanged: keep.size };
+}

@@ -74,6 +74,19 @@ describe('reminders', () => {
     assert.equal(row?.status, 'cancelled');
   });
 
+  it('returns the client key, so a client can remove what no longer belongs', async () => {
+    // Without this in the response the app cannot tell which server rows are its
+    // own: deleting a birthday would leave its email scheduled for ever.
+    const { token } = await signIn('keys@example.com');
+    await create(
+      post('/api/reminders', { channel: 'email', fireAt: inDays(3), label: 'Mum', dedupeKey: 'personal:abc:2027-03-12' }, bearer(token)),
+    );
+    const listed = await bodyOf<{ reminders: { dedupeKey: string | null }[] }>(
+      await list(get('/api/reminders', bearer(token))),
+    );
+    assert.equal(listed.reminders[0]?.dedupeKey, 'personal:abc:2027-03-12');
+  });
+
   it('stops retrying after three failures', async () => {
     const { token } = await signIn();
     const created = await create(post('/api/reminders', { channel: 'push', fireAt: inDays(1) }, bearer(token)));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cloudRemindersFor, CLOUD_REMINDER_HOUR } from './cloudSchedule';
+import { cloudRemindersFor, planCloudReconcile, CLOUD_REMINDER_HOUR } from './cloudSchedule';
 import { createRecord } from './personalDate';
 
 const now = new Date(2026, 11, 10, 9, 0, 0); // 10 December 2026, 09:00 local
@@ -70,5 +70,58 @@ describe('cloud reminders', () => {
       drafts.map((draft) => draft.label),
       ['Soon', 'Later'],
     );
+  });
+});
+
+describe('keeping the server in step with the device', () => {
+  const at = (day: string) => `${day}T08:00:00.000Z`;
+  const draft = (key: string, day: string) => ({ fireAt: at(day), label: 'Mum', dedupeKey: key });
+
+  it('creates what is missing and leaves what already matches', () => {
+    const plan = planCloudReconcile(
+      [{ id: 'held-1', dedupeKey: 'personal:a:2027-03-12', fireAt: at('2027-03-11'), status: 'pending' }],
+      [draft('personal:a:2027-03-12', '2027-03-11'), draft('personal:b:2027-05-01', '2027-04-30')],
+    );
+    assert.deepEqual(plan.deleteIds, []);
+    assert.deepEqual(
+      plan.create.map((entry) => entry.dedupeKey),
+      ['personal:b:2027-05-01'],
+    );
+    assert.equal(plan.unchanged, 1);
+  });
+
+  it('deletes the email of a date that has been removed', () => {
+    // The local scheduler cancels a deleted date's notification immediately; the
+    // server schedule has to do the same or a deleted birthday keeps arriving.
+    const plan = planCloudReconcile(
+      [{ id: 'held-1', dedupeKey: 'personal:a:2027-03-12', fireAt: at('2027-03-11'), status: 'pending' }],
+      [],
+    );
+    assert.deepEqual(plan.deleteIds, ['held-1']);
+    assert.deepEqual(plan.create, []);
+  });
+
+  it('replaces a reminder whose lead time moved', () => {
+    // `createReminder` is idempotent by key and never updates, so leaving the old
+    // row would mean both the three-day and the seven-day email arrive.
+    const plan = planCloudReconcile(
+      [{ id: 'held-1', dedupeKey: 'personal:a:2027-03-12', fireAt: at('2027-03-11'), status: 'pending' }],
+      [draft('personal:a:2027-03-12', '2027-03-05')],
+    );
+    assert.deepEqual(plan.deleteIds, ['held-1']);
+    assert.equal(plan.create.length, 1);
+  });
+
+  it('leaves rows it does not own, and its own history', () => {
+    const plan = planCloudReconcile(
+      [
+        { id: 'someone-else', dedupeKey: null, fireAt: at('2027-01-01'), status: 'pending' },
+        { id: 'another-prefix', dedupeKey: 'import:xyz', fireAt: at('2027-01-01'), status: 'pending' },
+        { id: 'already-sent', dedupeKey: 'personal:a:2026-03-12', fireAt: at('2026-03-11'), status: 'sent' },
+      ],
+      [],
+    );
+    assert.deepEqual(plan.deleteIds, []);
+    assert.deepEqual(plan.create, []);
   });
 });

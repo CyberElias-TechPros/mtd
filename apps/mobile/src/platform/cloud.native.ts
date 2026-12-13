@@ -38,7 +38,7 @@ export async function cloudSession(): Promise<CloudSession> {
   return { signedIn: false };
 }
 
-export async function requestSignInLink(_email: string): Promise<void> {
+export async function requestSignInLink(_email: string, _next?: string): Promise<void> {
   throw new Error('Reminders by email are a browser feature for now.');
 }
 
@@ -46,10 +46,12 @@ export async function signOutOfCloud(): Promise<void> {
   /* nothing to sign out of */
 }
 
-export async function scheduleCloudReminders(_reminders: ScheduledReminder[]): Promise<number> {
-  return 0;
+export async function reconcileCloudReminders(
+  _reminders: ScheduledReminder[],
+): Promise<{ scheduled: number; removed: number; unchanged: number }> {
+  return { scheduled: 0, removed: 0, unchanged: 0 };
 }
 
-export async function cancelAllCloudReminders(): Promise<void> {
-  /* nothing to cancel */
+export async function cancelAllCloudReminders(): Promise<number> {
+  return 0;
 }

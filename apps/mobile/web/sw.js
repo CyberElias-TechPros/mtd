@@ -80,10 +80,7 @@ async function offlineNavigation(pathname) {
   // version's precache — in both cases the shell is very likely in another
   // `mtd-*` cache, and showing the app beats a network error.
   return (
-    (await cache.match(SHELL)) ||
-    (await caches.match(SHELL)) ||
-    (await caches.match('/')) ||
-    Response.error()
+    (await cache.match(SHELL)) || (await caches.match(SHELL)) || (await caches.match('/')) || Response.error()
   );
 }
 

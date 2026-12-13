@@ -8,6 +8,19 @@ import { randomToken, sha256 } from '@/lib/tokens';
 const LINK_MINUTES = 30;
 const LINKS_PER_HOUR = 5;
 
+/**
+ * The only paths a sign-in link may return to.
+ *
+ * A single leading slash, never `//`: a caller-supplied redirect target is an
+ * open redirect waiting to happen, and this one lands on a page carrying the
+ * product's name. `/settings` is where the person asked for the link; the rest
+ * is the app's own router.
+ */
+function safeNext(value: unknown): string {
+  if (typeof value !== 'string') return '/';
+  return value.startsWith('/') && !value.startsWith('//') ? value.slice(0, 200) : '/';
+}
+
 /** Where the emailed link lands. The API knows its own public origin. */
 function callbackBase(request: Request): string {
   const configured = process.env.PUBLIC_API_ORIGIN;
@@ -20,8 +33,9 @@ export async function POST(request: Request) {
     // Per-IP first, so a script cannot fan out across a thousand addresses.
     rateLimit(`auth:ip:${clientIp(request)}`, 20, 60 * 60 * 1000);
 
-    const body = await readJson<{ email?: unknown }>(request, 8 * 1024);
+    const body = await readJson<{ email?: unknown; next?: unknown }>(request, 8 * 1024);
     const email = normaliseEmail(body.email);
+    const next = safeNext(body.next);
 
     const db = getDb();
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -40,7 +54,11 @@ export async function POST(request: Request) {
       [randomToken(16), email, sha256(token), new Date(now.getTime() + LINK_MINUTES * 60_000).toISOString(), now.toISOString()],
     );
 
-    const link = `${callbackBase(request)}/api/auth/callback?token=${encodeURIComponent(token)}`;
+    // `next` is carried in the link, so the person who asked from Settings comes
+    // back to Settings rather than landing on the home screen wondering whether
+    // anything happened.
+    const nextParam = next === '/' ? '' : `&next=${encodeURIComponent(next)}`;
+    const link = `${callbackBase(request)}/api/auth/callback?token=${encodeURIComponent(token)}${nextParam}`;
     const sent = await sendMail(magicLinkMessage(email, link, LINK_MINUTES));
     if (!sent.ok) throw new HttpError(502, 'The sign-in email could not be sent.', 'mail_failed');
 

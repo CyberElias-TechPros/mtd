@@ -80,6 +80,24 @@ describe('sign-in', () => {
     assert.equal(response.headers.get('location'), 'https://mtd.name.ng/');
   });
 
+  it('sends the person back to the screen they asked from', async () => {
+    // The positive half of the redirect rule. Only the hostile case was tested,
+    // so `next` could have been ignored entirely and every sign-in ended on Home.
+    const { token } = await linkFor('back@example.com');
+    const response = await callback(new Request(`http://localhost/api/auth/callback?token=${token}&next=/settings`));
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), 'https://mtd.name.ng/settings');
+  });
+
+  it('accepts a next address without letting it break the link', async () => {
+    const asked = await requestLink(
+      post('/api/auth/request', { email: 'next@example.com', next: '//evil.example/settings' }),
+    );
+    assert.equal(asked.status, 200);
+    const rows = await getDb().all('SELECT id FROM magic_links');
+    assert.equal(rows.length, 1, 'one link, whatever the caller asked to be sent back to');
+  });
+
   it('rate-limits a flood of links for one address', async () => {
     for (let index = 0; index < 5; index += 1) {
       const response = await requestLink(post('/api/auth/request', { email: 'flood@example.com' }));

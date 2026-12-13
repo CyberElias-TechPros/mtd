@@ -10,6 +10,8 @@
  * person has turned the feature on, which is what keeps the sentence "the app
  * has never made a request to it" true.
  */
+import { planCloudReconcile } from '../domain/cloudSchedule';
+
 const PRODUCTION_ORIGIN = 'https://api.mtd.name.ng';
 const LOCAL_ORIGIN = 'http://localhost:3000';
 
@@ -35,6 +37,23 @@ export interface CloudSession {
   account?: CloudAccount;
 }
 
+/**
+ * A refusal from the server, with its status intact.
+ *
+ * The screens need to tell "your sign-in expired" apart from "the mail could not
+ * be sent": one is answered by requesting a new link, the other by trying again.
+ * A bare `Error` with a string in it would force the UI to match on prose.
+ */
+export class CloudError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'CloudError';
+    this.status = status;
+  }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${cloudOrigin()}${path}`, {
     ...init,
@@ -42,7 +61,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
   });
   const body = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new Error(body.error ?? `The server refused that (${response.status}).`);
+  if (!response.ok)
+    throw new CloudError(body.error ?? `The server refused that (${response.status}).`, response.status);
   return body;
 }
 
@@ -56,8 +76,14 @@ export async function cloudSession(): Promise<CloudSession> {
   }
 }
 
-export async function requestSignInLink(email: string): Promise<void> {
-  await call('/api/auth/request', { method: 'POST', body: JSON.stringify({ email }) });
+/**
+ * Asks for a link that returns to `next` when it is opened.
+ *
+ * Without it the person who asked from Settings lands on Home, and nothing on
+ * screen says the sign-in worked — the flow ends in silence.
+ */
+export async function requestSignInLink(email: string, next = '/settings'): Promise<void> {
+  await call('/api/auth/request', { method: 'POST', body: JSON.stringify({ email, next }) });
 }
 
 export async function signOutOfCloud(): Promise<void> {
@@ -70,22 +96,46 @@ export interface ScheduledReminder {
   dedupeKey: string;
 }
 
-/** Sends a schedule. The server is idempotent by `dedupeKey`, so this is safe twice. */
-export async function scheduleCloudReminders(reminders: ScheduledReminder[]): Promise<number> {
-  let scheduled = 0;
-  for (const reminder of reminders) {
-    await call('/api/reminders', {
-      method: 'POST',
-      body: JSON.stringify({ channel: 'email', ...reminder }),
-    });
-    scheduled += 1;
-  }
-  return scheduled;
+export interface HeldReminder {
+  id: string;
+  fireAt: string;
+  dedupeKey: string | null;
+  status: string;
 }
 
-export async function cancelAllCloudReminders(): Promise<void> {
-  const { reminders } = await call<{ reminders: { id: string }[] }>('/api/reminders');
-  for (const reminder of reminders) {
+/**
+ * Makes the server's schedule match the device's, and says what changed.
+ *
+ * Sending a schedule was previously append-only: `createReminder` is idempotent
+ * by key, so re-sending never duplicated anything, but it also never removed
+ * anything — a deleted date kept its email, and a changed lead time kept the old
+ * one. This diffs first (see `planCloudReconcile`) and deletes what no longer
+ * belongs before creating what is missing.
+ */
+export async function reconcileCloudReminders(
+  reminders: ScheduledReminder[],
+): Promise<{ scheduled: number; removed: number; unchanged: number }> {
+  const held = await call<{ reminders: HeldReminder[] }>('/api/reminders');
+  const plan = planCloudReconcile(held.reminders, reminders);
+
+  for (const id of plan.deleteIds) {
+    await call('/api/reminders', { method: 'DELETE', body: JSON.stringify({ id }) });
+  }
+  for (const draft of plan.create) {
+    await call('/api/reminders', {
+      method: 'POST',
+      body: JSON.stringify({ channel: 'email', ...draft }),
+    });
+  }
+
+  return { scheduled: plan.create.length, removed: plan.deleteIds.length, unchanged: plan.unchanged };
+}
+
+export async function cancelAllCloudReminders(): Promise<number> {
+  const { reminders } = await call<{ reminders: HeldReminder[] }>('/api/reminders');
+  const pending = reminders.filter((reminder) => reminder.status === 'pending');
+  for (const reminder of pending) {
     await call('/api/reminders', { method: 'DELETE', body: JSON.stringify({ id: reminder.id }) });
   }
+  return pending.length;
 }

@@ -19,10 +19,12 @@ import { Button } from './Button';
 import { TextField } from './TextField';
 import { InlineBanner } from './InlineBanner';
 import {
+  CloudError,
+  cancelAllCloudReminders,
   cloudAvailable,
   cloudSession,
+  reconcileCloudReminders,
   requestSignInLink,
-  scheduleCloudReminders,
   signOutOfCloud,
 } from '../platform/cloud';
 import { cloudRemindersFor } from '../domain/cloudSchedule';
@@ -55,14 +57,23 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
   const drafts = cloudRemindersFor(records);
   const withReminders = records.filter((record) => record.reminderDaysBefore !== null).length;
 
+  /** A 401 is not an error to retry: the link expired, and a new one answers it. */
+  function expired(cause: unknown): boolean {
+    if (!(cause instanceof CloudError) || cause.status !== 401) return false;
+    setAccountEmail(null);
+    setStatus('signedOut');
+    setMessage('That sign-in has expired. Ask for a new link — the schedule is still yours.');
+    return true;
+  }
+
   async function sendLink() {
     setStatus('sending');
     setMessage(null);
     try {
-      await requestSignInLink(email.trim());
+      await requestSignInLink(email.trim(), '/settings');
       setStatus('sent');
       setMessage(
-        `If ${email.trim()} can receive mail, the link is on its way. It works once, for 30 minutes.`,
+        `If ${email.trim()} can receive mail, the link is on its way. It works once, for 30 minutes, and it brings you back to this screen.`,
       );
     } catch (cause) {
       setStatus('error');
@@ -74,29 +85,61 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
     setStatus('sending');
     setMessage(null);
     try {
-      const count = await scheduleCloudReminders(drafts);
+      const result = await reconcileCloudReminders(drafts);
       setStatus('signedIn');
-      setMessage(
-        count === 0
-          ? 'Nothing to schedule yet — add a date with a reminder lead and it will go out at 08:00 the day it lands.'
-          : `${count} reminder${count === 1 ? '' : 's'} scheduled. Each one carries the date’s name and the time — nothing else.`,
-      );
+
+      if (result.scheduled === 0 && result.removed === 0) {
+        setMessage(
+          drafts.length === 0
+            ? 'Nothing to schedule yet — turn on a reminder for a date and it will be emailed the morning it lands.'
+            : 'Already up to date. Every reminder on this device is held on the server.',
+        );
+        return;
+      }
+
+      const parts: string[] = [];
+      if (result.scheduled > 0)
+        parts.push(`${result.scheduled} reminder${result.scheduled === 1 ? '' : 's'} scheduled`);
+      if (result.removed > 0) parts.push(`${result.removed} deleted because the date changed or went`);
+      setMessage(`${parts.join(', and ')}. Each one carries the date’s name and the time — nothing else.`);
     } catch (cause) {
+      if (expired(cause)) return;
       setStatus('error');
       setMessage(cause instanceof Error ? cause.message : 'The schedule could not be sent.');
     }
   }
 
+  /**
+   * Off means deleted, not paused.
+   *
+   * The schedule is cancelled *before* the session is dropped, because the
+   * delete needs the session and the previous order signed out first — leaving
+   * every reminder on the server to be emailed after the interface had said they
+   * were gone. If the delete fails, the session is kept so the person can press
+   * it again; signing out on a failure would strand the reminders with no way
+   * back in.
+   */
   async function turnOff() {
     setStatus('sending');
+    setMessage(null);
     try {
+      const removed = await cancelAllCloudReminders();
       await signOutOfCloud();
       setAccountEmail(null);
-      setMessage('Signed out, and every reminder held for you was deleted.');
       setStatus('signedOut');
+      setMessage(
+        removed === 0
+          ? 'Signed out. There was nothing held on the server to delete.'
+          : `Signed out, and ${removed} reminder${removed === 1 ? '' : 's'} deleted from the server.`,
+      );
     } catch (cause) {
-      setStatus('error');
-      setMessage(cause instanceof Error ? cause.message : 'Could not sign out.');
+      if (expired(cause)) return;
+      setStatus('signedIn');
+      setMessage(
+        cause instanceof Error
+          ? `${cause.message} Nothing was deleted — try again, or sign out from the email link.`
+          : 'The reminders could not be deleted, so you are still signed in. Try again.',
+      );
     }
   }
 
