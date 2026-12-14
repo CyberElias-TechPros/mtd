@@ -36,8 +36,14 @@ const MONTH_NAMES = [
   'December',
 ];
 
-/** Monday-first, because the rest of the app is en-GB and so is the audience. */
-const WEEK_STARTS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+/**
+ * Monday-first, because the rest of the app is en-GB and so is the audience.
+ *
+ * Two letters, not one: `M T W T F S S` has two Tuesdays and two Saturdays, and
+ * a screen reader hears the same letter three times with no way to tell which
+ * day a column is.
+ */
+const WEEK_STARTS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 /** Cell size is measured, not fixed: 44 pt on a normal phone, smaller on a 320 pt one. */
 const MAX_CELL = 44;
@@ -231,6 +237,8 @@ export function CalendarScreen() {
                   <View
                     key={`${label}-${index}`}
                     style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
                   >
                     <Text variant="eyebrow" color="textMuted">
                       {label}

@@ -119,12 +119,29 @@ export async function reminderById(db: Db, accountId: string, id: string): Promi
   return row ? toReminder(row) : null;
 }
 
-export async function listReminders(db: Db, accountId: string, limit = 100): Promise<Reminder[]> {
-  const rows = await db.all('SELECT * FROM reminders WHERE account_id = ? ORDER BY fire_at ASC LIMIT ?', [
+/**
+ * The account's reminders, a page at a time.
+ *
+ * The first version returned the earliest 100 and no more, while the create
+ * endpoint allows 500 pending rows. A client that reconciles against what it can
+ * see therefore could not delete a reminder that sorted beyond the first page:
+ * the date was gone from the phone and the email kept arriving. Pagination is
+ * the fix, and `total` lets a caller prove it has seen everything.
+ */
+export async function listReminders(db: Db, accountId: string, limit = 200, offset = 0): Promise<Reminder[]> {
+  const rows = await db.all('SELECT * FROM reminders WHERE account_id = ? ORDER BY fire_at ASC LIMIT ? OFFSET ?', [
     accountId,
     limit,
+    offset,
   ]);
   return rows.map(toReminder);
+}
+
+export async function countReminders(db: Db, accountId: string): Promise<number> {
+  const row = await db.get<{ count: number }>('SELECT COUNT(*) AS count FROM reminders WHERE account_id = ?', [
+    accountId,
+  ]);
+  return Number(row?.count ?? 0);
 }
 
 export async function cancelReminder(db: Db, accountId: string, id: string): Promise<boolean> {

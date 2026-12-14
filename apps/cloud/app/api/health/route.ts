@@ -2,6 +2,7 @@ import { dbFailure, getDb } from '@/lib/db';
 import { json, route } from '@/lib/http';
 import { mailTransport } from '@/lib/mail';
 import { pushConfigured } from '@/lib/push';
+import { workerHeartbeat } from '@/lib/runtime';
 import { safeEqual } from '@/lib/tokens';
 
 /**
@@ -26,25 +27,60 @@ export async function GET(request: Request) {
     // guessing and one line of reading.
     const asked = new URL(request.url).searchParams.get('diagnose');
     const secret = process.env.CRON_SECRET;
-    const explain = database !== 'ok' && Boolean(asked && secret && safeEqual(asked, secret));
+    const trusted = Boolean(asked && secret && safeEqual(asked, secret));
+
+    let heartbeat: Awaited<ReturnType<typeof workerHeartbeat>> | null = null;
+    if (database === 'ok') {
+      try {
+        heartbeat = await workerHeartbeat(db);
+      } catch {
+        heartbeat = null;
+      }
+    }
+
+    // Two independent failures decide the status: the database, and the clock.
+    // A deployment whose worker stopped an hour ago is down even though every
+    // query still answers, and saying `ok: true` there is how a reminder
+    // outage goes unnoticed until somebody misses a birthday.
+    // A worker that has *never* run is unknown, not down: a fresh deployment is
+    // red until its first tick, and an alarm that fires on every first boot is an
+    // alarm people learn to ignore. Stale after a successful run is the real
+    // signal.
+    const workerDown = heartbeat !== null && heartbeat.lastRunAt !== null && heartbeat.stale;
+    const ok = database === 'ok' && !workerDown;
+
     return json(
       {
-        ok: database === 'ok',
+        ok,
         service: 'mark-the-date-cloud',
-        version: '0.1.0',
-        // The host is not a secret and a wrong one is the single most likely
-        // reason a fresh deployment cannot reach its database.
+        // The commit, not a hand-maintained semver: `version: '0.1.0'` was a
+        // constant that no release ever updated, and the question an operator
+        // asks is "what is deployed", which only the commit can answer.
+        release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
         database: {
           status: database,
           driver: db.driver,
-          host: 'chosenHost' in db ? db.chosenHost : null,
-          ...(explain ? { failure: dbFailure() } : {}),
+          // The pooler host is a small map of the infrastructure. Whoever holds
+          // the cron secret still gets it, because that is the person debugging.
+          ...(trusted ? { host: 'chosenHost' in db ? db.chosenHost : null } : {}),
+          ...(trusted && database !== 'ok' ? { failure: dbFailure() } : {}),
         },
+        /**
+         * "Is anything actually sending?" An age of `null` means the worker has
+         * never run on this database — which is the truth on a fresh deployment
+         * until the first cron tick, so it is reported rather than hidden.
+         */
+        worker: heartbeat
+          ? { lastRunAt: heartbeat.lastRunAt, ageMinutes: heartbeat.ageMinutes, stale: heartbeat.stale }
+          : { lastRunAt: null, ageMinutes: null, stale: true },
         mail: mailTransport(),
+        // A link that cannot be signed cannot be trusted, so mail is off even
+        // when Resend is configured. Reported, not silently degraded.
+        unsubscribeSigning: process.env.SESSION_SECRET ? 'configured' : 'missing',
         push: pushConfigured() ? 'configured' : 'off',
         time: new Date().toISOString(),
       },
-      { status: database === 'ok' ? 200 : 503, request },
+      { status: ok ? 200 : 503, request },
     );
   });
 }

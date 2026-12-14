@@ -21,12 +21,16 @@ export async function consumeMagicLink(db: Db, token: string): Promise<{ account
   }
 
   // Claim it before trusting it: two requests arriving together must not both
-  // succeed with the same link, so the update is the lock and the read-back is
-  // the proof we won it.
+  // succeed with the same link, so the update is the lock.
+  //
+  // The proof that we won is the *row count*, not a read-back. The read-back
+  // version compared `used_at` with this request's timestamp, and two requests
+  // arriving inside the same millisecond wrote the same ISO string — so both
+  // read-backs matched and one link produced two sessions. `changes === 1` is
+  // the only answer that cannot tie.
   const now = new Date().toISOString();
-  await db.run('UPDATE magic_links SET used_at = ? WHERE id = ? AND used_at IS NULL', [now, row.id]);
-  const claimed = await db.get<{ used_at: string | null }>('SELECT used_at FROM magic_links WHERE id = ?', [row.id]);
-  if (claimed?.used_at !== now) throw new HttpError(400, 'That link is not valid any more.', 'link_invalid');
+  const claimed = await db.run('UPDATE magic_links SET used_at = ? WHERE id = ? AND used_at IS NULL', [now, row.id]);
+  if (claimed.changes !== 1) throw new HttpError(400, 'That link is not valid any more.', 'link_invalid');
 
   const email = normaliseEmail(row.email);
   const existing = await db.get<{ id: string }>('SELECT id FROM accounts WHERE email = ?', [email]);

@@ -1,0 +1,8 @@
+{
+  "_comment": "Measured coverage, frozen. `npm run coverage:check` fails when the catalogue shrinks below these numbers; raise them in the same pull request that earns it.",
+  "measuredFor": 2027,
+  "countries": 20,
+  "records": 48,
+  "sourced": 48,
+  "reviewed": 45
+}

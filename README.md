@@ -30,6 +30,10 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | A server: sessions, encrypted backup, push/email reminders, review console | Built — `apps/cloud`, opt-in |
 | Accounts, sync in the app, console UI in the app | Specified, not built |
 
+The app and the server are two deployments with one gate. From the repository
+root, `npm run check` runs both: types, lint, formatting, 198 app tests, 56
+server tests, the schema, the design tokens and the five static pages.
+
 Ten screens are real, on a phone and in a browser, and every one of the seven
 core journeys in [docs/10](docs/10-journeys.md) runs end to end. The rest of the
 surface — 127 screens and states, phased across MVP/V1/V2 — is documented and
@@ -39,8 +43,11 @@ table and the ~30-route first build.
 ## Getting it running
 
 ```bash
-cd apps/mobile
-npm install
+npm --prefix apps/mobile install
+npm --prefix apps/cloud install
+
+npm run check        # everything: both apps, the schema, the tokens, the pages
+```
 npm start            # Expo dev server: press i, a, or w
 npm run check        # what CI runs
 
@@ -59,7 +66,7 @@ node site/scripts/check.mjs   # the five static pages, their links, and the poli
 typecheck (tsc, strict + noUncheckedIndexedAccess)
   → lint (eslint, --max-warnings=0)
   → format (prettier)
-  → 175 tests (node:test, no device, no simulator; includes the URL map, the
+  → 198 tests (node:test, no device, no simulator; includes the URL map, the
     Android channel and iOS permission-enum checks)
   → 16 schema checks against a real SQLite engine
   → design tokens (design/tokens.json must match src/theme/tokens.ts)

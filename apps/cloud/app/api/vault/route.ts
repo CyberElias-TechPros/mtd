@@ -18,6 +18,8 @@ import { HttpError, json, preflight, readJson, route } from '@/lib/http';
  */
 const MAX_CIPHERTEXT = 2 * 1024 * 1024; // 2 MB: ~20k dates, with air
 const HISTORY = 5;
+/** Five snapshots of 2 MB is the ring; this is the ceiling for the whole account. */
+const MAX_ACCOUNT_BYTES = 8 * 1024 * 1024;
 
 export async function GET(request: Request) {
   return route(request, async () => {
@@ -66,6 +68,21 @@ export async function PUT(request: Request) {
     }
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId.slice(0, 64) : null;
 
+    // The account's whole footprint, before anything is written: the current
+    // blob plus its history ring. A signed-in stranger with a loop could
+    // otherwise turn this endpoint into the owner's bill.
+    const used = await db.get<{ bytes: number }>(
+      `SELECT COALESCE(SUM(LENGTH(ciphertext)), 0) AS bytes FROM (
+         SELECT ciphertext FROM vaults WHERE account_id = ?
+         UNION ALL
+         SELECT ciphertext FROM vault_history WHERE account_id = ?
+       ) AS footprint`,
+      [session.accountId, session.accountId],
+    );
+    if (Number(used?.bytes ?? 0) + body.ciphertext.length > MAX_ACCOUNT_BYTES) {
+      throw new HttpError(413, 'This account has reached its storage limit. Delete the vault to start again.', 'account_quota');
+    }
+
     const existing = await db.get<{ ciphertext: string; version: number; updated_at: string }>(
       'SELECT ciphertext, version, updated_at FROM vaults WHERE account_id = ?',
       [session.accountId],
@@ -89,18 +106,54 @@ export async function PUT(request: Request) {
 
     const nextVersion = currentVersion + 1;
     const now = new Date().toISOString();
+
+    /**
+     * The write is a claim, not a read-then-write.
+     *
+     * Comparing `baseVersion` with a value read a moment ago is a check, and a
+     * check is not a lock: two devices holding the same `baseVersion` both pass
+     * it, both write version N+1, and the second history insert breaks the
+     * primary key — a 500 with one of the two writes lost. Both statements below
+     * are conditional on the version they read, so exactly one of the racers can
+     * change a row, and `changes` says which.
+     */
+    const won = existing
+      ? await db.run(
+          `UPDATE vaults SET ciphertext = ?, version = ?, device_id = ?, updated_at = ?
+           WHERE account_id = ? AND version = ?`,
+          [body.ciphertext, nextVersion, deviceId, now, session.accountId, currentVersion],
+        )
+      : await db.run(
+          `INSERT INTO vaults (account_id, ciphertext, version, device_id, updated_at) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (account_id) DO NOTHING`,
+          [session.accountId, body.ciphertext, nextVersion, deviceId, now],
+        );
+
+    if (won.changes !== 1) {
+      // Somebody wrote between our read and our claim. Re-read so the loser gets
+      // the winner's copy, which is the only thing it can act on.
+      const current = await db.get<{ ciphertext: string; version: number; updated_at: string }>(
+        'SELECT ciphertext, version, updated_at FROM vaults WHERE account_id = ?',
+        [session.accountId],
+      );
+      return json(
+        {
+          error: 'Another device wrote a newer copy.',
+          code: 'conflict',
+          version: Number(current?.version ?? 0),
+          ciphertext: current?.ciphertext ?? null,
+          updatedAt: current?.updated_at ?? null,
+        },
+        { status: 409, request },
+      );
+    }
+
+    // Written after the claim, so a losing writer never adds a history row.
     await db.run(
-      `INSERT INTO vaults (account_id, ciphertext, version, device_id, updated_at) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (account_id) DO UPDATE SET ciphertext = excluded.ciphertext,
-         version = excluded.version, device_id = excluded.device_id, updated_at = excluded.updated_at`,
-      [session.accountId, body.ciphertext, nextVersion, deviceId, now],
+      `INSERT INTO vault_history (account_id, version, ciphertext, created_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (account_id, version) DO NOTHING`,
+      [session.accountId, nextVersion, body.ciphertext, now],
     );
-    await db.run('INSERT INTO vault_history (account_id, version, ciphertext, created_at) VALUES (?, ?, ?, ?)', [
-      session.accountId,
-      nextVersion,
-      body.ciphertext,
-      now,
-    ]);
     await pruneHistory(db, session.accountId);
 
     return json({ ok: true, version: nextVersion, updatedAt: now }, { request });

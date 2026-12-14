@@ -74,15 +74,47 @@ export async function readJson<T>(request: Request, limitBytes = 512 * 1024): Pr
  * a 500 that says nothing about the internals.
  */
 export async function route(request: Request, handler: () => Promise<Response>): Promise<Response> {
+  const started = Date.now();
+  // The path without its query string: query strings carry the cron secret and
+  // unsubscribe tokens, and a log that records them is a log that leaks them.
+  let routeName = 'unknown';
+  let method = 'GET';
   try {
-    return await handler();
+    const url = new URL(request.url);
+    routeName = url.pathname;
+    method = request.method;
+  } catch {
+    // A request whose URL cannot be parsed is still worth answering.
+  }
+
+  let response: Response;
+  try {
+    response = await handler();
   } catch (error) {
     if (error instanceof HttpError) {
-      return json({ error: error.message, code: error.code }, { status: error.status, request });
+      response = json({ error: error.message, code: error.code }, { status: error.status, request });
+    } else {
+      response = json({ error: 'Something went wrong on the server.', code: 'internal' }, { status: 500, request });
+      log({ method, route: routeName, status: 500, ms: Date.now() - started, error: String(error) });
+      return response;
     }
-    console.error('[mtd] unhandled route error', error);
-    return json({ error: 'Something went wrong on the server.', code: 'internal' }, { status: 500, request });
   }
+
+  // One line per request, structured, no personal data. Without this a 500 in
+  // production is a stack trace with no way to say which call produced it.
+  log({ method, route: routeName, status: response.status, ms: Date.now() - started });
+  return response;
+}
+
+/**
+ * A log line, as JSON, on one line.
+ *
+ * `console.error` with an Error object was the only observability this server
+ * had, and it printed a stack with no route, no status and no duration — enough
+ * to know something broke, not enough to know what.
+ */
+function log(entry: Record<string, unknown>): void {
+  console.log(JSON.stringify({ at: new Date().toISOString(), ...entry }));
 }
 
 /**

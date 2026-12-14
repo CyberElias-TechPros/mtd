@@ -34,7 +34,7 @@ import { Reveal } from '../components/Reveal';
 import { Tappable } from '../components/Tappable';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
-import { MAX_SCHEDULED, REMINDER_HOUR } from '../domain/reminders';
+import { MAX_SCHEDULED, REMINDER_HOURS } from '../domain/reminders';
 import { formatMediumDate } from '../utils/dates';
 import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '../constants/links';
 
@@ -186,6 +186,12 @@ function Group({ children }: { children: React.ReactNode }) {
  * What replaced them is real: an appearance control that persists, a reminder
  * switch with its actual consequence spelled out, and an export you can copy.
  */
+/** "09:00 · Morning", from the one list of offered hours. */
+function hourLabel(hour: number): string {
+  const option = REMINDER_HOURS.find((entry) => entry.hour === hour);
+  return option ? `${option.label} · ${option.detail}` : `${String(hour).padStart(2, '0')}:00`;
+}
+
 export function SettingsScreen() {
   const theme = useTheme();
   const navigation = useAppNavigation();
@@ -194,6 +200,7 @@ export function SettingsScreen() {
   const { records } = usePersonalDates();
   const preference = useSyncExternalStore(subscribeThemePreference, getThemePreference, getThemePreference);
 
+  const [hourOpen, setHourOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importText, setImportText] = React.useState('');
@@ -233,7 +240,7 @@ export function SettingsScreen() {
         ? 'On, but no date has a reminder set. Open a date to add one.'
         : 'On, but no dates fall inside the reminder window.';
     const next = reminders.nextFireDate
-      ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
+      ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(reminders.hour).padStart(2, '0')}:00`
       : '';
     return `${reminders.scheduled} reminder${reminders.scheduled === 1 ? '' : 's'} scheduled${next}`;
   })();
@@ -274,15 +281,12 @@ export function SettingsScreen() {
           <Row
             icon="schedule"
             label="Reminder time"
-            detail={`${String(REMINDER_HOUR).padStart(2, '0')}:00 local time, on the day the lead time lands`}
+            detail={`${hourLabel(reminders.hour)} — local time, on the day the lead time lands`}
+            onPress={() => setHourOpen(true)}
             accent="teal"
-          />
-          <Row
-            icon="event-busy"
-            label="Observance nudges"
-            detail="Not built — arrives with the observance index. No daily pings for their own sake."
-            disabled
-            trailing={<Chip label="Later" variant="neutral" size="sm" />}
+            trailing={
+              <Chip label={String(reminders.hour).padStart(2, '0') + ':00'} variant="neutral" size="sm" />
+            }
           />
         </Group>
 
@@ -370,13 +374,6 @@ export function SettingsScreen() {
               setConfirmWipe(true);
             }}
             accent="rose"
-          />
-          <Row
-            icon="cloud-off"
-            label="Accounts and sync"
-            detail="Not built, and not planned before the local app is finished"
-            disabled
-            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
           />
         </Group>
 
@@ -509,6 +506,30 @@ export function SettingsScreen() {
       </Text>
 
       <Sheet
+        visible={hourOpen}
+        onClose={() => setHourOpen(false)}
+        title="When should a reminder arrive?"
+        subtitle="On the day the lead time lands, in your local time."
+        footer={<Button label="Done" onPress={() => setHourOpen(false)} fullWidth />}
+      >
+        <View style={{ rowGap: theme.spacing.xs }}>
+          {REMINDER_HOURS.map((option) => (
+            <Row
+              key={option.hour}
+              icon={reminders.hour === option.hour ? 'radio-button-checked' : 'radio-button-unchecked'}
+              label={`${option.label} · ${option.detail}`}
+              detail={option.hour === reminders.hour ? 'This is when reminders arrive' : undefined}
+              accent={reminders.hour === option.hour ? 'teal' : 'ember'}
+              onPress={() => {
+                void reminders.setHour(option.hour);
+                setHourOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+
+      <Sheet
         visible={exportOpen}
         onClose={() => setExportOpen(false)}
         title="Export your dates"
@@ -520,6 +541,11 @@ export function SettingsScreen() {
           {files ? 'Save it as a file, or copy the block below.' : 'Press and hold to copy.'} It is also what
           Restore reads, and the same instructions live at {SITE_URL}.
         </Text>
+        <InlineBanner
+          tone="warning"
+          title="This file is not encrypted"
+          body="It is plain text: anyone who opens it can read every name, date and note. Keep it somewhere you would keep a diary — not in a shared folder or a chat."
+        />
 
         {files ? (
           <Button

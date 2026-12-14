@@ -59,9 +59,11 @@ execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', 'dis
 console.log('› copying the pages beside it');
 /** Pages and their assets. `index.html` is the app's, so the site has none. */
 for (const entry of readdirSync(siteRoot, { withFileTypes: true })) {
-  if (entry.isDirectory()) continue; // scripts/ is tooling, not content
+  // `.well-known/` is content — `security.txt` is a spec'd location, not a page,
+  // and it has to keep its directory to be found at all.
+  if (entry.isDirectory() && entry.name !== '.well-known') continue; // scripts/ is tooling
   if (entry.name === 'README.md' || entry.name === 'vercel.json') continue;
-  cpSync(join(siteRoot, entry.name), join(out, entry.name));
+  cpSync(join(siteRoot, entry.name), join(out, entry.name), { recursive: entry.isDirectory() });
 }
 
 console.log('› dressing the shell');
@@ -194,6 +196,7 @@ const PAGES = {
   '/privacy': '/privacy.html',
   '/terms': '/terms.html',
   '/support': '/support.html',
+  '/delete-account': '/delete-account.html',
   '/404': '/404.html',
 };
 

@@ -6,11 +6,13 @@
  * channel and per subscription — one dead browser must not stop the email next
  * to it — and three strikes stops the retries.
  */
+import { HttpError } from './http';
 import type { Db } from './db';
 import { reminderMessage, sendMail } from './mail';
 import { dropSubscription, pushConfigured, sendPush, subscriptionsFor } from './push';
 import { claimReminder, dueReminders, markFailed, markSent, type Reminder } from './reminders';
-import { signedToken } from './tokens';
+import { markWorkerRun } from './runtime';
+import { safeEqual, signedToken } from './tokens';
 
 export interface Report {
   considered: number;
@@ -24,12 +26,26 @@ export function authorised(request: Request): boolean {
   if (!secret) return false; // no secret configured means no worker, not an open one
   const header = request.headers.get('authorization') ?? '';
   const bearer = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
-  const query = new URL(request.url).searchParams.get('secret') ?? '';
-  return bearer === secret || query === secret;
+  if (!bearer) return false;
+  // Constant time, because a secret compared with `===` leaks its prefix to
+  // anyone who can measure a response. The query-string carrier is gone: a
+  // secret in a URL ends up in proxy logs, CDN logs and browser history, which
+  // is three places a secret should never be.
+  return safeEqual(bearer, secret);
 }
 
+/**
+ * The "stop these emails" link.
+ *
+ * If `SESSION_SECRET` is absent this throws rather than falling back to a
+ * literal in the repository — a deployment that lost its secret would otherwise
+ * sign links anyone who has read the source can forge. The caller marks the
+ * reminder failed with the reason, so the failure is visible on the row and in
+ * `/api/health`, not silent.
+ */
 export function unsubscribeLink(reminderId: string): string {
-  const secret = process.env.SESSION_SECRET ?? 'development-secret';
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new HttpError(503, 'No SESSION_SECRET: reminder email cannot be signed.', 'unsubscribe_unconfigured');
   const host = process.env.PUBLIC_API_HOST ?? 'api.mtd.name.ng';
   return `https://${host}/api/reminders/unsubscribe?token=${signedToken(secret, reminderId)}`;
 }
@@ -75,7 +91,18 @@ export async function deliverReminder(db: Db, reminder: Reminder): Promise<'sent
     return 'failed';
   }
 
-  const sent = await sendMail(reminderMessage(account.email, reminder.label, reminder.fireAt, unsubscribeLink(reminder.id)));
+  // A missing signing secret is a deployment fault, not a per-reminder one: the
+  // reminder still fails (so the row says why) but it must not throw and abort
+  // the rest of the batch.
+  let sent: { ok: boolean; error?: string };
+  try {
+    sent = await sendMail(
+      reminderMessage(account.email, reminder.label, reminder.fireAt, unsubscribeLink(reminder.id)),
+    );
+  } catch (error) {
+    await markFailed(db, reminder.id, error instanceof Error ? error.message : 'unsubscribe link could not be signed');
+    return 'failed';
+  }
   if (sent.ok) {
     await markSent(db, reminder.id);
     return 'sent';
@@ -85,11 +112,16 @@ export async function deliverReminder(db: Db, reminder: Reminder): Promise<'sent
 }
 
 export async function runDue(db: Db, now = new Date()): Promise<Report> {
+  // Recorded before the work and again after it, so a run that hangs still
+  // leaves a trace of the attempt and a completed run is distinguishable from a
+  // started one by the age in `/api/health`.
+  await markWorkerRun(db, now);
   const due = await dueReminders(db, now);
   const report: Report = { considered: due.length, sent: 0, failed: 0, skipped: 0 };
   for (const reminder of due) {
     const outcome = await deliverReminder(db, reminder);
     report[outcome] += 1;
   }
+  await markWorkerRun(db, new Date());
   return report;
 }

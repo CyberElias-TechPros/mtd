@@ -14,7 +14,14 @@
  *    out is the OS settings screen.
  */
 import { AppState, type AppStateStatus } from 'react-native';
-import { planReminders, summariseSkipped, type ReminderPlan, type SkipReason } from '../domain/reminders';
+import {
+  isReminderHour,
+  planReminders,
+  REMINDER_HOUR,
+  summariseSkipped,
+  type ReminderPlan,
+  type SkipReason,
+} from '../domain/reminders';
 import { todayISO } from '../domain/occurrence';
 import {
   getSnapshot as getDatesSnapshot,
@@ -25,6 +32,7 @@ import { getStore } from '../data/store';
 import { getScheduler, type PermissionState } from './scheduler';
 
 const FLAG_ENABLED = 'reminders_enabled';
+const FLAG_HOUR = 'reminders_hour';
 /** How far ahead to keep notifications scheduled. */
 const HORIZON_DAYS = 180;
 /** Foreground re-syncs are cheap but not free; ignore repeats within this window. */
@@ -35,6 +43,8 @@ export type ReminderSnapshot = {
   /** `null` until the stored setting has been read. */
   enabled: boolean | null;
   permission: PermissionState | 'unknown';
+  /** The chosen delivery hour, 24-hour clock, local. */
+  hour: number;
   scheduled: number;
   /**
    * What the planner refused, by reason. `cap` is the one that used to be
@@ -59,6 +69,7 @@ const EMPTY: ReminderSnapshot = {
   status: 'idle',
   enabled: null,
   permission: 'unknown',
+  hour: REMINDER_HOUR,
   scheduled: 0,
   skipped: NO_SKIPS,
   nextFireDate: null,
@@ -120,6 +131,7 @@ function plansForCurrentState(): PlanRun {
     from: todayISO(),
     now: nowParts(),
     horizonDays: HORIZON_DAYS,
+    hour: snapshot.hour,
   });
   return { plans, skipped: summariseSkipped(skipped) };
 }
@@ -212,13 +224,16 @@ export async function initReminders(): Promise<void> {
   initPromise = (async () => {
     try {
       const scheduler = getScheduler();
-      const [flag, permission] = await Promise.all([
+      const [flag, hourFlag, permission] = await Promise.all([
         getStore().getFlag(FLAG_ENABLED),
+        getStore().getFlag(FLAG_HOUR),
         scheduler.getPermission(),
       ]);
 
       const enabled = flag === 'true';
-      emit({ enabled, permission, status: 'ready' });
+      const stored = Number(hourFlag);
+      const hour = Number.isInteger(stored) && isReminderHour(stored) ? stored : REMINDER_HOUR;
+      emit({ enabled, permission, hour, status: 'ready' });
 
       subscribeToForeground();
       subscribeToDateChanges();
@@ -278,6 +293,26 @@ export async function setRemindersEnabled(next: boolean): Promise<void> {
 
     await getStore().setFlag(FLAG_ENABLED, 'true');
     emit({ enabled: true, permission, status: 'ready' });
+    await reconcileReminders();
+  } catch (error) {
+    emit({ status: 'error', error: readableError(error) });
+  }
+}
+
+/**
+ * The hour reminders arrive.
+ *
+ * Stored as a flag and applied by re-planning immediately, so a change is true on
+ * the next screen rather than at the next launch. An hour that is not one of the
+ * offered ones is ignored rather than clamped: silently turning 03:00 into 07:00
+ * would be a notification the person did not ask for.
+ */
+export async function setReminderHour(hour: number): Promise<void> {
+  if (!isReminderHour(hour)) return;
+  emit({ hour, status: 'working', error: null });
+  try {
+    await getStore().setFlag(FLAG_HOUR, String(hour));
+    emit({ status: 'ready' });
     await reconcileReminders();
   } catch (error) {
     emit({ status: 'error', error: readableError(error) });

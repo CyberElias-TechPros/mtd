@@ -99,9 +99,26 @@ export function Tappable({
    * react-native-web hands the style function `{ pressed, hovered, focused }`;
    * native never calls it. Typed loosely because the RN types do not know about
    * `hovered`, but the runtime does.
+   *
+   * The focus ring is not decoration. Without it a keyboard user cannot see where
+   * they are: every control in this app is a `div` with `role="button"`, and a
+   * `div` has no browser-drawn outline. It was the one thing the static site did
+   * right and the app did not, on the surface where the app *is* the product.
    */
   const webStyle =
-    Platform.OS === 'web' ? (state: { hovered?: boolean }) => [state.hovered ? hoverStyle : null] : undefined;
+    Platform.OS === 'web'
+      ? (state: { hovered?: boolean; focused?: boolean }) => [
+          state.hovered ? hoverStyle : null,
+          state.focused
+            ? ({
+                outlineStyle: 'solid',
+                outlineWidth: 2,
+                outlineColor: theme.colors.brandStrong,
+                outlineOffset: 2,
+              } as unknown as ViewStyle)
+            : null,
+        ]
+      : undefined;
 
   const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : undefined;
 

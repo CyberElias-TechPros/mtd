@@ -8,6 +8,15 @@
 import { getDb, migrate, type Db } from '../src/lib/db.ts';
 import { resetRateLimits } from '../src/lib/http.ts';
 
+/**
+ * Signing material for the unsubscribe link.
+ *
+ * The server no longer falls back to a literal when `SESSION_SECRET` is absent —
+ * it refuses to sign — so the tests state a secret the way a deployment does.
+ * `??=` keeps a value a test sets deliberately.
+ */
+process.env.SESSION_SECRET ??= 'test-session-secret';
+
 export async function freshDb(): Promise<Db> {
   const db = getDb();
   await migrate(db);

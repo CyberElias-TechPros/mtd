@@ -4,6 +4,7 @@ import {
   initReminders,
   openNotificationSettings,
   resyncReminders,
+  setReminderHour,
   setRemindersEnabled,
   subscribe,
   type ReminderSnapshot,
@@ -16,6 +17,7 @@ import {
  */
 export function useReminders(): ReminderSnapshot & {
   setEnabled: (next: boolean) => Promise<void>;
+  setHour: (hour: number) => Promise<void>;
   resync: () => Promise<void>;
   openSettings: () => Promise<void>;
 } {
@@ -28,6 +30,7 @@ export function useReminders(): ReminderSnapshot & {
   return {
     ...snapshot,
     setEnabled: setRemindersEnabled,
+    setHour: setReminderHour,
     resync: resyncReminders,
     openSettings: openNotificationSettings,
   };

@@ -11,8 +11,11 @@
  *   2. Which of the world's countries have nothing at all on them?
  *   3. How much of what is there has been read by a person, with a link?
  *
- * Run with `npm run coverage`. No exit code is a verdict: an empty day is not a
- * failure, it is a fact the roadmap needs to know.
+ * Run with `npm run coverage` for the report. `npm run coverage:check` compares
+ * the same numbers against `catalogue/coverage-baseline.json` and fails when the
+ * catalogue has *shrunk*: a record deleted to make a date look right, or a source
+ * dropped in a merge, is a regression, and nothing else in the gate would notice.
+ * An empty day is not a failure, it is a fact the roadmap needs to know.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -224,3 +227,46 @@ line(
     .join(' '),
 );
 console.log('');
+
+/* ------------------------------------------------------------------ */
+/* The gate                                                            */
+/* ------------------------------------------------------------------ */
+
+if (process.argv.includes('--check')) {
+  const baselinePath = join(here, '..', 'catalogue', 'coverage-baseline.json');
+  if (!existsSync(baselinePath)) {
+    console.error(`coverage: no baseline at ${baselinePath}`);
+    process.exit(1);
+  }
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  const sourced = all.filter((r) => r.hasSource).length;
+  const reviewed = byReview.reviewed ?? 0;
+
+  /** A number that may go up but not down, with the reason when it does. */
+  const regressions = [];
+  const compare = (label, actual, floor, why) => {
+    if (typeof floor !== 'number') return;
+    if (actual < floor) regressions.push(`${label}: ${actual}, baseline ${floor} — ${why}`);
+  };
+  compare('countries with a record', countries.length, baseline.countries, 'a country lost its records');
+  compare('records', all.length, baseline.records, 'a record was deleted');
+  compare('records citing a source', sourced, baseline.sourced, 'a source was dropped');
+  compare(
+    'records read by a person',
+    reviewed,
+    baseline.reviewed,
+    'a reviewed record reverted to provisional',
+  );
+
+  if (regressions.length > 0) {
+    console.error('\ncoverage: the catalogue went backwards\n');
+    for (const line of regressions) console.error(`  ${line}`);
+    console.error(
+      '\nIf the loss is intended, lower catalogue/coverage-baseline.json in the same pull request and say why.\n',
+    );
+    process.exit(1);
+  }
+  console.log(
+    `coverage: ${countries.length} countries, ${all.length} records, ${sourced} sourced, ${reviewed} reviewed — no regressions\n`,
+  );
+}

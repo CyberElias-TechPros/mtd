@@ -4,6 +4,7 @@
  *   npm run catalogue:sync                 # the 20 declared countries, next year and the one after
  *   npm run catalogue:sync -- --all        # every country Nager publishes
  *   npm run catalogue:sync -- --check      # exit 2 if the snapshot would change
+ *   npm run catalogue:sync -- --offline    # no network: does the committed module match the snapshot?
  *   npm run catalogue:sync -- --fixture=./fixtures/nager   # no network; used by the tests
  *
  * Why two years: a rule ("fourth Thursday of November") cannot be inferred from
@@ -37,6 +38,14 @@ type Args = {
   countries: string[];
   all: boolean;
   check: boolean;
+  /**
+   * Compare the committed module against the committed snapshot, with no
+   * network at all. `--check` answers "would the world change the import?",
+   * which needs the world; this answers "did somebody hand-edit a generated
+   * file?", which is the question a pull request has to pass without reaching
+   * date.nager.at.
+   */
+  offline: boolean;
   fixture: string | null;
   quiet: boolean;
 };
@@ -48,12 +57,14 @@ function parseArgs(argv: string[]): Args {
     countries: [],
     all: false,
     check: false,
+    offline: false,
     fixture: null,
     quiet: false,
   };
   for (const arg of argv) {
     if (arg === '--all') args.all = true;
     else if (arg === '--check') args.check = true;
+    else if (arg === '--offline') args.offline = true;
     else if (arg === '--quiet') args.quiet = true;
     else if (arg.startsWith('--year=')) {
       const year = Number(arg.slice(7));
@@ -113,8 +124,105 @@ async function getJson(url: string, fixture: string | null, fixtureName: string)
   throw new Error(`${url}: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
 }
 
+/**
+ * The records back out of the generated module.
+ *
+ * Each record is written on one line as JSON by `renderModule`, so a line-level
+ * read is exact rather than approximate — and if somebody reformats the file by
+ * hand, this throws instead of silently reporting fewer records than it has.
+ */
+function parseGeneratedRecords(text: string): Record<string, unknown>[] {
+  // The shipped placeholder, before the first import has run.
+  if (/GENERATED_OBSERVANCES = \[\] as Observance\[\]/.test(text)) return [];
+  const start = text.indexOf('export const GENERATED_OBSERVANCES = [');
+  const end = text.indexOf('] as Observance[];');
+  if (start === -1 || end === -1) throw new Error('GENERATED_OBSERVANCES is not in the generated file');
+  const lines = text
+    .slice(start, end)
+    .split('\n')
+    .slice(1)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  return lines.map((line) => {
+    const json = line.endsWith(',') ? line.slice(0, -1) : line;
+    return JSON.parse(json) as Record<string, unknown>;
+  });
+}
+
+/** The generated module, as text. */
+function renderModule(records: Observance[], retrievedAt: string): string {
+  const body = records.map((record) => `  ${JSON.stringify(record)},`).join('\n');
+  return `/**
+ * GENERATED FILE — do not edit.
+ *
+ * Written by \`npm run catalogue:sync\` from Nager.Date (MIT) on ${retrievedAt}.
+ * Every record here is \`review: 'provisional'\` until a person opens its source;
+ * the merge in \`catalogue.ts\` lets curated records win and drops imports that
+ * duplicate them. To change a date by hand, change the curated catalogue.
+ */
+import type { Observance } from '../domain/observance';
+
+export const GENERATED_OBSERVANCES = [
+${body}
+] as Observance[];
+
+/** When the import ran, so the UI can say how old the machine-read half is. */
+export const GENERATED_AT = '${retrievedAt}';
+`;
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+
+  if (args.offline) {
+    // No fetch, no clock: the committed module is checked against the contract it
+    // claims to satisfy. `--check` answers "would the world change the import?";
+    // this answers "is the generated file still generated?", which is the question
+    // a pull request has to pass without reaching date.nager.at.
+    const text = existsSync(MODULE) ? readFileSync(MODULE, 'utf8') : '';
+    if (text === '') throw new Error(`no generated catalogue at ${MODULE}`);
+    const records = parseGeneratedRecords(text);
+    const problems: string[] = [];
+
+    for (const record of records) {
+      const missing = ['id', 'name', 'rule', 'countries', 'source', 'retrievedAt', 'review'].filter(
+        (field) => !(field in record),
+      );
+      if (missing.length > 0) problems.push(`${String(record['id'] ?? '?')}: missing ${missing.join(', ')}`);
+      if (record['review'] !== 'provisional') {
+        problems.push(
+          `${String(record['id'] ?? '?')}: import must stay provisional until a person reviews it`,
+        );
+      }
+      if (typeof record['source'] !== 'string' || !record['source'].startsWith('http')) {
+        problems.push(`${String(record['id'] ?? '?')}: no source URL`);
+      }
+    }
+
+    const stamp = /GENERATED_AT = '([^']+)'/.exec(text)?.[1];
+    const never = /GENERATED_AT: string \| null = null/.test(text);
+    if (records.length === 0 && never) {
+      if (!args.quiet)
+        console.log('catalogue: the import has not run yet — the generated module is the empty placeholder');
+      return;
+    }
+    if (!stamp || !/^\d{4}-\d{2}-\d{2}$/.test(stamp)) problems.push('GENERATED_AT is not an ISO date');
+
+    if (problems.length > 0) {
+      console.error(
+        `catalogue: the generated module is not what the generator writes:\n  ${problems.slice(0, 20).join('\n  ')}`,
+      );
+      process.exitCode = 2;
+      return;
+    }
+    if (!args.quiet) {
+      console.log(
+        `catalogue: ${records.length} generated records carry a source and stay provisional (retrieved ${stamp})`,
+      );
+    }
+    return;
+  }
+
   // Names come from the same publisher as the dates, so a country can never be
   // listed with a name that disagrees with its holidays. A failure here is not a
   // reason to lose the import: codes without names still render as codes.
@@ -212,27 +320,7 @@ async function main(): Promise<void> {
   mkdirSync(dirname(SNAPSHOT), { recursive: true });
   writeFileSync(SNAPSHOT, `${JSON.stringify(snapshot, null, 2)}\n`);
 
-  const body = records.map((record) => `  ${JSON.stringify(record)},`).join('\n');
-  writeFileSync(
-    MODULE,
-    `/**
- * GENERATED FILE — do not edit.
- *
- * Written by \`npm run catalogue:sync\` from Nager.Date (MIT) on ${retrievedAt}.
- * Every record here is \`review: 'provisional'\` until a person opens its source;
- * the merge in \`catalogue.ts\` lets curated records win and drops imports that
- * duplicate them. To change a date by hand, change the curated catalogue.
- */
-import type { Observance } from '../domain/observance';
-
-export const GENERATED_OBSERVANCES = [
-${body}
-] as Observance[];
-
-/** When the import ran, so the UI can say how old the machine-read half is. */
-export const GENERATED_AT = '${retrievedAt}';
-`,
-  );
+  writeFileSync(MODULE, renderModule(records, retrievedAt));
 
   const used = new Set(records.flatMap((record) => record.countries));
   const named = available.filter((item) => used.has(item.code));

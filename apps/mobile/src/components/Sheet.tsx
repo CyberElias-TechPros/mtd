@@ -51,6 +51,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
   const progress = React.useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = React.useState(visible);
   const titleRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
+  const panelRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
 
   /**
    * Move the screen reader into the sheet when it appears.
@@ -81,6 +82,54 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
       if (handle != null) AccessibilityInfo.setAccessibilityFocus(handle);
     }, 120);
   }, []);
+
+  /**
+   * The keyboard half of a modal, on the web.
+   *
+   * Escape closes — the gesture every dialog has had for thirty years — and Tab
+   * stays inside the panel instead of walking into the screen behind it, which on
+   * a sheet holding "Delete every personal date" means a keyboard user could tab
+   * from the confirmation straight into the page underneath it and lose the
+   * dialog without noticing.
+   *
+   * Guarded on `document` so the native bundles compile this file without a DOM.
+   */
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const panel = panelRef.current as unknown as HTMLElement | null;
+      if (!panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button, a[href], input, textarea, select, [role="button"], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute('disabled') && element.offsetParent !== null);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active ? panel.contains(active) : false;
+      if (event.shiftKey && (!inside || active === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
 
   React.useEffect(() => {
     if (visible) {
@@ -150,6 +199,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
           keyboardVerticalOffset={0}
         >
           <Animated.View
+            ref={panelRef}
             accessibilityViewIsModal
             style={{
               backgroundColor: theme.colors.surfaceRaised,

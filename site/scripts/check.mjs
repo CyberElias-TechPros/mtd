@@ -204,8 +204,24 @@ for (const key of ['X-Content-Type-Options', 'Referrer-Policy', 'Strict-Transpor
 }
 if (!vercel.rewrites?.length) fail('vercel.json: the app needs a rewrite or every screen 404s');
 
+/*
+ * The rewrite sends everything that is not on its exclusion list to the app
+ * shell. A static page missing from that list is served as the app instead of
+ * itself — which is how 404.html became unreachable — so every real route is
+ * checked against it rather than assumed to be listed.
+ */
+const rewriteBlob = JSON.stringify(vercel.rewrites);
+for (const [, page] of routes) {
+  const route = page === 'index.html' ? null : page.replace(/\.html$/, '');
+  if (route === null || route === '404') continue;
+  if (!rewriteBlob.includes(route)) fail(`vercel.json: the rewrite does not exclude /${route}, so it serves the app instead`);
+}
+if (!rewriteBlob.includes('.well-known')) {
+  fail('vercel.json: /.well-known/security.txt is rewritten to the app shell and cannot be read');
+}
+
 const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
-for (const route of ['/', '/about', '/privacy', '/support', '/terms']) {
+for (const route of ['/', '/about', '/privacy', '/support', '/delete-account', '/terms']) {
   const loc = route === '/' ? 'https://mtd.name.ng/' : `https://mtd.name.ng${route}`;
   if (!sitemap.includes(`<loc>${loc}</loc>`)) fail(`sitemap.xml: missing ${loc}`);
 }

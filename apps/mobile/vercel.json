@@ -8,7 +8,7 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/((?!_expo/|assets/|about|privacy|terms|support|404|favicon|mark-|icon-|metadata).*)",
+      "source": "/((?!_expo/|assets/|about|privacy|terms|support|delete-account|404|favicon|mark-|icon-|metadata|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],

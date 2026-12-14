@@ -121,22 +121,95 @@ describe('the reminder worker', () => {
     assert.match(row?.last_error ?? '', /subscription/);
   });
 
-  it('signs an unsubscribe link that cancels email reminders only', async () => {
+  it('a GET on the unsubscribe link cancels nothing — mail scanners fetch links', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('scanner@example.com');
+    const email = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+
+    const { signedToken } = await import('../src/lib/tokens.ts');
+    const { GET: unsubscribePage } = await import('../app/api/reminders/unsubscribe/route.ts');
+    const token = signedToken('test-session-secret', email.id);
+    const response = await unsubscribePage(new Request(`http://localhost/api/reminders/unsubscribe?token=${token}`));
+
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /<form method="post"/, 'the page offers a form');
+    assert.match(html, /Nothing has changed yet/, 'the page says nothing has happened');
+
+    const row = await db.get<{ status: string }>('SELECT status FROM reminders WHERE id = ?', [email.id]);
+    assert.equal(row?.status, 'pending', 'a fetched link must not cancel anything');
+  });
+
+  it('a POST cancels exactly the reminder it names, and only email ones', async () => {
     const db = getDb();
     const { accountId } = await signIn('unsub@example.com');
     const email = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+    const other = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 172_800_000).toISOString() });
     const push = await createReminder(db, accountId, { channel: 'push', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
 
     const { signedToken } = await import('../src/lib/tokens.ts');
-    const { GET: unsubscribe } = await import('../app/api/reminders/unsubscribe/route.ts');
-    const token = signedToken(process.env.SESSION_SECRET ?? 'development-secret', email.id);
-    const response = await unsubscribe(new Request(`http://localhost/api/reminders/unsubscribe?token=${token}`));
+    const { POST: unsubscribe } = await import('../app/api/reminders/unsubscribe/route.ts');
+    const token = signedToken('test-session-secret', email.id);
+    const response = await unsubscribe(
+      new Request('http://localhost/api/reminders/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token, scope: 'single' }).toString(),
+      }),
+    );
     assert.equal(response.status, 200);
 
     const rows = await db.all<{ id: string; status: string }>('SELECT id, status FROM reminders');
     const byId = new Map(rows.map((row) => [row.id, row.status]));
     assert.equal(byId.get(email.id), 'cancelled');
-    assert.equal(byId.get(push.id), 'pending');
+    assert.equal(byId.get(other.id), 'pending', 'one link cancels one reminder');
+    assert.equal(byId.get(push.id), 'pending', 'push reminders are not email');
+  });
+
+  it('scope=all stops every pending email reminder, and is audited', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('all@example.com');
+    const first = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+    const second = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 172_800_000).toISOString() });
+
+    const { signedToken } = await import('../src/lib/tokens.ts');
+    const { POST: unsubscribe } = await import('../app/api/reminders/unsubscribe/route.ts');
+    const token = signedToken('test-session-secret', first.id);
+    await unsubscribe(
+      new Request('http://localhost/api/reminders/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, scope: 'all' }),
+      }),
+    );
+
+    const rows = await db.all<{ status: string }>('SELECT status FROM reminders ORDER BY fire_at');
+    assert.deepEqual(rows.map((row) => row.status), ['cancelled', 'cancelled']);
+    const audit = await db.get<{ action: string }>(
+      "SELECT action FROM audit_log WHERE action = 'reminders.unsubscribe_all'",
+    );
+    assert.ok(audit, 'stopping every email is recorded');
+    assert.ok(second.id);
+  });
+
+  it('refuses to cancel anything when the signing secret is missing', async () => {
+    const db = getDb();
+    const { accountId } = await signIn('nosecret@example.com');
+    const email = await createReminder(db, accountId, { channel: 'email', fireAt: new Date(Date.now() + 86_400_000).toISOString() });
+
+    const { signedToken } = await import('../src/lib/tokens.ts');
+    const { GET: unsubscribePage } = await import('../app/api/reminders/unsubscribe/route.ts');
+    const token = signedToken('test-session-secret', email.id);
+    const before = process.env.SESSION_SECRET;
+    delete process.env.SESSION_SECRET;
+    try {
+      const response = await unsubscribePage(new Request(`http://localhost/api/reminders/unsubscribe?token=${token}`));
+      assert.equal(response.status, 503, 'fail closed rather than trust a link signed with a default');
+      const row = await db.get<{ status: string }>('SELECT status FROM reminders WHERE id = ?', [email.id]);
+      assert.equal(row?.status, 'pending');
+    } finally {
+      process.env.SESSION_SECRET = before;
+    }
   });
 });
 

@@ -223,3 +223,45 @@ test('a plan dropped by the cap is counted, never silently discarded', () => {
   assert.equal(plans.length, 3);
   assert.equal(summariseSkipped(skipped).cap, 5);
 });
+
+/**
+ * The delivery hour is a setting, and the setting has to reach the planner.
+ *
+ * A fixed 09:00 meant a nurse coming off a night shift and a farmer starting at
+ * dawn received the same notification. The hour now lives in the plan, so the
+ * scheduler's wall-clock conversion does the rest.
+ */
+test('a chosen hour is carried into the plan, and changes what counts as past', () => {
+  const ada = record({ anchor: '1990-03-12', reminderDaysBefore: 0 });
+
+  const morning = planReminders([ada], {
+    from: '2026-03-12',
+    now: { date: '2026-03-12', hour: 8, minute: 0, second: 0 },
+    horizonDays: 10,
+  });
+  assert.equal(at(morning.plans).fireHour, 9, 'the default is still 09:00');
+
+  const evening = planReminders([ada], {
+    from: '2026-03-12',
+    now: { date: '2026-03-12', hour: 9, minute: 0, second: 0 },
+    horizonDays: 10,
+    hour: 18,
+  });
+  assert.equal(at(evening.plans).fireHour, 18, 'a later hour keeps today schedulable');
+
+  const early = planReminders([ada], {
+    from: '2026-03-12',
+    now: { date: '2026-03-12', hour: 9, minute: 0, second: 0 },
+    horizonDays: 10,
+    hour: 7,
+  });
+  assert.equal(
+    early.plans.some((plan) => plan.fireHour === 7),
+    false,
+    '07:00 has gone by 09:00',
+  );
+  assert.ok(
+    early.skipped.some((entry) => entry.reason === 'past'),
+    'and it is reported, not silently dropped',
+  );
+});

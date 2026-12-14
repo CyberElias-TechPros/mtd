@@ -1,5 +1,9 @@
 # 13 — The gap register
 
+> **Historical.** This was the audit of 2026-12-10, before the second pass. Its
+> open items were absorbed into `TRACKER.md`, and the findings it missed are in
+> `docs/15-audit.md`. Read this for the reasoning, not for the current state.
+
 An audit of every flow in this product, done by reading the code that implements
 it, running the tests that cover it, and calling the deployed endpoints where the
 deployed behaviour is the thing in question. It is written down because an audit
@@ -170,13 +174,13 @@ is absent produced a homework item for the owner that did not exist.
 ## 6. How to run this audit again
 
 ```bash
-# the app: types, lint, formatting, 179 unit tests, schema, design tokens
+# the app: types, lint, formatting, 198 unit tests, schema, design tokens
 cd apps/mobile && npm run check
 
 # the app as deployed: build, shape, offline behaviour
 npm run build:web && npm run check:web && npm run test:web
 
-# the server: 48 tests, including the worker's concurrency claim
+# the server: 56 tests, including the worker's concurrency claim
 cd apps/cloud && npm run check
 
 # what is actually live

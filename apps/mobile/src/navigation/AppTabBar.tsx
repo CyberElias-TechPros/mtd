@@ -185,6 +185,7 @@ function RailItem({
 function Dock({ state, descriptors, navigation }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const appNavigation = useAppNavigation();
 
   return (
     <View
@@ -255,6 +256,20 @@ function Dock({ state, descriptors, navigation }: BottomTabBarProps) {
               />
             );
           })}
+
+          {/*
+            Settings lives here on a phone for one reason: it used to live only
+            on Home's masthead and on the wide-screen rail, so from Calendar,
+            Explore, Dates or Ideas there was no way to reach it at all. Five
+            tabs and a door, not five tabs and a guess.
+          */}
+          <TabButton
+            focused={false}
+            label="Settings"
+            icon="tune"
+            onPress={() => appNavigation.navigate('Settings')}
+            accessibilityLabel="Settings"
+          />
         </View>
       </View>
     </View>

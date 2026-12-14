@@ -50,6 +50,17 @@ const SCALE_CAP: Partial<Record<TypeVariant, number>> = {
 /** Everything not listed above: body copy, labels, callouts. */
 const DEFAULT_SCALE_CAP = 2;
 
+/**
+ * Which variants are headings, and at what level.
+ *
+ * On the web this is the difference between a page with structure and a page
+ * that is a flat pile of `div`s: screen-reader users navigate by heading, and a
+ * search engine reads the outline. Every title in the app already goes through
+ * this component, so the mapping is stated once here rather than at forty call
+ * sites.
+ */
+const HEADING_LEVEL: Partial<Record<TypeVariant, number>> = { h1: 1, h2: 2, h3: 3 };
+
 export function Text({
   variant = 'body',
   color = 'textPrimary',
@@ -62,10 +73,15 @@ export function Text({
   const theme = useTheme();
   const spec = theme.type[variant];
   const cap = SCALE_CAP[variant] ?? DEFAULT_SCALE_CAP;
+  const level = HEADING_LEVEL[variant];
 
   return (
     <RNText
       maxFontSizeMultiplier={cap}
+      {...(level ? { accessibilityRole: 'header' as const } : {})}
+      // `aria-level` is a web-only attribute; React Native Web passes it through
+      // and the native renderer ignores an unknown prop.
+      {...(level ? ({ 'aria-level': level } as Record<string, unknown>) : {})}
       {...rest}
       style={[
         {

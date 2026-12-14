@@ -10,7 +10,7 @@
  * No dependencies, no browser: everything here is a fact about the folder that
  * Vercel will serve, which is why it can run in under a second on every push.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -187,7 +187,14 @@ if (worker) {
       if (!exists(url)) fail(`sw.js: precaches ${url}, which is not in the deployment`);
     }
     // Every page must be reachable offline, not only the shell.
-    for (const page of ['/index.html', '/about.html', '/privacy.html', '/terms.html', '/support.html']) {
+    for (const page of [
+      '/index.html',
+      '/about.html',
+      '/privacy.html',
+      '/terms.html',
+      '/support.html',
+      '/delete-account.html',
+    ]) {
       if (!urls.includes(page)) fail(`sw.js: ${page} is not cached, so it fails offline`);
     }
     notes.push(`${urls.length} files offline, version ${version?.[1] ?? '?'}`);
@@ -203,8 +210,19 @@ if (worker) {
 /* ------------------------------------------------------------------ */
 
 const pagesOnDisk = readdirSync(dist).filter((name) => name.endsWith('.html'));
-for (const name of ['404.html', 'about.html', 'privacy.html', 'terms.html', 'support.html']) {
+for (const name of [
+  '404.html',
+  'about.html',
+  'privacy.html',
+  'terms.html',
+  'support.html',
+  'delete-account.html',
+]) {
   if (!pagesOnDisk.includes(name)) fail(`${name}: missing from the deployment`);
+}
+
+if (!existsSync(join(dist, '.well-known', 'security.txt'))) {
+  fail('.well-known/security.txt: not copied into the deployment, so the address in it cannot be found');
 }
 
 for (const name of pagesOnDisk) {

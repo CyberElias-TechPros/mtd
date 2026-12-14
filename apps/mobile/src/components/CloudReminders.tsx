@@ -23,6 +23,7 @@ import {
   cancelAllCloudReminders,
   cloudAvailable,
   cloudSession,
+  deleteCloudAccount,
   reconcileCloudReminders,
   requestSignInLink,
   signOutOfCloud,
@@ -30,7 +31,7 @@ import {
 import { cloudRemindersFor } from '../domain/cloudSchedule';
 import type { PersonalDate } from '../domain/personalDate';
 
-type Status = 'checking' | 'signedOut' | 'signedIn' | 'sending' | 'sent' | 'error';
+type Status = 'checking' | 'signedOut' | 'signedIn' | 'sending' | 'sent' | 'error' | 'unreachable';
 
 export function CloudReminders({ records }: { records: readonly PersonalDate[] }) {
   const theme = useTheme();
@@ -38,12 +39,40 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
   const [email, setEmail] = React.useState('');
   const [accountEmail, setAccountEmail] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  /**
+   * One place that asks the server who we are, so a retry after an outage is the
+   * same code path as the first check.
+   */
+  const check = React.useCallback(async () => {
+    const session = await cloudSession();
+    if (!session.reachable) {
+      setStatus('unreachable');
+      setMessage(session.error ?? 'The reminders server could not be reached.');
+      return;
+    }
+    if (session.error) {
+      // The server answered, but not usefully. Say what it said rather than
+      // pretending nobody is signed in.
+      setStatus('error');
+      setMessage(session.error);
+      return;
+    }
+    setAccountEmail(session.signedIn ? (session.account?.email ?? null) : null);
+    setStatus(session.signedIn ? 'signedIn' : 'signedOut');
+  }, []);
 
   React.useEffect(() => {
     if (!cloudAvailable()) return;
     let live = true;
     void cloudSession().then((session) => {
       if (!live) return;
+      if (!session.reachable) {
+        setStatus('unreachable');
+        setMessage(session.error ?? 'The reminders server could not be reached.');
+        return;
+      }
       setAccountEmail(session.signedIn ? (session.account?.email ?? null) : null);
       setStatus(session.signedIn ? 'signedIn' : 'signedOut');
     });
@@ -76,8 +105,13 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
         `If ${email.trim()} can receive mail, the link is on its way. It works once, for 30 minutes, and it brings you back to this screen.`,
       );
     } catch (cause) {
-      setStatus('error');
-      setMessage(cause instanceof Error ? cause.message : 'That did not work. Try again.');
+      if (cause instanceof CloudError) {
+        setStatus('error');
+        setMessage(cause.message);
+        return;
+      }
+      setStatus('unreachable');
+      setMessage('The reminders server could not be reached. Nothing was sent.');
     }
   }
 
@@ -104,8 +138,13 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
       setMessage(`${parts.join(', and ')}. Each one carries the date’s name and the time — nothing else.`);
     } catch (cause) {
       if (expired(cause)) return;
-      setStatus('error');
-      setMessage(cause instanceof Error ? cause.message : 'The schedule could not be sent.');
+      if (cause instanceof CloudError) {
+        setStatus('error');
+        setMessage(cause.message);
+        return;
+      }
+      setStatus('unreachable');
+      setMessage('The schedule could not be sent. Nothing changed on the device.');
     }
   }
 
@@ -143,6 +182,36 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
     }
   }
 
+  /**
+   * Quitting entirely: the account and everything on the server.
+   *
+   * Two presses, because it is not reversible and it is not a pause. The local
+   * dates stay where they are — this deletes the copy that left the device,
+   * which is the only copy a person cannot see.
+   */
+  async function deleteAccount() {
+    setStatus('sending');
+    setMessage(null);
+    try {
+      await deleteCloudAccount();
+      setAccountEmail(null);
+      setConfirmDelete(false);
+      setStatus('signedOut');
+      setMessage(
+        'Deleted. The account, the schedule and anything held on the server are gone. Your dates on this device are untouched.',
+      );
+    } catch (cause) {
+      if (expired(cause)) return;
+      setConfirmDelete(false);
+      setStatus('signedIn');
+      setMessage(
+        cause instanceof Error
+          ? `${cause.message} Nothing was deleted — you are still signed in.`
+          : 'The account could not be deleted. Nothing changed.',
+      );
+    }
+  }
+
   return (
     <View style={{ rowGap: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.sm }}>
@@ -160,6 +229,16 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
         <Text variant="caption" color="textMuted">
           Checking…
         </Text>
+      ) : null}
+
+      {status === 'unreachable' ? (
+        <InlineBanner
+          tone="error"
+          title="The reminders server cannot be reached"
+          body="Your dates and the reminders your phone scheduled are unaffected. The email schedule is paused until it answers."
+          actionLabel="Try again"
+          onAction={() => void check()}
+        />
       ) : null}
 
       {status === 'signedOut' || status === 'sending' || status === 'sent' || status === 'error' ? (
@@ -200,12 +279,34 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
             onPress={() => void send()}
           />
           <Button label="Turn off and delete them" variant="ghost" onPress={() => void turnOff()} />
+
+          {confirmDelete ? (
+            <View style={{ rowGap: theme.spacing.xs, paddingTop: theme.spacing.xs }}>
+              <InlineBanner
+                tone="error"
+                title="Delete the account and everything on the server?"
+                body="The account, its sessions, the schedule and any stored backup are removed. Your dates on this device stay exactly where they are. This cannot be undone."
+              />
+              <Button
+                label="Yes, delete the server copy"
+                variant="destructive"
+                onPress={() => void deleteAccount()}
+              />
+              <Button label="Keep it" variant="ghost" onPress={() => setConfirmDelete(false)} />
+            </View>
+          ) : (
+            <Button
+              label="Delete my account on the server"
+              variant="ghost"
+              onPress={() => setConfirmDelete(true)}
+            />
+          )}
         </>
       ) : null}
 
       {message ? (
         <InlineBanner
-          tone={status === 'error' ? 'error' : 'info'}
+          tone={status === 'error' || status === 'unreachable' ? 'error' : 'info'}
           title={message}
           onDismiss={() => setMessage(null)}
         />

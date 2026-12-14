@@ -1,7 +1,9 @@
 import { requireSession } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { HttpError, json, preflight, readJson, route } from '@/lib/http';
-import { cancelReminder, createReminder, listReminders } from '@/lib/reminders';
+import { cancelReminder, countReminders, createReminder, listReminders } from '@/lib/reminders';
+
+const MAX_PAGE = 200;
 
 /**
  * Scheduling a reminder.
@@ -16,8 +18,16 @@ export async function GET(request: Request) {
   return route(request, async () => {
     const db = getDb();
     const session = await requireSession(request, db);
-    const reminders = await listReminders(db, session.accountId);
-    return json({ reminders }, { request });
+    const url = new URL(request.url);
+    const requested = Number(url.searchParams.get('limit') ?? MAX_PAGE);
+    const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), MAX_PAGE) : MAX_PAGE;
+    const offsetParam = Number(url.searchParams.get('offset') ?? 0);
+    const offset = Number.isInteger(offsetParam) && offsetParam > 0 ? offsetParam : 0;
+
+    const reminders = await listReminders(db, session.accountId, limit, offset);
+    const total = await countReminders(db, session.accountId);
+    const nextOffset = offset + reminders.length < total ? offset + reminders.length : null;
+    return json({ reminders, total, limit, offset, nextOffset }, { request });
   });
 }
 

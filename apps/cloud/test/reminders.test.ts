@@ -63,7 +63,9 @@ describe('reminders', () => {
     const { reminder } = await bodyOf<{ reminder: { id: string } }>(created);
 
     const theirList = await list(get('/api/reminders', bearer(theirs.token)));
-    assert.deepEqual(await bodyOf<{ reminders: unknown[] }>(theirList), { reminders: [] });
+    const theirBody = await bodyOf<{ reminders: unknown[]; total: number }>(theirList);
+    assert.deepEqual(theirBody.reminders, []);
+    assert.equal(theirBody.total, 0);
 
     const theirCancel = await cancel(del('/api/reminders', { id: reminder.id }, bearer(theirs.token)));
     assert.equal(theirCancel.status, 404);

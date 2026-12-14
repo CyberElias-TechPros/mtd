@@ -35,6 +35,16 @@ export interface CloudAccount {
 export interface CloudSession {
   signedIn: boolean;
   account?: CloudAccount;
+  /**
+   * Whether the server answered at all.
+   *
+   * The first version folded "the server is down" into "you are signed out",
+   * which showed a signed-in person an email field and a button to ask for a
+   * sign-in link. Reachability is a separate fact from identity, so it is a
+   * separate field.
+   */
+  reachable: boolean;
+  error?: string;
 }
 
 /**
@@ -68,11 +78,16 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export async function cloudSession(): Promise<CloudSession> {
   try {
-    return await call<CloudSession>('/api/auth/session');
-  } catch {
-    // Offline, or the server is down: the app is unaffected, and the section
-    // says "not reachable" rather than pretending nobody is signed in.
-    return { signedIn: false };
+    return { ...(await call<CloudSession>('/api/auth/session')), reachable: true };
+  } catch (cause) {
+    if (cause instanceof CloudError) {
+      // The server answered. A 401 is a real "nobody is signed in"; anything
+      // else is the server's problem and is worth showing.
+      return cause.status === 401
+        ? { signedIn: false, reachable: true }
+        : { signedIn: false, reachable: true, error: cause.message };
+    }
+    return { signedIn: false, reachable: false, error: 'The reminders server could not be reached.' };
   }
 }
 
@@ -82,6 +97,15 @@ export async function cloudSession(): Promise<CloudSession> {
  * Without it the person who asked from Settings lands on Home, and nothing on
  * screen says the sign-in worked — the flow ends in silence.
  */
+/**
+ * Deletes the server copy of everything: account, sessions, vault, reminders,
+ * push subscriptions. The local store is untouched — this is the server half of
+ * "delete my account", and the Settings row says so before it runs.
+ */
+export async function deleteCloudAccount(): Promise<void> {
+  await call('/api/account', { method: 'DELETE' });
+}
+
 export async function requestSignInLink(email: string, next = '/settings'): Promise<void> {
   await call('/api/auth/request', { method: 'POST', body: JSON.stringify({ email, next }) });
 }
@@ -112,11 +136,32 @@ export interface HeldReminder {
  * one. This diffs first (see `planCloudReconcile`) and deletes what no longer
  * belongs before creating what is missing.
  */
+/**
+ * Every reminder the account holds, across pages.
+ *
+ * The endpoint returns 200 rows at a time and an account may hold 500. Reading
+ * only the first page meant a reconcile could not see — and therefore could not
+ * remove — a reminder that sorted beyond it, so a deleted date kept emailing.
+ */
+export async function allHeldReminders(): Promise<HeldReminder[]> {
+  const held: HeldReminder[] = [];
+  let offset = 0;
+  // A hard page ceiling, so a server bug cannot turn this into an endless loop.
+  for (let page = 0; page < 10; page += 1) {
+    const batch = await call<{ reminders: HeldReminder[]; nextOffset: number | null }>(
+      `/api/reminders?limit=200&offset=${offset}`,
+    );
+    held.push(...batch.reminders);
+    if (batch.nextOffset === null) break;
+    offset = batch.nextOffset;
+  }
+  return held;
+}
+
 export async function reconcileCloudReminders(
   reminders: ScheduledReminder[],
 ): Promise<{ scheduled: number; removed: number; unchanged: number }> {
-  const held = await call<{ reminders: HeldReminder[] }>('/api/reminders');
-  const plan = planCloudReconcile(held.reminders, reminders);
+  const plan = planCloudReconcile(await allHeldReminders(), reminders);
 
   for (const id of plan.deleteIds) {
     await call('/api/reminders', { method: 'DELETE', body: JSON.stringify({ id }) });
@@ -132,7 +177,7 @@ export async function reconcileCloudReminders(
 }
 
 export async function cancelAllCloudReminders(): Promise<number> {
-  const { reminders } = await call<{ reminders: HeldReminder[] }>('/api/reminders');
+  const reminders = await allHeldReminders();
   const pending = reminders.filter((reminder) => reminder.status === 'pending');
   for (const reminder of pending) {
     await call('/api/reminders', { method: 'DELETE', body: JSON.stringify({ id: reminder.id }) });

@@ -54,6 +54,20 @@ jobs:
         working-directory: apps/mobile
         run: npm run verify:schema
 
+      # `catalogue.generated.ts` is written by a script and hand-edited by nobody.
+      # This reads it without the network: every record still carries its source
+      # and still says `provisional` until a person has opened that source.
+      - name: Generated catalogue is still generated
+        working-directory: apps/mobile
+        run: npm run catalogue:verify
+
+      # The catalogue may grow; it may not shrink. A record deleted to make a
+      # date look right, or a source dropped in a merge, is a regression that
+      # every other test here would pass.
+      - name: Catalogue coverage did not go backwards
+        working-directory: apps/mobile
+        run: npm run coverage:check
+
       - name: Bundle (android)
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir /tmp/dist-android
@@ -127,6 +141,12 @@ jobs:
       - name: Tests
         working-directory: apps/cloud
         run: npm test
+
+      # The schema is applied to a real database, not read: a table added to
+      # `db/schema.sql` and forgotten in the route that writes it fails here.
+      - name: Schema applies cleanly
+        working-directory: apps/cloud
+        run: npm run db:schema:check
 
       - name: Build
         working-directory: apps/cloud

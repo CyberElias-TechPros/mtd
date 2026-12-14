@@ -62,6 +62,21 @@ const BLANK: PersonalDateDraft = {
   observanceId: null,
 };
 
+/**
+ * "Today" is a word, not a number.
+ *
+ * The card used to read `in 0 days` on the one morning it mattered, and `in 1
+ * days` the day before — arithmetic leaking into the most-read sentence on the
+ * screen.
+ */
+function whenLabel(days: number): string {
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  if (days < 0) return `${Math.abs(days)} days ago`;
+  return `in ${days} days`;
+}
+
 /** DD/MM/YYYY, DD.MM.YYYY and YYYY-MM-DD all become ISO. Anything else stays as typed. */
 function parseDateInput(raw: string): string {
   const trimmed = raw.trim();
@@ -372,7 +387,7 @@ export function MyDatesScreen() {
                   </Text>
                   <Text variant="caption" color="textMuted" numberOfLines={1}>
                     {next?.date
-                      ? `in ${daysBetween(today, next.date)} days · ${reminderLabel(next.record.reminderDaysBefore)}`
+                      ? `${whenLabel(daysBetween(today, next.date))} · ${reminderLabel(next.record.reminderDaysBefore)}`
                       : 'All of these are in the past'}
                   </Text>
                 </View>

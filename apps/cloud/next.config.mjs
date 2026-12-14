@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The API is the product here, not a set of pages. Every response is
-  // generated per request, and the marketing site is still served as static
-  // files by the app's own build — this deployment has no HTML to pre-render
-  // beyond the two pages that describe it.
+  // generated per request; the only HTML is the two pages that describe the
+  // deployment (the status page and `/admin`). The public site and the app are
+  // one build in `apps/mobile` — this project is not part of it.
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

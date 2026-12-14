@@ -125,24 +125,46 @@ retried for ever. `apps/cloud/test/cron.test.ts` holds the interleaving —
 "gives one reminder to exactly one of two workers that both found it" — because
 this is the kind of bug that reappears when someone tidies the WHERE clause.
 
+The schedule itself lives in the repository as **`apps/cloud/db/cron.sql`** — the
+one canonical copy, with the secret as a `<CRON_SECRET>` placeholder — because a
+schedule that exists only in a dashboard is lost with the next restored database
+and nobody notices for a week. Run it once, in the Supabase SQL editor or with
+`psql "$DATABASE_URL" -f apps/cloud/db/cron.sql`, after pasting the real secret:
+
 ```sql
--- once, in the Supabase SQL editor
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
+select cron.unschedule('mtd-reminders')
+ where exists (select 1 from cron.job where jobname = 'mtd-reminders');
 
 select cron.schedule(
   'mtd-reminders',
   '* * * * *',
-  $$
-  select net.http_get(
-    url := 'https://api.mtd.name.ng/api/cron/reminders?secret=<CRON_SECRET>'
+  $job$
+  select net.http_post(
+    url := 'https://api.mtd.name.ng/api/cron/reminders',
+    headers := jsonb_build_object(
+      'content-type', 'application/json',
+      'authorization', 'Bearer <CRON_SECRET>'
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 20000
   );
-  $$
+  $job$
 );
 ```
 
-`select * from cron.job_run_details order by start_time desc limit 20;` is the
-first place to look when a reminder did not arrive.
+The secret travels in an `Authorization` header, never in the query string: a URL
+ends up in an access log, a proxy's cache key and a `Referer`, and a reminder
+clock's secret is worth more than the convenience. The worker answers 403 to a
+request without it, and the answer is recorded in `net._http_response`:
+
+```sql
+select status_code, content, created from net._http_response order by created desc limit 10;
+select * from cron.job_run_details order by start_time desc limit 20;
+```
+
+A 403 means the secret in the database and the one in the Vercel project have
+drifted. No row at all means `pg_net` is missing or the database cannot reach the
+internet.
 
 ## The deployments, as they exist
 
@@ -366,7 +388,7 @@ cp .env.example .env      # fill in DATABASE_URL and SESSION_SECRET at minimum
 npm install
 npm run migrate
 npm run dev               # http://localhost:3000
-npm test                  # 39 tests, SQLite, no network
+npm test                  # 56 tests, SQLite, no network
 ```
 
 Without `DATABASE_URL` the server uses SQLite at `MTD_DB_PATH` (default

@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # Two apps, two lockfiles, one policy: a weekly grouped bump, reviewed like a
+  # pull request and gated by the same tests.
+  - package-ecosystem: npm
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+    groups:
+      mobile:
+        patterns: ["*"]
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: npm
+    directory: /apps/cloud
+    schedule:
+      interval: weekly
+    groups:
+      cloud:
+        patterns: ["*"]
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -119,3 +119,12 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS audit_log_created ON audit_log (created_at);
+
+-- One row per operational fact that has to survive a restart: the worker's last
+-- run, and anything a future health check wants to report without reading logs.
+-- Deliberately tiny and key/value: this is a heartbeat, not a metrics store.
+CREATE TABLE IF NOT EXISTS runtime_state (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
