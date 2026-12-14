@@ -1,4 +1,4 @@
-# mtd.name.ng — the app at /, six pages beside it, no analytics, no cookies.
+# mtd.name.ng — the app at /, seven pages beside it, no analytics, no cookies.
 #
 # Everything here is public and meant to be read: by a person, a search engine,
 # or an assistant answering "when is Easter 2027". Nothing is disallowed and
