@@ -70,6 +70,60 @@ console.log('› dressing the shell');
 const shellPath = join(out, 'index.html');
 let shell = readFileSync(shellPath, 'utf8');
 
+/**
+ * What the app is, for a machine.
+ *
+ * `SoftwareApplication` rather than `Product`: there is no price, no seller and
+ * no rating, and inventing any of those is how sites get their rich results
+ * removed. `WebSite` and `Organization` sit beside it so a search engine can tie
+ * the page, the publisher and the app together.
+ */
+function structuredData() {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Mark The Date',
+      url: 'https://mtd.name.ng/',
+      inLanguage: 'en-GB',
+      description: 'A calendar for birthdays, anniversaries and public observances, kept on your own device.',
+      publisher: { '@type': 'Organization', name: 'Mark The Date', url: 'https://mtd.name.ng/' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'Mark The Date',
+      url: 'https://mtd.name.ng/',
+      applicationCategory: 'LifestyleApplication',
+      operatingSystem: 'Android, Web',
+      browserRequirements: 'Requires JavaScript in a browser; the Android app does not.',
+      inLanguage: 'en-GB',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' },
+      description:
+        'Birthdays, anniversaries and public holidays in one calendar. Reminders are scheduled ' +
+        'by your own device. No account, no analytics, no advertising.',
+      featureList: [
+        'Personal dates with yearly, monthly, weekly or one-off rules',
+        'Public holidays and observances for 20 countries, each with a cited source',
+        'Reminders delivered by the phone itself, at an hour you choose',
+        'Offline: works with no network at all',
+        'Optional encrypted backup that the server cannot read',
+      ],
+      publisher: { '@type': 'Organization', name: 'Mark The Date', url: 'https://mtd.name.ng/' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'Mark The Date',
+      url: 'https://mtd.name.ng/',
+      logo: 'https://mtd.name.ng/icon-1024.png',
+      email: 'support@mtd.name.ng',
+      sameAs: ['https://github.com/CyberElias-TechPros/mtd'],
+    },
+  ];
+}
+
 const description =
   'Birthdays, anniversaries and public observances in one calendar. No account, no sync, ' +
   'nothing uploaded — your dates stay on your own device.';
@@ -88,7 +142,18 @@ const head = [
   '<meta property="og:image:height" content="630" />',
   '<meta property="og:image:alt" content="Mark The Date — the dates that matter, kept on your device." />',
   '<meta name="twitter:card" content="summary_large_image" />',
+  '<meta name="twitter:title" content="Mark The Date — the dates that matter" />',
+  `<meta name="twitter:description" content="${description}" />`,
   '<meta name="twitter:image" content="https://mtd.name.ng/og.png" />',
+  '<meta name="twitter:image:alt" content="Mark The Date — the dates that matter, kept on your device." />',
+  '<meta name="author" content="Mark The Date" />',
+  '<meta property="og:locale" content="en_GB" />',
+  // One directive, no tricks: the page is the same for a crawler and a person.
+  '<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />',
+  // A plain-text summary for readers that do not run JavaScript, which is where
+  // most assistants stop. It costs one file and it is the only document on the
+  // site written for them rather than for a person.
+  '<link rel="alternate" type="text/plain" href="/llms.txt" title="A plain-text summary for language models" />',
   '<link rel="manifest" href="/manifest.webmanifest" />',
   '<meta name="apple-mobile-web-app-capable" content="yes" />',
   '<meta name="apple-mobile-web-app-title" content="Mark The Date" />',
@@ -97,6 +162,13 @@ const head = [
   '<meta name="format-detection" content="telephone=no" />',
   // Registered from a file, not an inline script: the CSP refuses inline scripts.
   '<script src="/sw-register.js" defer></script>',
+  // Structured data, which is inert: nothing executes it, the CSP does not apply
+  // to it, and it is the only part of this page a search engine can read without
+  // running the app. Describes the product, the site and the publisher.
+  `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': structuredData(),
+  })}</script>`,
   '<link rel="canonical" href="https://mtd.name.ng/" />',
   '<link rel="apple-touch-icon" href="/mark-512.png" />',
   // Paper before the first frame, in either scheme. The app paints over it.
@@ -118,25 +190,46 @@ shell = shell.replace(
   `<link rel="icon" href="/favicon.ico"/>\n    ${head}\n  </head>`,
 );
 
-shell = shell.replace(
-  '<noscript> You need to enable JavaScript to run this app. </noscript>',
-  [
-    '<noscript>',
-    '      <div style="max-width:44rem;margin:12vh auto;padding:0 24px;font-family:Georgia,serif;color:#1D1613">',
-    '        <p style="font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6B5750">Mark The Date</p>',
-    '        <h1 style="font-size:36px;line-height:1.1;margin:8px 0 16px">This calendar needs JavaScript.</h1>',
-    '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#4A3A34">',
-    '          The app runs entirely in your browser — there is no server to render it, which is',
-    '          also why nothing you type is ever sent anywhere. With JavaScript off, the',
-    '          <a href="/about" style="color:#7C2B16">about page</a>,',
-    '          <a href="/privacy" style="color:#7C2B16">privacy policy</a> and',
-    '          <a href="/support" style="color:#7C2B16">support</a> all work, and they explain',
-    '          everything the app would have shown you.',
-    '        </p>',
-    '      </div>',
-    '    </noscript>',
-  ].join('\n    '),
-);
+/*
+ * The no-JavaScript answer, which is also the answer a crawler that does not
+ * execute the bundle will read. It used to say "this calendar needs JavaScript"
+ * and stop — true, and useless. It now describes the product, names the dates it
+ * knows, and offers the pages that do work without the bundle, because that is
+ * what somebody who arrived from a search result actually needs.
+ *
+ * Inline styles are deliberate: `noscript` renders before the bundle's stylesheet
+ * exists, and the deployment's CSP allows inline styles.
+ */
+const link = (href, text) => `<a href="${href}" style="color:#7C2B16">${text}</a>`;
+const noscriptHtml = [
+  '<noscript>',
+  '      <div style="max-width:44rem;margin:9vh auto;padding:0 24px;font-family:Georgia,serif;color:#1D1613">',
+  '        <p style="font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6B5750;margin:0 0 10px">Mark The Date</p>',
+  '        <h1 style="font-size:34px;line-height:1.15;margin:0 0 14px">The dates that matter, kept on your own device.</h1>',
+  '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#4A3A34;margin:0 0 14px">',
+  '          Birthdays, anniversaries and the days you would rather not forget, alongside public',
+  '          holidays and observances from 20 countries. Reminders are scheduled by your phone,',
+  '          not by a server. No account, no analytics, no advertising.',
+  '        </p>',
+  '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#4A3A34;margin:0 0 14px">',
+  '          <strong>The app itself needs JavaScript.</strong> These pages do not, and they explain',
+  '          the rest:',
+  '        </p>',
+  '        <ul style="font-family:system-ui,sans-serif;line-height:1.9;color:#4A3A34;padding-left:20px;margin:0">',
+  `          <li>${link('/dates', 'Every public holiday and observance, dated for 2027 and 2028')}</li>`,
+  `          <li>${link('/about', 'What this is, and what it deliberately is not')}</li>`,
+  `          <li>${link('/privacy', 'The privacy policy: what leaves a device, and when')}</li>`,
+  `          <li>${link('/support', 'Why a reminder might not arrive')}</li>`,
+  `          <li>${link('/delete-account', 'How to delete an account, with or without the app')}</li>`,
+  '        </ul>',
+  '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#6B5750;margin:18px 0 0;font-size:14px">',
+  '          Or write to <a href="mailto:support@mtd.name.ng" style="color:#7C2B16">support@mtd.name.ng</a>.',
+  '        </p>',
+  '      </div>',
+  '    </noscript>',
+].join('\n    ');
+
+shell = shell.replace('<noscript> You need to enable JavaScript to run this app. </noscript>', noscriptHtml);
 
 if (!shell.includes('meta name="description"')) {
   console.error('The exported shell did not have the shape this script expects; check expo export output.');

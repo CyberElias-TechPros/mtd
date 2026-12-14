@@ -98,10 +98,36 @@ for (const src of scripts) {
   }
 }
 
-// Inline scripts would be refused by the deployment's CSP, so a page that has
-// one is a page with a script that never runs.
-if (/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/.test(shell)) {
-  fail('index.html: contains an inline script, which the CSP refuses');
+// Inline *executable* scripts would be refused by the deployment's CSP, so a page
+// with one is a page with a script that never runs. `application/ld+json` is
+// inert data, not code: it is exempt on purpose, because it is the only way a
+// search engine learns what the page is about without running the bundle.
+const inlineScripts = [...shell.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)];
+for (const [tag, attributes] of inlineScripts) {
+  if (!/type="application\/ld\+json"/.test(attributes)) {
+    fail(`index.html: inline script is not inert JSON-LD (${tag.slice(0, 60)})`);
+  }
+}
+
+// The structured data has to parse, or a search engine silently gets nothing.
+const blocks = [...shell.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+if (blocks.length === 0) fail('index.html: no JSON-LD — the page says nothing a machine can index');
+for (const [, json] of blocks) {
+  try {
+    const parsed = JSON.parse(json);
+    if (!parsed['@context'] || !(parsed['@type'] || parsed['@graph'])) {
+      fail('index.html: a JSON-LD block has no @context and no @type/@graph');
+    }
+  } catch {
+    fail('index.html: a JSON-LD block does not parse');
+  }
+}
+
+// The no-JavaScript block is what a crawler that does not execute the bundle
+// reads. Empty, or back to "you need JavaScript", and the page is invisible.
+const noscript = shell.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
+for (const required of ['<h1', 'href="/dates"', 'href="/privacy"', 'href="/about"']) {
+  if (!noscript.includes(required)) fail(`index.html: <noscript> does not offer ${required}`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -217,8 +243,16 @@ for (const name of [
   'terms.html',
   'support.html',
   'delete-account.html',
+  'dates.html',
 ]) {
   if (!pagesOnDisk.includes(name)) fail(`${name}: missing from the deployment`);
+}
+
+// Files a crawler asks for by name. They are copied from `site/`, which is the
+// only reason they exist, and a deployment without them is a site that cannot be
+// indexed properly even though every page in it is fine.
+for (const file of ['robots.txt', 'sitemap.xml', 'llms.txt']) {
+  if (!existsSync(join(dist, file))) fail(`${file}: missing from the deployment`);
 }
 
 if (!existsSync(join(dist, '.well-known', 'security.txt'))) {

@@ -30,9 +30,14 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | A server: sessions, encrypted backup, push/email reminders, review console | Built — `apps/cloud`, opt-in |
 | Accounts, sync in the app, console UI in the app | Specified, not built |
 
-The app and the server are two deployments with one gate. From the repository
-root, `npm run check` runs both: types, lint, formatting, 198 app tests, 60
-server tests, the schema, the design tokens and the five static pages.
+The app, the server and the pages share one gate, and the pages are also the
+product's only crawlable surface: **`/dates`** lists every observance the app
+ships, dated for 2027 and 2028, generated from the same rules the reminders use.
+
+From the repository root, `npm run check` runs everything: types, lint,
+formatting, 198 app tests, 60 server tests, the schema, the design tokens, the
+catalogue's provenance and coverage, and the seven static pages — including the
+JSON-LD every page has to carry and the `llms.txt` that has to name every route.
 
 Ten screens are real, on a phone and in a browser, and every one of the seven
 core journeys in [docs/10](docs/10-journeys.md) runs end to end. The rest of the
@@ -93,6 +98,7 @@ no notification delivery. That gap is stated in the docs rather than papered ove
 | [08 · Launch](docs/08-launch.md) | What is left before this can be published, and who owns each item |
 | [09 · Store listing](docs/09-store-listing.md) | Play and App Store copy, measured; graphics, data-safety and rating answers |
 | [10 · Journeys](docs/10-journeys.md) | Every user story end to end — flow, code, failure path — and what is still missing |
+| [15 · Audit](docs/15-audit.md) · [16 · Discovery](docs/16-discovery.md) | What is wrong, with evidence · how the product is found: the dated catalogue page, JSON-LD, `llms.txt`, and what is refused |
 
 Earlier planning ran to fifteen documents and 5,000 lines — more prose than code.
 It is in the git history, not in the tree. Everything still true was folded into
@@ -101,7 +107,7 @@ these six.
 ## Repository map
 
 ```
-site/                 the pages that ship beside the app: no build, no scripts
+site/                 the pages beside the app: no build, no JavaScript, + llms.txt
 apps/mobile/          the product: Expo + React Native + SQLite
   src/domain/         pure logic: dates, occurrences, reminders, observances
   src/data/           the store contract, SQLite engine, cache, export + import

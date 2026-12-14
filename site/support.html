@@ -18,6 +18,91 @@
     <meta property="og:image" content="https://mtd.name.ng/icon-1024.png" />
     <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="author" content="Mark The Date" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="A plain-text summary for language models" />
+    <meta name="twitter:image" content="https://mtd.name.ng/og.png" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Support",
+  "url": "https://mtd.name.ng/support",
+  "inLanguage": "en-GB",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://mtd.name.ng/support",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is the reminder switched on for that date?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Reminders are per date, not global. Open the date in My Dates and check the Remind me row — \"No reminder\" plans nothing at all."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the master switch on, and is permission granted?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Settings → Personal reminders. If notifications are blocked for the app, the row says so and offers a link straight to the system settings page. Turn it on there, then return and switch reminders on again."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the lead time still in the future?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A reminder fires at 09:00 local time, lead-time days before the date. If you added a date with a 30-day lead and the date is in two weeks, 09:00 on the thirty-days-before day has already passed — so nothing is scheduled, deliberately. The date still appears; only the notification is skipped."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the phone killing the app in the background?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "This is the big one. Many Android phones (Xiaomi, Samsung, Oppo, Vivo, Huawei) apply aggressive battery management that suppresses scheduled alarms. Set the app to Unrestricted / Don't optimise in the battery settings for Mark The Date, and check that \"Pause app activity if unused\" is off. This is an operating-system behaviour we cannot override, which is why the terms call reminders best-effort."
+      }
+    }
+  ]
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Mark The Date",
+      "item": "https://mtd.name.ng/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Support",
+      "item": "https://mtd.name.ng/support"
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -42,6 +127,7 @@
         <nav class="nav" aria-label="Primary">
           <a class="nav-cta" href="/">Open the app</a>
           <a href="/about">About</a>
+          <a href="/dates">Dates</a>
           <a href="/privacy">Privacy</a>
           <a href="/support" aria-current="page">Support</a>
           <a href="/terms">Terms</a>
@@ -183,12 +269,13 @@
         <div class="footer-links">
           <a href="/">Open the app</a>
           <a href="/about">About</a>
+          <a href="/dates">Dates</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/support">Support</a>
           <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>
         </div>
-        <p class="footer-note">No cookies · no scripts · no analytics · © 2026 Mark The Date</p>
+        <p class="footer-note">No cookies · no tracking scripts · no analytics · © 2026 Mark The Date</p>
       </div>
     </footer>
   </body>

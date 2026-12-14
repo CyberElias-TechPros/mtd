@@ -602,6 +602,117 @@ footer a:focus-visible {
   }
 }
 
+/* ---------- the dates table ---------- */
+
+/*
+ * 48 records of two dates and a citation. A grid of cards would hide the
+ * comparison the page exists for, so it stays a table on any screen wide enough
+ * to hold one — and becomes a list of labelled rows below that, because a table
+ * that scrolls sideways on a phone is a table nobody reads.
+ */
+.answers {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  max-width: var(--measure);
+  color: var(--secondary);
+}
+
+.answers li {
+  margin-bottom: 8px;
+}
+
+.dates-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 18px;
+  font-size: 15px;
+}
+
+.dates-table caption {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-bottom: 10px;
+}
+
+.dates-table th,
+.dates-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--subtle);
+}
+
+.dates-table thead th {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dates-table tbody th {
+  font-weight: 600;
+  width: 34%;
+}
+
+.dates-table small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.dates-table time {
+  white-space: nowrap;
+}
+
+.dates-none {
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .dates-table,
+  .dates-table tbody,
+  .dates-table tr,
+  .dates-table th,
+  .dates-table td {
+    display: block;
+    width: auto;
+  }
+
+  .dates-table thead {
+    display: none;
+  }
+
+  .dates-table tbody tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--subtle);
+  }
+
+  .dates-table th,
+  .dates-table td {
+    border: 0;
+    padding: 2px 0;
+  }
+
+  /* The label that was in the header, repeated where the header is not. */
+  .dates-table tbody td:nth-of-type(1)::before {
+    content: '2027 · ';
+    color: var(--muted);
+  }
+
+  .dates-table tbody td:nth-of-type(2)::before {
+    content: '2028 · ';
+    color: var(--muted);
+  }
+}
+
 /* Print: policies get printed. Black on white, no chrome. */
 @media print {
   body {

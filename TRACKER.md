@@ -52,13 +52,13 @@ project's actual position.
 |---|---|---|
 | App tests | **198 pass** | 2026-12-10, `npm test` |
 | Server tests | **60 pass** | 2026-12-10, `npm test` |
-| Site check | passes (6 routes) | 2026-12-10, `node site/scripts/check.mjs` |
+| Site check | passes (7 routes, incl. `/dates` and JSON-LD) | 2026-12-10, `node site/scripts/check.mjs` |
 | Catalogue reach | **20/249 countries, 42/365 days** | 2026-12-10, `npm run coverage` |
 | Accessibility (web) | focus visible, headings mapped, Escape + focus trap, Settings in the dock | 2026-12-10, code inspection; axe still M6-02 |
 | Email delivery cadence | **every minute** via `db/cron.sql` (daily Vercel cron is the fallback) | 2026-12-10, `apps/cloud/db/cron.sql`; applied in prod = O7 |
 | Cloud reminder clock | correct in the repository | 2026-12-10, `db/cron.sql` + `worker.ts` |
 | Dark features | vault (no client), push (no client) | 2026-12-10 |
-| Docs | counts corrected; `docs/README.md` says which document wins | 2026-12-10, M0-01…M0-04 |
+| Docs | counts corrected; `docs/README.md` says which document wins; `docs/16` records how the product is found | 2026-12-10, M0-01…M0-04, M6-11…M6-14 |
 
 **The honest one-line position:** the local app is finished and the server's
 correctness gaps are closed; what is left is *reach* — 20 of 249 countries — and
@@ -78,7 +78,7 @@ run.
 | **M3** Catalogue reach | 6 | 4 | ≥200 countries, gated coverage, provenance intact |
 | **M4** Server completeness | 11 | 3 | Vault client, deletion, quotas, retention all live |
 | **M5** Android release | 10 | 0 | Signed AAB in Play internal testing with all 12 testers |
-| **M6** Web release QA | 10 | 0 | Lighthouse ≥90/95/95/95 and no soft 404s |
+| **M6** Web release QA | 13 | 4 | Lighthouse ≥90/95/95/95 and no soft 404s |
 | **M7** Operations | 8 | 0 | Being down is noticed before a user says so |
 | **M8** Launch | 8 | 0 | Public, tagged, announced, monitored for four weeks |
 | **M9** After 1.0 *(not before M8)* | 8 | 0 | The features that make it a category, not a utility |
@@ -118,6 +118,7 @@ run.
 | O4 | A physical Android device (and ideally an iPhone) | Scheduler, channels, permission dialogs, tap targets | M2-10, M5-08 |
 | O5 | Resend verified sender for `reminders@` | Mail already works; this is for the deletion/confirmation mails | M4-11 |
 | O6 | Decide the reminder default hour per country (or accept 09:00 local) | Product decision behind M1-08 | M1-08 |
+| O8 | Google Search Console and Bing Webmaster Tools accounts for `mtd.name.ng` | Nothing measures or submits the site without an account, and both consoles are where a markup error is reported | M6-17 |
 | O7 | Run `apps/cloud/db/cron.sql` in the Supabase SQL editor with the real `CRON_SECRET` | The minute-by-minute clock cannot be installed from the repository; until it is, reminders fall back to the daily Vercel cron | M1-02 in production, M7-02 |
 
 ---
@@ -372,6 +373,30 @@ run.
       request on any page (devtools, all five routes + `/`).
 - [ ] **M6-10** Link preview: WhatsApp, Telegram, Slack, X all render `og.png`
       and the right title.
+- [x] **M6-11** (P2-19 discovery) `/dates`: every observance the app ships, dated
+      for 2027 and 2028, with its rule and its source, generated from the catalogue
+      by `scripts/build-dates-page.ts` and gated by `npm run dates:check`. The app
+      itself has no crawlable URLs, so this page is the product's only search
+      surface — and the answer to "when is Easter 2027".
+- [x] **M6-12** JSON-LD on every indexable page and in the app shell:
+      `SoftwareApplication`, `WebSite`, `Organization`, `FAQPage` (parsed from the
+      page's own `<dl>`), `Dataset`, `BreadcrumbList`. Inert, so the CSP is
+      untouched; `site/check.mjs` fails if a block does not parse or says nothing.
+- [x] **M6-13** `robots.txt` names the assistant crawlers (GPTBot, ClaudeBot,
+      PerplexityBot, Google-Extended, Applebot-Extended, CCBot) and every one is
+      allowed; `llms.txt` is the plain-text site for readers that do not run
+      JavaScript; both are copied into the deployment and checked.
+- [x] **M6-14** The shell's `<noscript>` describes the product and links
+      `/dates`, `/about`, `/privacy`, `/support`, `/delete-account` instead of
+      saying "this app needs JavaScript" and stopping.
+- [ ] **M6-15** Per-country and per-year pages (`/dates/nigeria-2027`) — **not
+      before M3 has the coverage to fill them.** Twenty doorway pages competing
+      with one good page is worse than one good page.
+- [ ] **M6-16** `og.png` per route: a shared `/dates` link should show the year's
+      dates, not the same card as every other page.
+- [ ] **M6-17** (owner O8) Search Console and Bing Webmaster registered, sitemap
+      submitted, `/`, `/dates` and `/support` inspected with structured data
+      valid.
 
 ### M7 · Operations — being down has to be noticed by us first
 
@@ -438,6 +463,7 @@ Newest first. Every entry: date, what, evidence, commit.
 
 | Date | What | Evidence | Commit |
 |---|---|---|---|
+| 2026-12-10 | **Discovery.** `/dates` generated from the catalogue (48 records × 2027/2028, rule + source each), JSON-LD on all seven pages and in the shell, `llms.txt`, `robots.txt` naming the assistant crawlers, a `<noscript>` that describes the product, and a site check that parses every JSON-LD block. | `npm run dates:check`, `site/check.mjs` 7 routes, `check:web` | `__C3__` |
 | 2026-12-10 | **Second pass, 34 items closed.** Cloud: magic-link claim, vault version claim + 8 MB quota, unsubscribe confirm page, constant-time cron secret with no query carrier, `SESSION_SECRET` fail-closed, worker heartbeat on `/api/health`, per-request log line, reminder paging, `DELETE /api/account`, `db/cron.sql`. App: focus ring, heading roles, Escape + focus trap, Settings in the dock, weekday labels, reminder-hour setting, "today/tomorrow", export warning, dead rows removed, reminder-hour test, client↔server contract test. Gates: `catalogue:verify` (offline), `coverage:check` (no regressions), cloud `db:schema:check`, site deletion page + `.well-known/security.txt`. Docs: README/SECURITY/env/docs index/CHANGELOG, `docs/11` cron instructions corrected. | app 198 tests, cloud 60 tests, `npm run check` clean, `site/check.mjs` 6 routes, `build:web` 41 files offline | `497c861` |
 | 2026-12-10 | **Retention.** `vault_history` was described as a ring buffer and kept every version ever written; the worker now sweeps expired links, expired/revoked sessions, finished reminders older than a quarter, audit rows older than a year, and trims vault history to 20 per account — at most once an hour, never touching a `pending` reminder. | `test/retention.test.ts` (4 tests), cloud 60 tests | `0c79378` |
 | 2026-12-10 | Full audit of all four surfaces; 7 P0, 14 P1, 18 P2, 12 P3 findings | `docs/15-audit.md` | — |
@@ -477,5 +503,6 @@ should now be read as history (and M0-05 reduces it accordingly).
 | Date | Change |
 |---|---|
 | 2026-12-10 | Created. Absorbed `docs/12`; imported all findings from `docs/15-audit.md`; set the G1–G9 gate. |
+| 2026-12-10 | Discovery pass: M6-11…M6-14, O8, M6-15…M6-17; `docs/16-discovery.md` added. |
 | 2026-12-10 | Retention sweep added (M4-04). |
 | 2026-12-10 | Second pass: 34 boxes ticked with evidence; board recomputed (M0 9/14, M1 12/17, M2 7/12, M3 4/10, M4 2/14); O7 added; M4-13 and M4-14 added from what the pass discovered. |

@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import ./scripts/register-ts-resolve.mjs --test src/domain/*.test.ts src/navigation/*.test.ts src/data/*.test.ts src/content/*.test.ts src/catalogue/*.test.ts src/theme/*.test.ts src/notifications/*.test.ts src/platform/*.test.ts",
     "verify:schema": "node --experimental-sqlite --no-warnings scripts/verify-schema.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema && npm run tokens:check && npm run catalogue:verify && npm run coverage:check",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run verify:schema && npm run tokens:check && npm run catalogue:verify && npm run dates:check && npm run coverage:check",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -25,7 +25,9 @@
     "catalogue:sync": "node --no-warnings scripts/catalogue-sync.ts",
     "catalogue:check": "node --no-warnings scripts/catalogue-sync.ts --check",
     "catalogue:verify": "node --no-warnings scripts/catalogue-sync.ts --offline",
-    "coverage:check": "node scripts/coverage.mjs --check"
+    "coverage:check": "node scripts/coverage.mjs --check",
+    "dates:page": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/build-dates-page.ts",
+    "dates:check": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/build-dates-page.ts --check"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",

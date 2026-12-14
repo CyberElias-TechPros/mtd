@@ -23,6 +23,81 @@
     <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="author" content="Mark The Date" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="A plain-text summary for language models" />
+    <meta name="twitter:image" content="https://mtd.name.ng/og.png" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  "name": "About Mark The Date",
+  "url": "https://mtd.name.ng/about",
+  "inLanguage": "en-GB",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "audience": {
+    "@type": "Audience",
+    "audienceType": "People who track birthdays and anniversaries"
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Mark The Date",
+  "url": "https://mtd.name.ng/",
+  "inLanguage": "en-GB",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "applicationCategory": "LifestyleApplication",
+  "operatingSystem": "Android, Web",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "GBP"
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Mark The Date",
+      "item": "https://mtd.name.ng/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "About",
+      "item": "https://mtd.name.ng/about"
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -239,13 +314,21 @@
 
         <section aria-labelledby="site">
           <p class="eyebrow">About this website</p>
-          <h2 id="site">The pages have no scripts</h2>
+          <h2 id="site">The pages run no JavaScript</h2>
           <p class="lede lede--wide">
-            This page, the policy, the terms and support are plain HTML: one stylesheet and three
-            images from this domain, no font from a CDN, no JavaScript, no cookies, no analytics. The
-            app at <a href="/">the root</a> is JavaScript, and it loads everything from this domain
-            too, with a Content-Security-Policy header permitting one address and nothing else — a
-            policy enforced by the browser rather than promised in a paragraph.
+            This page, the policy, the terms, support and the
+            <a href="/dates">dated catalogue</a> are plain HTML: one stylesheet and three images from
+            this domain, no font from a CDN, no JavaScript, no cookies, no analytics. The app at
+            <a href="/">the root</a> is JavaScript, and it loads everything from this domain too, with
+            a Content-Security-Policy header permitting one address and nothing else — a policy
+            enforced by the browser rather than promised in a paragraph.
+          </p>
+          <p class="lede lede--wide">
+            Each page carries a block of <code>application/ld+json</code> saying what it is — the
+            product, the publisher, the questions this page answers, the dates it lists. Nothing
+            executes it; it exists so a search engine, or an assistant answering "when is Easter 2027",
+            can read the page without running anything. A plain-text version of the whole site is at
+            <a href="/llms.txt">/llms.txt</a>.
           </p>
         </section>
       </div>
@@ -256,12 +339,13 @@
         <div class="footer-links">
           <a href="/">Open the app</a>
           <a href="/about">About</a>
+          <a href="/dates">Dates</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/support">Support</a>
           <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>
         </div>
-        <p class="footer-note">No cookies · no scripts · no analytics · © 2026 Mark The Date</p>
+        <p class="footer-note">No cookies · no tracking scripts · no analytics · © 2026 Mark The Date</p>
       </div>
     </footer>
   </body>

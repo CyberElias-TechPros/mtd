@@ -1,5 +1,42 @@
-# mtd.name.ng — the app, five pages beside it, no analytics.
+# mtd.name.ng — the app at /, six pages beside it, no analytics, no cookies.
+#
+# Everything here is public and meant to be read: by a person, a search engine,
+# or an assistant answering "when is Easter 2027". Nothing is disallowed and
+# nothing is cloaked — a crawler and a browser are served the same bytes.
 User-agent: *
 Allow: /
 
+# Named on purpose. These are the crawlers that feed answer engines, and a site
+# that wants to be quoted should say so rather than leave them guessing at a
+# wildcard. They get exactly what everyone else gets.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+# The map, and the plain-text summary written for machines that do not run
+# JavaScript — which is most of the above.
 Sitemap: https://mtd.name.ng/sitemap.xml
+# https://mtd.name.ng/llms.txt
