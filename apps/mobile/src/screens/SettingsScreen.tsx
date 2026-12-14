@@ -20,6 +20,7 @@ import { canUseFiles, downloadText, pickTextFile } from '../platform/files';
 import { CloudReminders } from '../components/CloudReminders';
 import { todayISO } from '../domain/occurrence';
 import { parseImport, type ImportOutcome } from '../domain/import';
+import { icsToRecords, looksLikeICS, parseICS, toICS } from '../domain/ics';
 import { TextField } from '../components/TextField';
 import { loadOpenDates } from '../data/appOpens';
 import { describeReminderAction, reminderActionStats } from '../domain/metrics';
@@ -186,6 +187,47 @@ function Group({ children }: { children: React.ReactNode }) {
  * What replaced them is real: an appearance control that persists, a reminder
  * switch with its actual consequence spelled out, and an export you can copy.
  */
+/**
+ * One box, two formats.
+ *
+ * The restore sheet used to take this app's JSON only, which made "move my
+ * birthdays here from my phone's calendar" impossible — the largest reason
+ * somebody would ever need to import at all. A calendar file is detected by its
+ * first line rather than by a file extension, because what arrives is pasted
+ * text; anything that is not a calendar goes through the JSON reader exactly as
+ * before, so no existing path changes behaviour.
+ */
+function readImport(text: string): ImportOutcome {
+  if (!looksLikeICS(text)) return parseImport(text);
+
+  const parsed = parseICS(text);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: parsed.error,
+      records: [],
+      rejected: parsed.skipped,
+      formatVersion: null,
+      exportedAt: null,
+      truncated: false,
+    };
+  }
+
+  const records = icsToRecords(parsed.events);
+  return {
+    ok: records.length > 0,
+    error:
+      records.length > 0
+        ? null
+        : 'No dates could be read from that calendar. Every event needs a date and a name.',
+    records,
+    rejected: parsed.skipped,
+    formatVersion: null,
+    exportedAt: null,
+    truncated: false,
+  };
+}
+
 /** "09:00 · Morning", from the one list of offered hours. */
 function hourLabel(hour: number): string {
   const option = REMINDER_HOURS.find((entry) => entry.hour === hour);
@@ -356,7 +398,7 @@ export function SettingsScreen() {
           />
           <Row
             icon="restore"
-            label="Restore from a backup"
+            label="Add from a file or backup"
             detail="Paste an export to bring your dates back. It only adds — never overwrites"
             onPress={() => {
               setImportResult(null);
@@ -539,7 +581,8 @@ export function SettingsScreen() {
         <Text variant="callout" color="textSecondary">
           Nothing here was ever sent to a server, so this is the whole of it.{' '}
           {files ? 'Save it as a file, or copy the block below.' : 'Press and hold to copy.'} It is also what
-          Restore reads, and the same instructions live at {SITE_URL}.
+          Add from a file reads, and the same instructions live at {SITE_URL}. A calendar file can be pasted
+          into the same box, which is how birthdays arrive from another app.
         </Text>
         <InlineBanner
           tone="warning"
@@ -559,6 +602,24 @@ export function SettingsScreen() {
             }}
           />
         ) : null}
+        {/*
+          The other direction. The JSON is this app's own format — the backup —
+          and a calendar file is what every other app on the phone can actually
+          open. Two buttons, because they answer two different questions:
+          "keep my data" and "let me leave".
+        */}
+        <Button
+          label="Add these to another calendar"
+          variant="secondary"
+          icon="calendar-today"
+          fullWidth
+          onPress={() => void downloadText(`mark-the-date-${todayISO()}.ics`, toICS(records))}
+        />
+        <Text variant="caption" color="textMuted" style={{ paddingHorizontal: theme.spacing.xs }}>
+          An .ics file opens in Google Calendar, Apple Calendar and Outlook. Birthdays repeat yearly;
+          reminders are left to whichever app you import it into, so nothing arrives twice.
+        </Text>
+
         <Card variant="quiet" padded>
           <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
             <Text variant="mono" selectable style={{ color: theme.colors.textPrimary, lineHeight: 18 }}>
@@ -567,16 +628,16 @@ export function SettingsScreen() {
           </ScrollView>
         </Card>
         <Text variant="caption" color="textMuted">
-          A copyable block works on every platform — and it is the same block Settings → Restore reads back,
-          which is how a copy travels between this browser and a phone.
+          A copyable block works on every platform — and it is the same block Settings → Add from a file reads
+          back, which is how a copy travels between this browser and a phone.
         </Text>
       </Sheet>
 
       <Sheet
         visible={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Restore from a backup"
-        subtitle="Paste an export. Nothing is replaced or deleted."
+        title="Add from a file"
+        subtitle="Paste a backup from this app, or a calendar file from any other. Nothing is replaced or deleted."
         footer={
           importPreview?.ok ? (
             <Button
@@ -617,7 +678,7 @@ export function SettingsScreen() {
               fullWidth
               onPress={() => {
                 setImportResult(null);
-                setImportPreview(parseImport(importText));
+                setImportPreview(readImport(importText));
               }}
             />
           )
@@ -639,7 +700,7 @@ export function SettingsScreen() {
               void pickTextFile().then((text) => {
                 if (text === null) return;
                 setImportText(text);
-                setImportPreview(parseImport(text));
+                setImportPreview(readImport(text));
                 setImportResult(null);
               });
             }}
@@ -663,7 +724,7 @@ export function SettingsScreen() {
         {importPreview?.ok ? (
           <InlineBanner
             tone={importPreview.rejected > 0 ? 'warning' : 'success'}
-            title={`${importPreview.records.length} date${importPreview.records.length === 1 ? '' : 's'} ready to restore`}
+            title={`${importPreview.records.length} date${importPreview.records.length === 1 ? '' : 's'} ready to add`}
             body={[
               importPreview.rejected > 0
                 ? `${importPreview.rejected} entr${importPreview.rejected === 1 ? 'y' : 'ies'} could not be read and will be skipped.`

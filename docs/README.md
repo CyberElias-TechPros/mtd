@@ -14,6 +14,7 @@ the one listed **authoritative** wins, and the other is a bug to fix.
 | [`05-data-and-reminders.md`](05-data-and-reminders.md) | The local store, reminder planning, what a reminder may carry | Current |
 | [`10-journeys.md`](10-journeys.md) | The seven core journeys, end to end | Current |
 | [`../PRIVACY.md`](../PRIVACY.md) | The privacy claims. `site/privacy.html` is generated from the same words and a checker compares them | Current |
+| [`17-completeness.md`](17-completeness.md) | What is still missing, in build order, by user story — the plan the tracker implements | Current |
 | [`16-discovery.md`](16-discovery.md) | Being found: search, answer engines, the dated catalogue page, and what is deliberately not done | Current |
 | [`09-store-listing.md`](09-store-listing.md) | The Play listing copy | Current |
 | [`12-roadmap.md`](12-roadmap.md) | — | **Historical.** Superseded by `TRACKER.md`; kept for the reasoning |

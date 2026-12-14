@@ -28,6 +28,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | **Onboarding** | Built — three steps, permission asked only when pressed |
 | Wide desktop layout: rail, two columns, calendar split | Built — from 1024 px |
 | A server: sessions, encrypted backup, push/email reminders, review console | Built — `apps/cloud`, opt-in |
+| Import and export a calendar file (`.ics`) | Built — paste a Google/Apple/Outlook export in, write one out |
 | Accounts, sync in the app, console UI in the app | Specified, not built |
 
 The app, the server and the pages share one gate, and the pages are also the

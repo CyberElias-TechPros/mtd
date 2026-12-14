@@ -50,7 +50,7 @@ project's actual position.
 
 | Fact | Value | Verified |
 |---|---|---|
-| App tests | **198 pass** | 2026-12-10, `npm test` |
+| App tests | **208 pass** | 2026-12-10, `npm test` |
 | Server tests | **60 pass** | 2026-12-10, `npm test` |
 | Site check | passes (7 routes, incl. `/dates` and JSON-LD) | 2026-12-10, `node site/scripts/check.mjs` |
 | Catalogue reach | **20/249 countries, 42/365 days** | 2026-12-10, `npm run coverage` |
@@ -81,7 +81,7 @@ run.
 | **M6** Web release QA | 13 | 4 | Lighthouse ≥90/95/95/95 and no soft 404s |
 | **M7** Operations | 8 | 0 | Being down is noticed before a user says so |
 | **M8** Launch | 8 | 0 | Public, tagged, announced, monitored for four weeks |
-| **M9** After 1.0 *(not before M8)* | 8 | 0 | The features that make it a category, not a utility |
+| **M9** After 1.0 *(not before M8)* | 7 | 1 | The features that make it a category, not a utility |
 
 ---
 
@@ -442,14 +442,17 @@ run.
 
 Kept here so the plan survives the launch, not to be started before M8.
 
-- [ ] **M9-01** `.ics` import and export (the biggest onboarding lever: every
-      other calendar can read it).
+- [x] **M9-01** `.ics` import and export (the biggest onboarding lever: every
+      other calendar can read it). **Built early — it was the largest gap in the
+      product, not an after-1.0 idea.** `src/domain/ics.ts`, 10 tests, wired into
+      Settings: paste a calendar file to import, export one to leave.
 - [ ] **M9-02** Shared dates: a signed link that offers "add Ada's birthday",
       with a public page and no account.
 - [ ] **M9-03** Gift/plan suggestions attached to the lead time, reusing Ideas.
 - [ ] **M9-04** "Year in dates" — a private, exportable summary card.
 - [ ] **M9-05** Multiple people per date (yours + a household reminder).
-- [ ] **M9-06** Snooze and "done" on a reminder.
+- [ ] **M9-06** Snooze and "done" on a reminder. Domain half (`snoozeUntil`) is
+      testable here; the notification actions need a device (O4).
 - [ ] **M9-07** A cited lunar/religious source (Umm al-Qura, panchang) behind the
       same provenance rule — a doc first, code second.
 - [ ] **M9-08** Localisation: at minimum the UI strings and date formats for the
@@ -463,6 +466,8 @@ Newest first. Every entry: date, what, evidence, commit.
 
 | Date | What | Evidence | Commit |
 |---|---|---|---|
+| 2026-12-10 | **iCalendar both ways** (M9-01, pulled forward): `src/domain/ics.ts` writes a calendar any app opens and reads one from Google, Apple or Outlook; folding at 75 octets, RFC escapes, RRULE mapping, events that cannot be read are counted; a past date with no rule becomes yearly, stated in the UI. Settings → Add from a file accepts it; Export offers it. | `src/domain/ics.test.ts` (10 tests), app 208 tests | `__C4__` |
+| 2026-12-10 | `docs/17-completeness.md`: what is still missing, in the order it should be built, by user story. | the document | `__C4__` |
 | 2026-12-10 | **Discovery.** `/dates` generated from the catalogue (48 records × 2027/2028, rule + source each), JSON-LD on all seven pages and in the shell, `llms.txt`, `robots.txt` naming the assistant crawlers, a `<noscript>` that describes the product, and a site check that parses every JSON-LD block. | `npm run dates:check`, `site/check.mjs` 7 routes, `check:web` | `119e902` |
 | 2026-12-10 | **Second pass, 34 items closed.** Cloud: magic-link claim, vault version claim + 8 MB quota, unsubscribe confirm page, constant-time cron secret with no query carrier, `SESSION_SECRET` fail-closed, worker heartbeat on `/api/health`, per-request log line, reminder paging, `DELETE /api/account`, `db/cron.sql`. App: focus ring, heading roles, Escape + focus trap, Settings in the dock, weekday labels, reminder-hour setting, "today/tomorrow", export warning, dead rows removed, reminder-hour test, client↔server contract test. Gates: `catalogue:verify` (offline), `coverage:check` (no regressions), cloud `db:schema:check`, site deletion page + `.well-known/security.txt`. Docs: README/SECURITY/env/docs index/CHANGELOG, `docs/11` cron instructions corrected. | app 198 tests, cloud 60 tests, `npm run check` clean, `site/check.mjs` 6 routes, `build:web` 41 files offline | `497c861` |
 | 2026-12-10 | **Retention.** `vault_history` was described as a ring buffer and kept every version ever written; the worker now sweeps expired links, expired/revoked sessions, finished reminders older than a quarter, audit rows older than a year, and trims vault history to 20 per account — at most once an hour, never touching a `pending` reminder. | `test/retention.test.ts` (4 tests), cloud 60 tests | `0c79378` |
@@ -503,6 +508,7 @@ should now be read as history (and M0-05 reduces it accordingly).
 | Date | Change |
 |---|---|
 | 2026-12-10 | Created. Absorbed `docs/12`; imported all findings from `docs/15-audit.md`; set the G1–G9 gate. |
+| 2026-12-10 | ICS shipped (M9-01 → done, moved out of "after 1.0"); `docs/17` added as the ordered gap list. |
 | 2026-12-10 | Discovery pass: M6-11…M6-14, O8, M6-15…M6-17; `docs/16-discovery.md` added. |
 | 2026-12-10 | Retention sweep added (M4-04). |
 | 2026-12-10 | Second pass: 34 boxes ticked with evidence; board recomputed (M0 9/14, M1 12/17, M2 7/12, M3 4/10, M4 2/14); O7 added; M4-13 and M4-14 added from what the pass discovered. |
