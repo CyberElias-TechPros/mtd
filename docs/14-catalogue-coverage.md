@@ -187,8 +187,9 @@ Phase 1, built and running, with the honest line drawn where the sandbox ended:
 | CLI — two years per country, retries, fixture mode, `--check` | `scripts/catalogue-sync.ts` | done, tested end to end |
 | Weekly pull request | `.github/workflows/catalogue.yml` | done |
 | App wiring — `BUNDLED_OBSERVANCES` is now the merge | `src/content/catalogue.ts` | done |
+| Country names, imported from the same publisher as the dates | `src/content/catalogue.countries.ts` | done |
 
-Thirteen tests cover it, including one that runs the CLI twice over recorded
+Fourteen tests cover it, including one that runs the CLI twice over recorded
 fixtures and asserts the second run is a no-op — because a sync that reports a
 change every week is a pull request nobody reads.
 
@@ -200,20 +201,34 @@ npm run catalogue:check     # exit 2 if the snapshot would change
 
 **What is deliberately not done yet, and why it is not a detail:**
 
+**Country names are imported, not curated.** `AvailableCountries` from the same
+publisher as the dates is read on every run and written to
+`src/content/catalogue.countries.ts`, so a country can never be named by a
+source that disagrees with its holidays. Only codes the snapshot actually uses
+are named — Poland is in the fixture and rightly absent, because no Polish
+record exists yet. Curated names still win: `COUNTRY_NAMES` spreads the imported
+list first and the hand-written one second. A code that neither list names still
+renders as the code, which sends a reader to a map instead of showing a blank.
+A failure fetching names costs the names and not the import — there is a test
+for exactly that.
+
 1. **The first real import has not run.** This sandbox cannot reach
    `date.nager.at`; only GitHub and the package registries are open. The fetch
    path is therefore exercised against fixtures, not the live API. The first
    scheduled run is the first real one — watch that PR.
-2. **No country names for imported codes.** A record for `PL` shows `PL` on
-   screen (`countryLabel` falls back to the code) until the country is added to
-   `COUNTRIES`. Correct, not pretty.
-3. **The review gate is not wired to `/admin`.** `catalogue_reviews` exists and
+2. **The review gate is not wired to `/admin`.** `catalogue_reviews` exists and
    holds zero rows; the console does not yet list the diff. Until it does, the
    gate is the pull request itself, which is a real gate — just not the one
    described in §3.
-4. **The UN index parser is unbuilt.** ~180 international days are the next
+3. **The UN index parser is unbuilt.** ~180 international days are the next
    adapter, and it has the same shape as Nager's, which is why the pipeline was
    built generic: `normalise → group → merge → diff`.
+4. **Explore still counts coverage against the curated 20.** `coverageStats` is
+   handed `COUNTRIES`, so the "N / M countries" line will under-report once an
+   import lands. It is a display question with a real decision inside it — is
+   the denominator the curated list, every country with a record, or the 249
+   ISO countries? — and it should be answered before the number is shown to
+   anybody.
 
 ---
 

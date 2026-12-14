@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,6 +177,7 @@ test('end to end: fixtures in, a reviewable snapshot out, twice is stable', () =
     ...process.env,
     CATALOGUE_SNAPSHOT: join(dir, 'generated.json'),
     CATALOGUE_MODULE: join(dir, 'catalogue.generated.ts'),
+    CATALOGUE_COUNTRIES: join(dir, 'catalogue.countries.ts'),
   };
   const run = () =>
     spawnSync(
@@ -212,6 +213,13 @@ test('end to end: fixtures in, a reviewable snapshot out, twice is stable', () =
   assert.match(module, /GENERATED_OBSERVANCES/);
   assert.match(module, /as Observance\[\]/);
 
+  // Names come from the same publisher as the dates, and only for codes the
+  // snapshot actually uses — Poland is in the fixture but has no holidays.
+  const names = readFileSync(env.CATALOGUE_COUNTRIES, 'utf8');
+  assert.match(names, /code: "GB", name: "United Kingdom"/);
+  assert.match(names, /code: "NG", name: "Nigeria"/);
+  assert.ok(!names.includes('Poland'), 'a country with no records is not named');
+
   // A second identical run must produce no diff: otherwise every week opens a PR.
   const check = spawnSync(
     process.execPath,
@@ -220,4 +228,29 @@ test('end to end: fixtures in, a reviewable snapshot out, twice is stable', () =
   );
   assert.equal(check.status, 0, check.stdout + check.stderr);
   assert.match(check.stdout, /unchanged/);
+});
+
+test('a country-name failure costs the names, not the import', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mtd-catalogue-nonames-'));
+  const fixtureDir = mkdtempSync(join(tmpdir(), 'mtd-catalogue-nofixture-'));
+  // Copy the holiday fixtures without AvailableCountries.json.
+  for (const file of ['2027-NG.json', '2028-NG.json']) {
+    writeFileSync(join(fixtureDir, file), readFileSync(join(fixtures, file)));
+  }
+  const env = {
+    ...process.env,
+    CATALOGUE_SNAPSHOT: join(dir, 'generated.json'),
+    CATALOGUE_MODULE: join(dir, 'catalogue.generated.ts'),
+    CATALOGUE_COUNTRIES: join(dir, 'catalogue.countries.ts'),
+  };
+  const run = spawnSync(
+    process.execPath,
+    [script, '--fixture=' + fixtureDir, '--year=2027', '--country=NG', '--quiet'],
+    { env, encoding: 'utf8' },
+  );
+  assert.equal(run.status, 0, run.stderr);
+  const snapshot = JSON.parse(readFileSync(env.CATALOGUE_SNAPSHOT, 'utf8')) as { records: Observance[] };
+  assert.ok(snapshot.records.length >= 5, 'records still imported');
+  const names = readFileSync(env.CATALOGUE_COUNTRIES, 'utf8');
+  assert.match(names, /IMPORTED_COUNTRIES = \[\s*\]/);
 });

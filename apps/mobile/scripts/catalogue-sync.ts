@@ -28,6 +28,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const SNAPSHOT = process.env['CATALOGUE_SNAPSHOT'] ?? join(root, 'catalogue', 'generated.json');
 const MODULE = process.env['CATALOGUE_MODULE'] ?? join(root, 'src', 'content', 'catalogue.generated.ts');
+const MODULE_COUNTRIES =
+  process.env['CATALOGUE_COUNTRIES'] ?? join(root, 'src', 'content', 'catalogue.countries.ts');
 const API = 'https://date.nager.at/api/v3';
 
 type Args = {
@@ -113,11 +115,34 @@ async function getJson(url: string, fixture: string | null, fixtureName: string)
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  // Names come from the same publisher as the dates, so a country can never be
+  // listed with a name that disagrees with its holidays. A failure here is not a
+  // reason to lose the import: codes without names still render as codes.
+  let available: { code: string; name: string }[] = [];
+  try {
+    const payload = (await getJson(
+      `${API}/AvailableCountries`,
+      args.fixture,
+      'AvailableCountries',
+    )) as unknown[];
+    available = (Array.isArray(payload) ? payload : [])
+      .map((item) => ({
+        code: (item as { countryCode?: unknown }).countryCode,
+        name: (item as { name?: unknown }).name,
+      }))
+      .filter(
+        (item): item is { code: string; name: string } =>
+          typeof item.code === 'string' && typeof item.name === 'string',
+      )
+      .sort((a, b) => a.code.localeCompare(b.code));
+  } catch (error) {
+    console.warn(
+      `catalogue: country names unavailable — ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
   const countries = args.all
-    ? (((await getJson(`${API}/AvailableCountries`, args.fixture, 'AvailableCountries')) as unknown[]) ?? [])
-        .map((item) => (item as { countryCode?: unknown }).countryCode)
-        .filter((code): code is string => typeof code === 'string')
-        .sort()
+    ? available.map((item) => item.code)
     : args.countries.length > 0
       ? [...new Set(args.countries)].sort()
       : declaredCountries();
@@ -209,6 +234,25 @@ export const GENERATED_AT = '${retrievedAt}';
 `,
   );
 
+  const used = new Set(records.flatMap((record) => record.countries));
+  const named = available.filter((item) => used.has(item.code));
+  writeFileSync(
+    MODULE_COUNTRIES,
+    `/**
+ * GENERATED FILE — do not edit.
+ *
+ * Country names for imported records, published by Nager.Date (MIT) with the
+ * holidays themselves. Curated names in \`catalogue.ts\` win over these, and a
+ * code with no name here still renders as the code rather than as a blank.
+ */
+import type { Country } from '../domain/observance';
+
+export const IMPORTED_COUNTRIES = [
+${named.map((item) => `  { code: ${JSON.stringify(item.code)}, name: ${JSON.stringify(item.name)} },`).join('\n')}
+] as Country[];
+`,
+  );
+
   if (!args.quiet) {
     console.log(
       [
@@ -217,6 +261,7 @@ export const GENERATED_AT = '${retrievedAt}';
         `  holidays skipped (no yearly rule): ${skipped.length}`,
         `  countries/years that failed: ${missing.length}`,
         `  diff vs shipped snapshot: +${diff.added.length} -${diff.removed.length} ~${diff.changed.length}`,
+        `  countries named: ${named.length}`,
       ].join('\n'),
     );
   }

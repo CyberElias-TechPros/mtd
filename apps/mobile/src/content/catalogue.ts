@@ -19,6 +19,7 @@
 import type { Country, Observance, Source } from '../domain/observance';
 import { mergeCatalogue } from '../catalogue/merge';
 import { GENERATED_OBSERVANCES } from './catalogue.generated';
+import { IMPORTED_COUNTRIES } from './catalogue.countries';
 
 /** Bump when records change in a way a cached copy should not survive. */
 export const CATALOGUE_VERSION = '2.0.0';
@@ -49,8 +50,16 @@ export const COUNTRIES: Country[] = [
   { code: 'CA', name: 'Canada' },
 ];
 
+/**
+ * Names for every code the catalogue can hold.
+ *
+ * Imported names come last in the spread order, so a curated name — the one a
+ * person wrote — always wins over the one a machine read. Both are kept for the
+ * same reason as everything else here: a name is a claim, and the claim somebody
+ * checked is worth more than the claim somebody downloaded.
+ */
 export const COUNTRY_NAMES: Record<string, string> = Object.fromEntries(
-  COUNTRIES.map((country) => [country.code, country.name]),
+  [...IMPORTED_COUNTRIES, ...COUNTRIES].map((country) => [country.code, country.name]),
 );
 
 /**
