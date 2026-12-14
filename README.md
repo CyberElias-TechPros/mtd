@@ -31,7 +31,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | Accounts, sync in the app, console UI in the app | Specified, not built |
 
 The app and the server are two deployments with one gate. From the repository
-root, `npm run check` runs both: types, lint, formatting, 198 app tests, 56
+root, `npm run check` runs both: types, lint, formatting, 198 app tests, 60
 server tests, the schema, the design tokens and the five static pages.
 
 Ten screens are real, on a phone and in a browser, and every one of the seven

@@ -92,6 +92,7 @@ Four findings were **not** in the first pass, and were found by doing the work:
 | `site/.well-known/` was skipped by the build's directory filter | `security.txt` would 404 on the deployed site, in the one place its spec says to look | copied, and `check-web` fails without it |
 | `site/delete-account.html` and `.well-known/` were not in the rewrite's exclusion list | The rewrite sends anything unlisted to the app shell — the same bug that makes `404.html` unreachable | excluded, and the site check now proves every route in the exclusion list |
 | `docs/11` told the operator to schedule the cron with `?secret=` in the URL | Following the document would have produced a 403 on every run, after the header change | rewritten against `db/cron.sql` |
+| `vault_history` kept every version ever written, while the schema comment promised a ring buffer | Unbounded growth on the one table that stores ciphertext — the most expensive kind of row to accumulate, in the account that uses the feature most | `src/lib/retention.ts`, swept hourly by the worker, 20 versions per account |
 | Nothing checked that `catalogue.generated.ts` was still generated | The file carries the provenance the product's credibility rests on, and a hand-edit would pass every test | `catalogue:verify` |
 
 ## 1. The verdict, in five sentences

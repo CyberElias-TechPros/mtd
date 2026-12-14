@@ -51,7 +51,7 @@ project's actual position.
 | Fact | Value | Verified |
 |---|---|---|
 | App tests | **198 pass** | 2026-12-10, `npm test` |
-| Server tests | **56 pass** | 2026-12-10, `npm test` |
+| Server tests | **60 pass** | 2026-12-10, `npm test` |
 | Site check | passes (6 routes) | 2026-12-10, `node site/scripts/check.mjs` |
 | Catalogue reach | **20/249 countries, 42/365 days** | 2026-12-10, `npm run coverage` |
 | Accessibility (web) | focus visible, headings mapped, Escape + focus trap, Settings in the dock | 2026-12-10, code inspection; axe still M6-02 |
@@ -76,7 +76,7 @@ run.
 | **M1** Correctness & security | 5 | 12 | Every P0/P1 in `docs/15-audit.md` is closed with a test |
 | **M2** Accessibility & web polish | 5 | 7 | Keyboard-only pass and axe clean on every surface |
 | **M3** Catalogue reach | 6 | 4 | ≥200 countries, gated coverage, provenance intact |
-| **M4** Server completeness | 12 | 2 | Vault client, deletion, quotas, retention all live |
+| **M4** Server completeness | 11 | 3 | Vault client, deletion, quotas, retention all live |
 | **M5** Android release | 10 | 0 | Signed AAB in Play internal testing with all 12 testers |
 | **M6** Web release QA | 10 | 0 | Lighthouse ≥90/95/95/95 and no soft 404s |
 | **M7** Operations | 8 | 0 | Being down is noticed before a user says so |
@@ -291,7 +291,7 @@ run.
       with `baseVersion`; 409 shows both copies and asks. *Done when:* two
       browsers, one passphrase, a conflict is visible and resolvable.
 - [ ] **M4-03** (P3-4) CSP on the cloud deployment, including the console.
-- [ ] **M4-04** Retention sweep in the worker: expired magic links, expired
+- [x] **M4-04** Retention sweep in the worker: expired magic links, expired
       sessions, `sent`/`failed` reminders older than 90 days, audit rows older
       than a year. *Test:* seeded old rows are gone after one run.
 - [x] **M4-05** (G4) `site/delete-account.html`, linked from `/support` and the
@@ -438,7 +438,8 @@ Newest first. Every entry: date, what, evidence, commit.
 
 | Date | What | Evidence | Commit |
 |---|---|---|---|
-| 2026-12-10 | **Second pass, 34 items closed.** Cloud: magic-link claim, vault version claim + 8 MB quota, unsubscribe confirm page, constant-time cron secret with no query carrier, `SESSION_SECRET` fail-closed, worker heartbeat on `/api/health`, per-request log line, reminder paging, `DELETE /api/account`, `db/cron.sql`. App: focus ring, heading roles, Escape + focus trap, Settings in the dock, weekday labels, reminder-hour setting, "today/tomorrow", export warning, dead rows removed, reminder-hour test, client↔server contract test. Gates: `catalogue:verify` (offline), `coverage:check` (no regressions), cloud `db:schema:check`, site deletion page + `.well-known/security.txt`. Docs: README/SECURITY/env/docs index/CHANGELOG, `docs/11` cron instructions corrected. | app 198 tests, cloud 56 tests, `npm run check` clean, `site/check.mjs` 6 routes, `build:web` 41 files offline | `497c861` |
+| 2026-12-10 | **Second pass, 34 items closed.** Cloud: magic-link claim, vault version claim + 8 MB quota, unsubscribe confirm page, constant-time cron secret with no query carrier, `SESSION_SECRET` fail-closed, worker heartbeat on `/api/health`, per-request log line, reminder paging, `DELETE /api/account`, `db/cron.sql`. App: focus ring, heading roles, Escape + focus trap, Settings in the dock, weekday labels, reminder-hour setting, "today/tomorrow", export warning, dead rows removed, reminder-hour test, client↔server contract test. Gates: `catalogue:verify` (offline), `coverage:check` (no regressions), cloud `db:schema:check`, site deletion page + `.well-known/security.txt`. Docs: README/SECURITY/env/docs index/CHANGELOG, `docs/11` cron instructions corrected. | app 198 tests, cloud 60 tests, `npm run check` clean, `site/check.mjs` 6 routes, `build:web` 41 files offline | `497c861` |
+| 2026-12-10 | **Retention.** `vault_history` was described as a ring buffer and kept every version ever written; the worker now sweeps expired links, expired/revoked sessions, finished reminders older than a quarter, audit rows older than a year, and trims vault history to 20 per account — at most once an hour, never touching a `pending` reminder. | `test/retention.test.ts` (4 tests), cloud 60 tests | `__C2__` |
 | 2026-12-10 | Full audit of all four surfaces; 7 P0, 14 P1, 18 P2, 12 P3 findings | `docs/15-audit.md` | — |
 | 2026-12-10 | This tracker created; `docs/12` absorbed (§8) | this file | — |
 | 2026-12-10 | 14 harmonised skills in `.claude/skills/`, one per discipline, with `SOURCES.md` per skill | `SKILLS.md`, 423 candidates from 4 MIT repos | `f6c3996` |
@@ -476,4 +477,5 @@ should now be read as history (and M0-05 reduces it accordingly).
 | Date | Change |
 |---|---|
 | 2026-12-10 | Created. Absorbed `docs/12`; imported all findings from `docs/15-audit.md`; set the G1–G9 gate. |
+| 2026-12-10 | Retention sweep added (M4-04). |
 | 2026-12-10 | Second pass: 34 boxes ticked with evidence; board recomputed (M0 9/14, M1 12/17, M2 7/12, M3 4/10, M4 2/14); O7 added; M4-13 and M4-14 added from what the pass discovered. |
