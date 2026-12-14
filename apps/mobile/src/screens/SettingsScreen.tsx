@@ -36,6 +36,7 @@ import { Tappable } from '../components/Tappable';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
 import { MAX_SCHEDULED, REMINDER_HOURS } from '../domain/reminders';
+import { BUNDLED_OBSERVANCES } from '../content/catalogue';
 import { formatMediumDate } from '../utils/dates';
 import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '../constants/links';
 
@@ -491,7 +492,14 @@ export function SettingsScreen() {
           <View style={{ rowGap: theme.spacing.xs, alignItems: 'flex-start' }}>
             <BrandLockup size={30} />
             <Text variant="caption" color="textMuted">
-              Version 0.1.0 · a curated catalogue of 48 observances across 20 countries
+              {/* Counted, not typed: the About card is where a person reads the
+                  catalogue's size, and a number written here by hand is wrong the
+                  day the import runs. */}
+              A curated catalogue of {BUNDLED_OBSERVANCES.length} observances across{' '}
+              {new Set(BUNDLED_OBSERVANCES.flatMap((record) => record.countries)).size}
+              {BUNDLED_OBSERVANCES.some((record) => record.review === 'provisional')
+                ? ` countries, ${BUNDLED_OBSERVANCES.filter((record) => record.review === 'provisional').length} still provisional`
+                : ' countries'}
             </Text>
             <Text variant="caption" color="textMuted">
               mtd.name.ng · {SUPPORT_EMAIL}

@@ -328,7 +328,10 @@ run.
 
 - [ ] **M5-01** (owner O3) Account type decided; if personal, start the 12-tester
       × 14-day clock the day the first build installs.
-- [ ] **M5-02** `app.json`: `version 1.0.0`, `versionCode` owned by EAS
+- [ ] **M5-02** `app.json` version and `versionCode`: the About card no longer
+      states a version at all (it was hardcoded `0.1.0` and would have lied after
+      the first release); it counts the catalogue instead. Version display returns
+      with `expo-constants` in M5-02. `app.json`: `version 1.0.0`, `versionCode` owned by EAS
       `autoIncrement` (already set in `eas.json`).
 - [ ] **M5-03** `eas build --profile production` → signed AAB; upload to internal
       testing.
