@@ -223,12 +223,15 @@ for exactly that.
 3. **The UN index parser is unbuilt.** ~180 international days are the next
    adapter, and it has the same shape as Nager's, which is why the pipeline was
    built generic: `normalise → group → merge → diff`.
-4. **Explore still counts coverage against the curated 20.** `coverageStats` is
-   handed `COUNTRIES`, so the "N / M countries" line will under-report once an
-   import lands. It is a display question with a real decision inside it — is
-   the denominator the curated list, every country with a record, or the 249
-   ISO countries? — and it should be answered before the number is shown to
-   anybody.
+4. **Coverage was already measured against the world, not the seed list.** Going
+   to change the denominator turned up that it is `COUNTRIES_IN_WORLD` (195 UN
+   member states) and has been all along — the register's guess was wrong. The
+   real gap was names: `coverageStats` was handed `COUNTRIES`, so an imported
+   `PL` would have appeared in the per-country list as `PL` while the curated
+   names showed in full. Fixed by handing it `ALL_COUNTRIES` — curated first,
+   imports after. The catalogue test now allows an imported record to name a
+   country the curated list has never heard of, and still refuses to let a
+   *reviewed* record do it.
 
 ---
 

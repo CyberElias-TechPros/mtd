@@ -57,8 +57,17 @@ test('every record cites at least one source, and every source is openable', () 
 test('scope and countries agree with each other', () => {
   for (const observance of BUNDLED_OBSERVANCES) {
     for (const code of observance.countries) {
-      assert.ok(codes.has(code), `${observance.id} names ${code}, which is not in COUNTRIES`);
+      // An imported record may name a country the curated list has never heard
+      // of; what must hold for every record is that the code is a code and that
+      // something can be shown for it -- its name, or the code itself.
+      assert.match(code, /^[A-Z]{2}$/, `${observance.id} names ${code}, which is not an ISO code`);
       assert.ok(countryLabel(code), `${observance.id} names ${code} with no name`);
+      if (observance.review === 'reviewed') {
+        assert.ok(
+          codes.has(code),
+          `${observance.id} is reviewed but names ${code}, which is not in COUNTRIES`,
+        );
+      }
     }
 
     // `countries` means "where this is a public holiday or officially kept",

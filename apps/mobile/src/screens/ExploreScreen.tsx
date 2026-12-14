@@ -23,7 +23,7 @@ import {
   searchIndex,
   type ObservanceCategory,
 } from '../domain/observance';
-import { COUNTRIES, COUNTRY_NAMES } from '../content/catalogue';
+import { ALL_COUNTRIES, COUNTRY_NAMES } from '../content/catalogue';
 import { useToday } from '../hooks/useToday';
 import { useAppNavigation } from '../navigation/types';
 import { useBreakpoint } from '../hooks/useBreakpoint';
@@ -87,7 +87,7 @@ export function ExploreScreen() {
     () => searchIndex(index, query, filter === 'all' ? {} : { categories: [filter] }),
     [index, query, filter],
   );
-  const coverage = React.useMemo(() => coverageStats(observances, COUNTRIES), [observances]);
+  const coverage = React.useMemo(() => coverageStats(observances, ALL_COUNTRIES), [observances]);
 
   React.useEffect(() => {
     setVisible(PAGE_SIZE);

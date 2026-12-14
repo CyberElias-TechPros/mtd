@@ -69,6 +69,16 @@ export const COUNTRY_NAMES: Record<string, string> = Object.fromEntries(
  * be is worse than two letters: `NG` at least sends somebody to a map. A name is
  * added by curating the country, not by guessing it in a script.
  */
+/**
+ * Every country the catalogue can name: the curated list first, then any country
+ * an import brought with it. Used where the question is "what does this code
+ * mean", not "what is shipped by hand".
+ */
+export const ALL_COUNTRIES: Country[] = [
+  ...COUNTRIES,
+  ...IMPORTED_COUNTRIES.filter((imported) => !COUNTRIES.some((country) => country.code === imported.code)),
+];
+
 export function countryLabel(code: string): string {
   return COUNTRY_NAMES[code] ?? code;
 }
