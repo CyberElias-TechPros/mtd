@@ -29,6 +29,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | Wide desktop layout: rail, two columns, calendar split | Built — from 1024 px |
 | A server: sessions, encrypted backup, push/email reminders, review console | Built — `apps/cloud`, opt-in |
 | Import and export a calendar file (`.ics`) | Built — paste a Google/Apple/Outlook export in, write one out |
+| Encrypted backup and restore (web) | Built — passphrase → PBKDF2 → AES-GCM on the device; the server stores base64 it cannot open |
 | Accounts, sync in the app, console UI in the app | Specified, not built |
 
 The app, the server and the pages share one gate, and the pages are also the

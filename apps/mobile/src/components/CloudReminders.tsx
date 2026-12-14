@@ -24,22 +24,37 @@ import {
   cloudAvailable,
   cloudSession,
   deleteCloudAccount,
+  getCloudVault,
+  putCloudVault,
   reconcileCloudReminders,
   requestSignInLink,
   signOutOfCloud,
 } from '../platform/cloud';
 import { cloudRemindersFor } from '../domain/cloudSchedule';
+import { VaultError, openVault, sealVault } from '../platform/vault';
 import type { PersonalDate } from '../domain/personalDate';
 
 type Status = 'checking' | 'signedOut' | 'signedIn' | 'sending' | 'sent' | 'error' | 'unreachable';
 
-export function CloudReminders({ records }: { records: readonly PersonalDate[] }) {
+export function CloudReminders({
+  records,
+  onRestore,
+}: {
+  records: readonly PersonalDate[];
+  /** Writes recovered dates back into the local store. Absent on a read-only host. */
+  onRestore?: (recovered: readonly PersonalDate[]) => Promise<void>;
+}) {
   const theme = useTheme();
   const [status, setStatus] = React.useState<Status>('checking');
   const [email, setEmail] = React.useState('');
   const [accountEmail, setAccountEmail] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [passphrase, setPassphrase] = React.useState('');
+  const [vaultBusy, setVaultBusy] = React.useState(false);
+  const [vaultMessage, setVaultMessage] = React.useState<string | null>(null);
+  const [vaultError, setVaultError] = React.useState<string | null>(null);
+  const [savedAt, setSavedAt] = React.useState<string | null>(null);
 
   /**
    * One place that asks the server who we are, so a retry after an outage is the
@@ -212,6 +227,77 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
     }
   }
 
+  /**
+   * Save the encrypted copy.
+   *
+   * The server is told which version this save started from; if another device
+   * wrote in between, the answer is a 409 rather than a silent overwrite. The
+   * right response to that is not to retry — it is to say so, because the other
+   * copy may hold dates this one does not.
+   */
+  async function backUp() {
+    setVaultBusy(true);
+    setVaultError(null);
+    setVaultMessage(null);
+    try {
+      const sealed = await sealVault(passphrase, records);
+      const current = await getCloudVault();
+      const baseVersion = current.empty ? 0 : current.version;
+      const saved = await putCloudVault(sealed, baseVersion);
+      setSavedAt(new Date().toISOString());
+      setVaultMessage(
+        `Backed up ${records.length} date${records.length === 1 ? '' : 's'} (version ${saved.version}).`,
+      );
+    } catch (cause) {
+      if (cause instanceof CloudError && cause.status === 409) {
+        setVaultError(
+          'Another device saved a newer backup while this one was being written. Nothing was overwritten — reload this screen and decide which copy to keep.',
+        );
+      } else if (cause instanceof VaultError) {
+        setVaultError(cause.message);
+      } else if (cause instanceof CloudError && (cause.status === 413 || cause.status === 401)) {
+        setVaultError(
+          cause.status === 401
+            ? 'The session expired. Sign in again above, then back up.'
+            : 'This account has reached its storage limit.',
+        );
+      } else {
+        setVaultError(cause instanceof Error ? cause.message : 'The backup did not finish.');
+      }
+    } finally {
+      setVaultBusy(false);
+    }
+  }
+
+  /** Open the copy on the server and hand the dates to whoever can store them. */
+  async function restore() {
+    setVaultBusy(true);
+    setVaultError(null);
+    setVaultMessage(null);
+    try {
+      const current = await getCloudVault();
+      if (current.empty) {
+        setVaultError('There is no backup on the server yet.');
+        return;
+      }
+
+      const opened = await openVault(passphrase, current.ciphertext);
+      if (!onRestore) {
+        setVaultError('This screen cannot write dates back. Open the app and restore from Settings.');
+        return;
+      }
+
+      await onRestore(opened.records);
+      setVaultMessage(
+        `Restored ${opened.records.length} date${opened.records.length === 1 ? '' : 's'} from ${opened.savedAt.slice(0, 10)}.`,
+      );
+    } catch (cause) {
+      setVaultError(cause instanceof Error ? cause.message : 'That backup could not be opened.');
+    } finally {
+      setVaultBusy(false);
+    }
+  }
+
   return (
     <View style={{ rowGap: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: theme.spacing.sm }}>
@@ -301,6 +387,50 @@ export function CloudReminders({ records }: { records: readonly PersonalDate[] }
               onPress={() => setConfirmDelete(true)}
             />
           )}
+
+          {/*
+            The backup, which until now was a promise with no button. Its key is
+            derived from this passphrase on this device; the server stores base64
+            it cannot open. The warning is not legal boilerplate — it is the
+            actual consequence, and it is why there is no reset link.
+          */}
+          <TextField
+            label="Backup passphrase"
+            value={passphrase}
+            onChangeText={setPassphrase}
+            placeholder="At least eight characters"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="off"
+            helper="Not your email password. Forget this and the backup cannot be opened by anyone, including us."
+          />
+          <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                label={savedAt ? 'Back up again' : 'Back up'}
+                icon="lock"
+                variant="secondary"
+                fullWidth
+                loading={vaultBusy}
+                disabled={passphrase.trim().length < 8}
+                onPress={() => void backUp()}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Restore"
+                icon="lock-open"
+                variant="ghost"
+                fullWidth
+                disabled={vaultBusy || passphrase.trim().length < 8}
+                onPress={() => void restore()}
+              />
+            </View>
+          </View>
+          {vaultError ? <InlineBanner tone="error" title="Nothing changed" body={vaultError} /> : null}
+          {vaultMessage ? (
+            <InlineBanner tone="success" title={vaultMessage} onDismiss={() => setVaultMessage(null)} />
+          ) : null}
         </>
       ) : null}
 

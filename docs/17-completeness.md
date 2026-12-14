@@ -16,7 +16,7 @@ feature that pretends is a bug.
 |---|---|---|---|
 | 1 | **The catalogue covers 20 of 249 countries** | Anyone outside those 20 — most of the world | The product's promise is "the dates that matter". For a Ghanaian or a Brazilian it is a good birthday list and nothing more. No UI work makes this better; only data does |
 | 2 | **No way in or out of another calendar** — *ICS* | Everyone who already keeps birthdays somewhere | Nobody retypes 40 birthdays to try an app, and nobody stores them in a place they cannot leave. **Built** — see §1 |
-| 3 | **The encrypted backup has no client** | Anyone who turns the account on and expects the backup the settings promise | A server feature with no way to use it is a claim, not a feature |
+| 3 | ~~The encrypted backup has no client~~ **Built** | — | A server feature with no way to use it is a claim, not a feature |
 | 4 | **Reminders have no snooze or "done"** | Everyone, on the day | A reminder you cannot dismiss is a notification you learn to ignore |
 | 5 | **Nobody has run it on a real phone** (owner) | Everyone | Scheduler, channels, permission dialogs and tap targets are the four things code review cannot see |
 
@@ -44,13 +44,19 @@ This is the single largest onboarding change available without data: it turns
 
 ## 2. Next, in order
 
-### A. The vault client (web) — the promise the settings already make
-`src/platform/vault.ts`: passphrase → PBKDF2-SHA256 (600k iterations, 16-byte
-salt) → AES-256-GCM → `PUT /api/vault` with `baseVersion`; `409` means show the
-conflict with the winner's version, never overwrite it. Restore is the reverse.
-The server side exists and is tested; nothing calls it.
-*Done when:* a person can back up, wipe the browser, and restore — with the
-passphrase never leaving the page.
+### A. The vault client — **done**
+`src/platform/vault.ts` + `getCloudVault`/`putCloudVault` + the Settings section.
+PBKDF2-SHA256 (600,000 iterations, 16-byte salt) → AES-256-GCM (12-byte IV), the
+parameters travelling inside the envelope so a future increase never orphans an
+old file. The server's version claim is respected: a `409` is reported as "another
+device saved a newer copy; nothing was overwritten", never silently retried.
+Restore merges through the same `importDates` path as a pasted backup, so it
+cannot duplicate what is already on the device.
+
+Two things this deliberately does not fix: **the passphrase is not recoverable**
+(no escrow, by design — and the field says so), and **Android still has no client**
+(`cloudAvailable()` is false there, and a switch that cannot keep its word is
+worse than no switch).
 
 ### B. Reminder actions: snooze and done
 Android notification actions ("Done", "Snooze 1 day"), a `reminderResponse`

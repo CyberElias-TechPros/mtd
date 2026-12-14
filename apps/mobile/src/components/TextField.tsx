@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { Pressable, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
@@ -18,6 +18,17 @@ export type TextFieldProps = {
   returnKeyType?: 'done' | 'next' | 'search';
   /** Dates and counts use the mono face, as an almanac's tables do. */
   mono?: boolean;
+  /**
+   * A secret — a passphrase.
+   *
+   * Masked, and masked with a way to look: typing a long passphrase blind is how
+   * people end up with a backup nobody can open, and "type it again to be sure"
+   * is a worse answer than a reveal button.
+   */
+  secureTextEntry?: boolean;
+  /** On a secret, the keyboard should not capitalise or autocorrect it. */
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoComplete?: TextInputProps['autoComplete'];
   icon?: React.ComponentProps<typeof MaterialIcons>['name'];
 };
 
@@ -43,9 +54,13 @@ export function TextField({
   returnKeyType,
   mono = false,
   icon,
+  secureTextEntry = false,
+  autoCapitalize,
+  autoComplete,
 }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = React.useState(false);
+  const [revealed, setRevealed] = React.useState(false);
 
   const borderColor = error ? theme.colors.danger : focused ? theme.colors.brand : theme.colors.borderStrong;
 
@@ -91,6 +106,12 @@ export function TextField({
           accessibilityLabel={label}
           accessibilityHint={helper}
           maxFontSizeMultiplier={2}
+          // A secret is masked until asked otherwise; everything else behaves as
+          // it always did, including the platform's own autocapitalisation.
+          secureTextEntry={secureTextEntry && !revealed}
+          autoCapitalize={autoCapitalize ?? (secureTextEntry ? 'none' : undefined)}
+          autoCorrect={secureTextEntry ? false : undefined}
+          autoComplete={autoComplete}
           style={{
             flex: 1,
             minHeight: multiline ? 100 : 50,
@@ -102,6 +123,21 @@ export function TextField({
             textAlignVertical: multiline ? 'top' : 'center',
           }}
         />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setRevealed((previous) => !previous)}
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? 'Hide passphrase' : 'Show passphrase'}
+            hitSlop={10}
+            style={{ padding: 6 }}
+          >
+            <MaterialIcons
+              name={revealed ? 'visibility-off' : 'visibility'}
+              size={18}
+              color={theme.colors.textMuted}
+            />
+          </Pressable>
+        ) : null}
         {maxLength ? (
           <Text variant="mono" color="textDisabled" style={{ marginTop: multiline ? 16 : 0 }}>
             {value.length}/{maxLength}

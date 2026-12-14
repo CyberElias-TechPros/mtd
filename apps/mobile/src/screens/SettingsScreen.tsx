@@ -369,7 +369,14 @@ export function SettingsScreen() {
       <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="Beyond this device" eyebrow="Off until you ask" />
         <Card>
-          <CloudReminders records={records} />
+          <CloudReminders
+            records={records}
+            onRestore={async (recovered) => {
+              // The same merge the paste-an-export path uses: a restore must not
+              // duplicate dates already on this device.
+              await importDates([...recovered]);
+            }}
+          />
         </Card>
       </Reveal>
 

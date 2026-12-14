@@ -114,6 +114,28 @@ export async function signOutOfCloud(): Promise<void> {
   await call('/api/auth/session', { method: 'DELETE' });
 }
 
+/**
+ * The encrypted backup, as the server sees it: an opaque string and a version.
+ *
+ * `get` returning `empty: true, version: 0` is the first-save case, and it is
+ * what `baseVersion: 0` means on the way back. The client never needs to know
+ * what is inside — it could not read it if it tried.
+ */
+export type CloudVault =
+  | { empty: true; version: number }
+  | { empty?: false; ciphertext: string; version: number; updatedAt?: string };
+
+export async function getCloudVault(): Promise<CloudVault> {
+  return call<CloudVault>('/api/vault');
+}
+
+export async function putCloudVault(ciphertext: string, baseVersion: number): Promise<{ version: number }> {
+  return call<{ version: number }>('/api/vault', {
+    method: 'PUT',
+    body: JSON.stringify({ ciphertext, baseVersion }),
+  });
+}
+
 export interface ScheduledReminder {
   fireAt: string;
   label: string;

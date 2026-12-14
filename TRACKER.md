@@ -50,14 +50,14 @@ project's actual position.
 
 | Fact | Value | Verified |
 |---|---|---|
-| App tests | **208 pass** | 2026-12-10, `npm test` |
+| App tests | **217 pass** | 2026-12-10, `npm test` |
 | Server tests | **60 pass** | 2026-12-10, `npm test` |
 | Site check | passes (7 routes, incl. `/dates` and JSON-LD) | 2026-12-10, `node site/scripts/check.mjs` |
 | Catalogue reach | **20/249 countries, 42/365 days** | 2026-12-10, `npm run coverage` |
 | Accessibility (web) | focus visible, headings mapped, Escape + focus trap, Settings in the dock | 2026-12-10, code inspection; axe still M6-02 |
 | Email delivery cadence | **every minute** via `db/cron.sql` (daily Vercel cron is the fallback) | 2026-12-10, `apps/cloud/db/cron.sql`; applied in prod = O7 |
 | Cloud reminder clock | correct in the repository | 2026-12-10, `db/cron.sql` + `worker.ts` |
-| Dark features | vault (no client), push (no client) | 2026-12-10 |
+| Dark features | push (no client) | 2026-12-10 |
 | Docs | counts corrected; `docs/README.md` says which document wins; `docs/16` records how the product is found | 2026-12-10, M0-01…M0-04, M6-11…M6-14 |
 
 **The honest one-line position:** the local app is finished and the server's
@@ -76,7 +76,7 @@ run.
 | **M1** Correctness & security | 5 | 12 | Every P0/P1 in `docs/15-audit.md` is closed with a test |
 | **M2** Accessibility & web polish | 5 | 7 | Keyboard-only pass and axe clean on every surface |
 | **M3** Catalogue reach | 6 | 4 | ≥200 countries, gated coverage, provenance intact |
-| **M4** Server completeness | 11 | 3 | Vault client, deletion, quotas, retention all live |
+| **M4** Server completeness | 10 | 4 | Vault client, deletion, quotas, retention all live |
 | **M5** Android release | 10 | 0 | Signed AAB in Play internal testing with all 12 testers |
 | **M6** Web release QA | 13 | 4 | Lighthouse ≥90/95/95/95 and no soft 404s |
 | **M7** Operations | 8 | 0 | Being down is noticed before a user says so |
@@ -288,7 +288,7 @@ run.
 - [x] **M4-01** (P0-6) `DELETE /api/account`: sessions, magic links, vault +
       history, reminders, push subscriptions, account row, one audit row; clears
       the cookie. *Test:* every table empty for the address afterwards.
-- [ ] **M4-02** Vault client on web: passphrase → PBKDF2-SHA256 → AES-GCM → `PUT`
+- [x] **M4-02** Vault client on web: passphrase → PBKDF2-SHA256 → AES-GCM → `PUT`
       with `baseVersion`; 409 shows both copies and asks. *Done when:* two
       browsers, one passphrase, a conflict is visible and resolvable.
 - [ ] **M4-03** (P3-4) CSP on the cloud deployment, including the console.
@@ -466,6 +466,7 @@ Newest first. Every entry: date, what, evidence, commit.
 
 | Date | What | Evidence | Commit |
 |---|---|---|---|
+| 2026-12-10 | **The vault client** (M4-02): `src/platform/vault.ts` — PBKDF2-SHA256 600k → AES-256-GCM, parameters in the envelope, quota check before upload; Settings backs up and restores, honours the server's version claim (a 409 says so rather than overwriting), and restores through the same merge as a pasted backup. `TextField` gained a real masked field with a reveal, because a passphrase typed blind is a backup nobody can open. | `src/platform/vault.test.ts` (9 tests), app 217 tests | `__C5__` |
 | 2026-12-10 | **iCalendar both ways** (M9-01, pulled forward): `src/domain/ics.ts` writes a calendar any app opens and reads one from Google, Apple or Outlook; folding at 75 octets, RFC escapes, RRULE mapping, events that cannot be read are counted; a past date with no rule becomes yearly, stated in the UI. Settings → Add from a file accepts it; Export offers it. | `src/domain/ics.test.ts` (10 tests), app 208 tests | `618da2e` |
 | 2026-12-10 | `docs/17-completeness.md`: what is still missing, in the order it should be built, by user story. | the document | `618da2e` |
 | 2026-12-10 | **Discovery.** `/dates` generated from the catalogue (48 records × 2027/2028, rule + source each), JSON-LD on all seven pages and in the shell, `llms.txt`, `robots.txt` naming the assistant crawlers, a `<noscript>` that describes the product, and a site check that parses every JSON-LD block. | `npm run dates:check`, `site/check.mjs` 7 routes, `check:web` | `119e902` |
@@ -508,6 +509,7 @@ should now be read as history (and M0-05 reduces it accordingly).
 | Date | Change |
 |---|---|
 | 2026-12-10 | Created. Absorbed `docs/12`; imported all findings from `docs/15-audit.md`; set the G1–G9 gate. |
+| 2026-12-10 | Vault client shipped (M4-02). |
 | 2026-12-10 | ICS shipped (M9-01 → done, moved out of "after 1.0"); `docs/17` added as the ordered gap list. |
 | 2026-12-10 | Discovery pass: M6-11…M6-14, O8, M6-15…M6-17; `docs/16-discovery.md` added. |
 | 2026-12-10 | Retention sweep added (M4-04). |
