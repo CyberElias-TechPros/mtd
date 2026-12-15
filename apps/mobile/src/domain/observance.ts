@@ -359,8 +359,9 @@ export type CoverageStats = {
   /** Countries this build ships metadata for. Not "the countries of the world". */
   countriesKnown: number;
   /**
-   * UN member states, plus observers. Fixed, so the product can say "235 of 249"
-   * instead of the flattering "20 of 20".
+   * The ISO 3166-1 assigned code list's length — the key space, not a count of
+   * sovereign states. It is what lets the product say "243 of 249" instead of the
+   * flattering "20 of 20", and it is data (`content/iso`), not a constant.
    */
   countriesInWorld: number;
   /** Codes a record names that ISO has not assigned (XK, and any typo). */
