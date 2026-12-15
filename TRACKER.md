@@ -502,6 +502,7 @@ Newest first. Every entry: date, what, evidence, commit.
 | 2026-12-10 | Site: 5 static pages, CSP, offline worker, checker in CI | `site/`, `scripts/check-web.mjs` | earlier |
 | 2026-12-10 | Cloud: sessions, magic links, vault, reminders worker, push, review console, 48 tests | `apps/cloud` | earlier |
 | 2026-12-10 | App: 193 tests, tokens gate, Android manifest gate, offline test | `npm run check` | earlier |
+| 2026-12-10 | **Catalogue reach (M3-01).** Nager unreachable, so the two years were computed offline from `python-holidays` (MIT, licence verified in the 0.110 wheel metadata) through the same rule inference and merge: **20 → 235 of 249 countries, 48 → 597 records**, 265 of 365 days carrying a record. Lunar dates dropped (336) rather than approximated; a "fifth weekday" may be absent in a year and the dates page says "Not this year". Fixed in the same pass: the ISO denominator 195 → 249, `coverage.mjs` blind to the generated file, `catalogue:verify` asserting a record shape no generator wrote, and reviewed records not outranking imports on a shared day. M3-05 (virtualise the long lists) and M3-06 (the last 14 codes) added from what it exposed. | `coverage:check` 235 countries / 597 records / 597 sourced / 45 reviewed; `catalogue:verify` 549 generated; `dates:check` 592; app 217, cloud 60, site 7 routes | `68614c5` |
 
 ---
 
@@ -537,3 +538,4 @@ should now be read as history (and M0-05 reduces it accordingly).
 | 2026-12-10 | Discovery pass: M6-11…M6-14, O8, M6-15…M6-17; `docs/16-discovery.md` added. |
 | 2026-12-10 | Retention sweep added (M4-04). |
 | 2026-12-10 | Second pass: 34 boxes ticked with evidence; board recomputed (M0 9/14, M1 12/17, M2 7/12, M3 4/10, M4 2/14); O7 added; M4-13 and M4-14 added from what the pass discovered. |
+| 2026-12-10 | Catalogue reached 235/249 offline (M3-01 done); M3-05 and M3-06 added; baseline raised to 235 countries / 597 records. |
