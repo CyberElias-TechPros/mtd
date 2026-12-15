@@ -8,12 +8,12 @@ two different totals.
 
 ## 1. What is built, today
 
-**Nine screens are built**, all of them real components in
-`apps/mobile/src/screens`: five tabs (Home, Calendar, Explore, My Dates, Ideas)
-and a stack with four routes (Settings, Privacy, System states, Observance
-detail). The tenth destination in the inventory below — onboarding — is **not
-built**, and saying a bare total without that qualifier is what made this
-document contradict itself two paragraphs later.
+**Ten screens are built**, all of them real components in
+`apps/mobile/src/screens`: first run, five tabs (Home, Calendar, Explore, My
+Dates, Ideas) and a stack with four routes (Settings, Privacy, System states,
+Observance detail). Saying a bare total without that qualifier is what made this
+document contradict itself two paragraphs later; the total is now complete for
+the MVP surface, and what remains is depth rather than absence.
 
 | Screen | Where | State |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ document contradict itself two paragraphs later.
 | Settings | Stack | Built: appearance, reminders, export, reset, internal states |
 | Privacy | Stack | Built: the whole policy, offline, rendered from `content/legal.ts` |
 | System states | Stack | Built: offline, stale cache, empty, error, permission |
-| Onboarding | — | **Not built.** Decided next (docs/03 §2). |
+| Onboarding | Before the tabs | Built: three steps — what it keeps, may it notify, where the dates live. Skippable, asked once, permission only on a button press |
 
 Two things are deliberately shallow: search runs over a bundled index rather
 than a server, and Ideas is a fixed list rather than a recommendation feed.
@@ -111,9 +111,41 @@ Rules the shell holds:
 | Notification permission refused | Settings, reminder row | The date still exists; only the notification does not |
 | Date cannot be computed (lunar) | Explore, detail | Listed, not dated; the reason is stated |
 
-## 5. What the web shell would add (not built)
+## 5. The web build, and what it still lacks
 
-Specified, not implemented: a wide Explore with a persistent filter rail, a
-sidebar calendar with a detail column, and an editorial console for reviews.
-Mobile remains the product of record; the web shell is a rendering of the same
-data, not a second product. Conditions for building it are in docs/03 §7.
+**Built.** `https://mtd.name.ng` serves this app: same screens, same components,
+same content, exported with `expo export --platform web`. `/about`, `/privacy`,
+`/terms`, `/support` sit beside it as static pages. The deployment is described
+in docs/08 §0b.
+
+It is the same product rendering the same data, with two honest differences the
+interface states rather than hides:
+
+- the store is the browser's `localStorage`, so Settings says *"in this browser's
+  storage"* and export becomes the only way a copy leaves;
+- reminders report `unsupported`, because a browser cannot deliver one after the
+  tab closes. The row points at the phone app instead of pretending.
+
+**Built: Settings → Beyond this device.** The one section that talks to a
+server (docs/11), and only on the web: an emailed sign-in link, then a button
+that sends the next reminders with the date's name and the time — nothing else —
+so an email arrives when the tab is closed. Turning it off signs out and deletes
+the schedule. On Android the section does not render, because the native client's
+token and encryption work is not done, and a switch that cannot keep its word is
+worse than no switch.
+
+**Built: the wide layout.** From 1024 points the app stops being a phone column
+in a browser. The dock becomes a rail down the left edge (wordmark, today,
+five destinations, Settings); the page's measure opens from 448 to 1024; the
+calendar puts the month and the selected day side by side; Explore keeps a
+persistent filter rail with the catalogue in two columns beside it; My Dates and
+Ideas go to two columns; Home sets the timeline beside what is computed from it.
+Narrow windows keep the phone layout exactly, and resizing swaps live.
+
+The browser's own capabilities are part of that layout, not bolted on: a date
+exports as a **file** and restores from the file picker, an observance **shares**
+its `/observance/:id` link, Explore's search is in the address bar (`?q=…&category=…`,
+`replaceState` so back is not an undo stack), and every route has a title.
+
+Still not built: the editorial console for reviews. Its conditions are in
+docs/03 §7.

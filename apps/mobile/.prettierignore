@@ -1,0 +1,11 @@
+# Build output, not source.
+node_modules
+dist
+.expo
+
+# Machine-written, one JSON object per line. Prettier would expand each object
+# across six lines and break the format that `catalogue:sync`, `coverage.mjs` and
+# `catalogue:verify` read; the generator is the formatter for these three files.
+src/content/catalogue.generated.ts
+src/content/catalogue.countries.ts
+catalogue/generated.json

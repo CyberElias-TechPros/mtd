@@ -1,6 +1,6 @@
 import React, { useSyncExternalStore } from 'react';
-import { Linking, ScrollView, Switch, View } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Linking, Platform, ScrollView, Switch, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   getThemePreference,
@@ -16,7 +16,11 @@ import { BrandLockup } from '../components/BrandMark';
 import { useAppNavigation } from '../navigation/types';
 import { importDates, removeAllDates } from '../data/personalDatesRepository';
 import { buildExport } from '../data/export';
+import { canUseFiles, downloadText, pickTextFile } from '../platform/files';
+import { CloudReminders } from '../components/CloudReminders';
+import { todayISO } from '../domain/occurrence';
 import { parseImport, type ImportOutcome } from '../domain/import';
+import { icsToRecords, looksLikeICS, parseICS, toICS } from '../domain/ics';
 import { TextField } from '../components/TextField';
 import { loadOpenDates } from '../data/appOpens';
 import { describeReminderAction, reminderActionStats } from '../domain/metrics';
@@ -31,7 +35,8 @@ import { Reveal } from '../components/Reveal';
 import { Tappable } from '../components/Tappable';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { useReminders } from '../hooks/useReminders';
-import { MAX_SCHEDULED, REMINDER_HOUR } from '../domain/reminders';
+import { MAX_SCHEDULED, REMINDER_HOURS } from '../domain/reminders';
+import { BUNDLED_OBSERVANCES } from '../content/catalogue';
 import { formatMediumDate } from '../utils/dates';
 import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '../constants/links';
 
@@ -183,6 +188,53 @@ function Group({ children }: { children: React.ReactNode }) {
  * What replaced them is real: an appearance control that persists, a reminder
  * switch with its actual consequence spelled out, and an export you can copy.
  */
+/**
+ * One box, two formats.
+ *
+ * The restore sheet used to take this app's JSON only, which made "move my
+ * birthdays here from my phone's calendar" impossible — the largest reason
+ * somebody would ever need to import at all. A calendar file is detected by its
+ * first line rather than by a file extension, because what arrives is pasted
+ * text; anything that is not a calendar goes through the JSON reader exactly as
+ * before, so no existing path changes behaviour.
+ */
+function readImport(text: string): ImportOutcome {
+  if (!looksLikeICS(text)) return parseImport(text);
+
+  const parsed = parseICS(text);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: parsed.error,
+      records: [],
+      rejected: parsed.skipped,
+      formatVersion: null,
+      exportedAt: null,
+      truncated: false,
+    };
+  }
+
+  const records = icsToRecords(parsed.events);
+  return {
+    ok: records.length > 0,
+    error:
+      records.length > 0
+        ? null
+        : 'No dates could be read from that calendar. Every event needs a date and a name.',
+    records,
+    rejected: parsed.skipped,
+    formatVersion: null,
+    exportedAt: null,
+    truncated: false,
+  };
+}
+
+/** "09:00 · Morning", from the one list of offered hours. */
+function hourLabel(hour: number): string {
+  const option = REMINDER_HOURS.find((entry) => entry.hour === hour);
+  return option ? `${option.label} · ${option.detail}` : `${String(hour).padStart(2, '0')}:00`;
+}
+
 export function SettingsScreen() {
   const theme = useTheme();
   const navigation = useAppNavigation();
@@ -191,14 +243,18 @@ export function SettingsScreen() {
   const { records } = usePersonalDates();
   const preference = useSyncExternalStore(subscribeThemePreference, getThemePreference, getThemePreference);
 
+  const [hourOpen, setHourOpen] = React.useState(false);
   const [exportOpen, setExportOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importText, setImportText] = React.useState('');
   const [importPreview, setImportPreview] = React.useState<ImportOutcome | null>(null);
   const [importing, setImporting] = React.useState(false);
   const [importResult, setImportResult] = React.useState<string | null>(null);
+  const [savedAs, setSavedAs] = React.useState<string | null>(null);
+  const files = canUseFiles();
   const [openDates, setOpenDates] = React.useState<string[]>([]);
   const [confirmWipe, setConfirmWipe] = React.useState(false);
+  const [wipeError, setWipeError] = React.useState<string | null>(null);
   const [wiping, setWiping] = React.useState(false);
 
   React.useEffect(() => {
@@ -227,7 +283,7 @@ export function SettingsScreen() {
         ? 'On, but no date has a reminder set. Open a date to add one.'
         : 'On, but no dates fall inside the reminder window.';
     const next = reminders.nextFireDate
-      ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(REMINDER_HOUR).padStart(2, '0')}:00`
+      ? ` · next ${formatMediumDate(reminders.nextFireDate)} at ${String(reminders.hour).padStart(2, '0')}:00`
       : '';
     return `${reminders.scheduled} reminder${reminders.scheduled === 1 ? '' : 's'} scheduled${next}`;
   })();
@@ -268,15 +324,12 @@ export function SettingsScreen() {
           <Row
             icon="schedule"
             label="Reminder time"
-            detail={`${String(REMINDER_HOUR).padStart(2, '0')}:00 local time, on the day the lead time lands`}
+            detail={`${hourLabel(reminders.hour)} — local time, on the day the lead time lands`}
+            onPress={() => setHourOpen(true)}
             accent="teal"
-          />
-          <Row
-            icon="event-busy"
-            label="Observance nudges"
-            detail="Not built — arrives with the observance index. No daily pings for their own sake."
-            disabled
-            trailing={<Chip label="Later" variant="neutral" size="sm" />}
+            trailing={
+              <Chip label={String(reminders.hour).padStart(2, '0') + ':00'} variant="neutral" size="sm" />
+            }
           />
         </Group>
 
@@ -315,24 +368,45 @@ export function SettingsScreen() {
       </Reveal>
 
       <Reveal index={2} style={{ marginTop: theme.spacing.xl }}>
+        <SectionHeader title="Beyond this device" eyebrow="Off until you ask" />
+        <Card>
+          <CloudReminders
+            records={records}
+            onRestore={async (recovered) => {
+              // The same merge the paste-an-export path uses: a restore must not
+              // duplicate dates already on this device.
+              await importDates([...recovered]);
+            }}
+          />
+        </Card>
+      </Reveal>
+
+      <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="Your data" eyebrow="On this device, and nowhere else" />
         <Group>
           <Row
             icon="phone-iphone"
             label="Where my dates live"
-            detail="A database on this device only"
+            detail={
+              Platform.OS === 'web'
+                ? 'In this browser’s storage — export a copy if it matters'
+                : 'A database on this device only'
+            }
             accent="teal"
           />
           <Row
             icon="download"
             label="Export my dates"
             detail={`JSON · ${records.length} date${records.length === 1 ? '' : 's'} · yours to keep`}
-            onPress={() => setExportOpen(true)}
+            onPress={() => {
+              setSavedAs(null);
+              setExportOpen(true);
+            }}
             accent="gold"
           />
           <Row
             icon="restore"
-            label="Restore from a backup"
+            label="Add from a file or backup"
             detail="Paste an export to bring your dates back. It only adds — never overwrites"
             onPress={() => {
               setImportResult(null);
@@ -342,16 +416,53 @@ export function SettingsScreen() {
             accent="teal"
           />
           <Row
-            icon="cloud-off"
-            label="Accounts and sync"
-            detail="Not built, and not planned before the local app is finished"
-            disabled
-            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
+            icon="delete-outline"
+            label="Delete everything on this device"
+            detail="Your dates and their reminders. The catalogue and your settings stay."
+            onPress={() => {
+              setWipeError(null);
+              setConfirmWipe(true);
+            }}
+            accent="rose"
           />
         </Group>
+
+        {confirmWipe ? (
+          <Card variant="quiet" style={{ rowGap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
+            <InlineBanner
+              tone="error"
+              title="Delete every personal date?"
+              body="This empties the local store and cancels their reminders. The catalogue and your settings stay. It cannot be undone — export first if it matters."
+            />
+            {wipeError ? <InlineBanner tone="error" title="Nothing was deleted" body={wipeError} /> : null}
+            <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
+              <Button
+                label="Delete all dates"
+                variant="destructive"
+                loading={wiping}
+                onPress={async () => {
+                  setWiping(true);
+                  setWipeError(null);
+                  try {
+                    await removeAllDates();
+                    setConfirmWipe(false);
+                  } catch (cause) {
+                    // The store refused: a locked database, a full disk. Saying so is
+                    // the point — a delete button that silently does nothing is worse
+                    // than one that fails loudly and says why.
+                    setWipeError(cause instanceof Error ? cause.message : 'The dates could not be removed.');
+                  } finally {
+                    setWiping(false);
+                  }
+                }}
+              />
+              <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
+            </View>
+          </Card>
+        ) : null}
       </Reveal>
 
-      <Reveal index={3} style={{ marginTop: theme.spacing.xl }}>
+      <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
         <SectionHeader title="About" eyebrow="What this is" />
         <Group>
           <Row
@@ -381,7 +492,14 @@ export function SettingsScreen() {
           <View style={{ rowGap: theme.spacing.xs, alignItems: 'flex-start' }}>
             <BrandLockup size={30} />
             <Text variant="caption" color="textMuted">
-              Version 0.1.0 · a curated catalogue of 48 observances across 20 countries
+              {/* Counted, not typed: the About card is where a person reads the
+                  catalogue's size, and a number written here by hand is wrong the
+                  day the import runs. */}
+              A curated catalogue of {BUNDLED_OBSERVANCES.length} observances across{' '}
+              {new Set(BUNDLED_OBSERVANCES.flatMap((record) => record.countries)).size}
+              {BUNDLED_OBSERVANCES.some((record) => record.review === 'provisional')
+                ? ` countries, ${BUNDLED_OBSERVANCES.filter((record) => record.review === 'provisional').length} still provisional`
+                : ' countries'}
             </Text>
             <Text variant="caption" color="textMuted">
               mtd.name.ng · {SUPPORT_EMAIL}
@@ -395,84 +513,78 @@ export function SettingsScreen() {
         </Card>
       </Reveal>
 
-      <Reveal index={4} style={{ marginTop: theme.spacing.xl }}>
-        <SectionHeader title="Internal" eyebrow="For testing this build" />
-        <Group>
-          <Row
-            icon="tune"
-            label="System and edge states"
-            detail="Offline, empty, error and permission states, live"
-            onPress={() => navigation.navigate('SystemStates')}
-          />
-          <Row
-            icon="insights"
-            label="Reminder to action"
-            detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
-            accent="teal"
-          />
-          <Row
-            icon="fact-check"
-            label="Content review log"
-            detail="Editorial console — not built"
-            disabled
-            trailing={<Chip label="Not built" variant="neutral" size="sm" />}
-          />
-        </Group>
+      {/*
+        Build-time diagnostics, not a feature. This sat in the shipped app under a
+        heading that read "For testing this build" — which is an admission, on the
+        Settings screen, that the product was still being built. Metro strips the
+        whole block from a release bundle because `__DEV__` is a compile-time
+        constant there.
+      */}
+      {__DEV__ ? (
+        <Reveal index={5} style={{ marginTop: theme.spacing.xl }}>
+          <SectionHeader title="Internal" eyebrow="For testing this build" />
+          <Group>
+            <Row
+              icon="tune"
+              label="System and edge states"
+              detail="Offline, empty, error and permission states, live"
+              onPress={() => navigation.navigate('SystemStates')}
+            />
+            <Row
+              icon="insights"
+              label="Reminder to action"
+              detail={`${describeReminderAction(reminderAction)} · counted on this device only`}
+              accent="teal"
+            />
+            <Row
+              icon="fact-check"
+              label="Content review log"
+              detail="Editorial console — not built"
+              disabled
+              trailing={<Chip label="Not built" variant="neutral" size="sm" />}
+            />
+          </Group>
 
-        <Text
-          variant="caption"
-          color="textMuted"
-          style={{ paddingHorizontal: theme.spacing.xs, marginTop: theme.spacing.xs }}
-        >
-          The one metric this product is judged on: of the reminders that came due in the last{' '}
-          {reminderAction.windowDays} days, how many led to the app being opened on the day. Computed from{' '}
-          {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no device
-          id, nothing sent.
-        </Text>
-
-        <View style={{ marginTop: theme.spacing.md }}>
-          {confirmWipe ? (
-            <Card variant="quiet" style={{ rowGap: theme.spacing.sm }}>
-              <InlineBanner
-                tone="error"
-                title="Delete every personal date?"
-                body="This empties the local store and cancels their reminders. The catalogue and your settings stay. It cannot be undone."
-              />
-              <View style={{ flexDirection: 'row', columnGap: theme.spacing.xs }}>
-                <Button
-                  label="Delete all dates"
-                  variant="destructive"
-                  loading={wiping}
-                  onPress={async () => {
-                    setWiping(true);
-                    try {
-                      await removeAllDates();
-                      setConfirmWipe(false);
-                    } finally {
-                      setWiping(false);
-                    }
-                  }}
-                />
-                <Button label="Cancel" variant="ghost" onPress={() => setConfirmWipe(false)} />
-              </View>
-            </Card>
-          ) : (
-            <Group>
-              <Row
-                icon="delete-outline"
-                label="Delete all personal dates"
-                detail="Empties the local store so you can see the first-run state"
-                onPress={() => setConfirmWipe(true)}
-                accent="rose"
-              />
-            </Group>
-          )}
-        </View>
-      </Reveal>
+          <Text
+            variant="caption"
+            color="textMuted"
+            style={{ paddingHorizontal: theme.spacing.xs, marginTop: theme.spacing.xs }}
+          >
+            The one metric this product is judged on: of the reminders that came due in the last{' '}
+            {reminderAction.windowDays} days, how many led to the app being opened on the day. Computed from{' '}
+            {openDates.length} stored open date{openDates.length === 1 ? '' : 's'} — no timestamps, no device
+            id, nothing sent.
+          </Text>
+        </Reveal>
+      ) : null}
 
       <Text variant="mono" color="textDisabled" align="center" style={{ marginTop: theme.spacing.xl }}>
         MARK THE DATE · 0.1.0
       </Text>
+
+      <Sheet
+        visible={hourOpen}
+        onClose={() => setHourOpen(false)}
+        title="When should a reminder arrive?"
+        subtitle="On the day the lead time lands, in your local time."
+        footer={<Button label="Done" onPress={() => setHourOpen(false)} fullWidth />}
+      >
+        <View style={{ rowGap: theme.spacing.xs }}>
+          {REMINDER_HOURS.map((option) => (
+            <Row
+              key={option.hour}
+              icon={reminders.hour === option.hour ? 'radio-button-checked' : 'radio-button-unchecked'}
+              label={`${option.label} · ${option.detail}`}
+              detail={option.hour === reminders.hour ? 'This is when reminders arrive' : undefined}
+              accent={reminders.hour === option.hour ? 'teal' : 'ember'}
+              onPress={() => {
+                void reminders.setHour(option.hour);
+                setHourOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
 
       <Sheet
         visible={exportOpen}
@@ -482,9 +594,47 @@ export function SettingsScreen() {
         footer={<Button label="Done" onPress={() => setExportOpen(false)} fullWidth />}
       >
         <Text variant="callout" color="textSecondary">
-          Nothing here was ever sent to a server, so this block is the whole of it. Press and hold to copy. It
-          is also the file Restore reads, and the same instructions live at {SITE_URL}.
+          Nothing here was ever sent to a server, so this is the whole of it.{' '}
+          {files ? 'Save it as a file, or copy the block below.' : 'Press and hold to copy.'} It is also what
+          Add from a file reads, and the same instructions live at {SITE_URL}. A calendar file can be pasted
+          into the same box, which is how birthdays arrive from another app.
         </Text>
+        <InlineBanner
+          tone="warning"
+          title="This file is not encrypted"
+          body="It is plain text: anyone who opens it can read every name, date and note. Keep it somewhere you would keep a diary — not in a shared folder or a chat."
+        />
+
+        {files ? (
+          <Button
+            label={savedAs ? 'Saved to your downloads' : 'Save a copy as a file'}
+            icon={savedAs ? 'check' : 'download'}
+            fullWidth
+            onPress={() => {
+              void downloadText(`mark-the-date-${todayISO()}.json`, exportText).then(() =>
+                setSavedAs('saved'),
+              );
+            }}
+          />
+        ) : null}
+        {/*
+          The other direction. The JSON is this app's own format — the backup —
+          and a calendar file is what every other app on the phone can actually
+          open. Two buttons, because they answer two different questions:
+          "keep my data" and "let me leave".
+        */}
+        <Button
+          label="Add these to another calendar"
+          variant="secondary"
+          icon="calendar-today"
+          fullWidth
+          onPress={() => void downloadText(`mark-the-date-${todayISO()}.ics`, toICS(records))}
+        />
+        <Text variant="caption" color="textMuted" style={{ paddingHorizontal: theme.spacing.xs }}>
+          An .ics file opens in Google Calendar, Apple Calendar and Outlook. Birthdays repeat yearly;
+          reminders are left to whichever app you import it into, so nothing arrives twice.
+        </Text>
+
         <Card variant="quiet" padded>
           <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
             <Text variant="mono" selectable style={{ color: theme.colors.textPrimary, lineHeight: 18 }}>
@@ -493,16 +643,16 @@ export function SettingsScreen() {
           </ScrollView>
         </Card>
         <Text variant="caption" color="textMuted">
-          A share sheet arrives with the web shell. A copyable block works on every platform, including this
-          preview — and it is the same block Settings → Restore reads back.
+          A copyable block works on every platform — and it is the same block Settings → Add from a file reads
+          back, which is how a copy travels between this browser and a phone.
         </Text>
       </Sheet>
 
       <Sheet
         visible={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Restore from a backup"
-        subtitle="Paste an export. Nothing is replaced or deleted."
+        title="Add from a file"
+        subtitle="Paste a backup from this app, or a calendar file from any other. Nothing is replaced or deleted."
         footer={
           importPreview?.ok ? (
             <Button
@@ -543,16 +693,34 @@ export function SettingsScreen() {
               fullWidth
               onPress={() => {
                 setImportResult(null);
-                setImportPreview(parseImport(importText));
+                setImportPreview(readImport(importText));
               }}
             />
           )
         }
       >
         <Text variant="callout" color="textSecondary">
-          Open Export, copy the whole block, then paste it here. Restoring adds dates that are missing and
-          skips the ones you already have, so it is safe to run twice.
+          {files
+            ? 'Choose the file you saved, or paste the block. Restoring adds dates that are missing and skips the ones you already have, so it is safe to run twice.'
+            : 'Open Export, copy the whole block, then paste it here. Restoring adds dates that are missing and skips the ones you already have, so it is safe to run twice.'}
         </Text>
+
+        {files ? (
+          <Button
+            label="Choose a file"
+            icon="upload-file"
+            variant="secondary"
+            fullWidth
+            onPress={() => {
+              void pickTextFile().then((text) => {
+                if (text === null) return;
+                setImportText(text);
+                setImportPreview(readImport(text));
+                setImportResult(null);
+              });
+            }}
+          />
+        ) : null}
 
         <TextField
           label="Backup JSON"
@@ -571,7 +739,7 @@ export function SettingsScreen() {
         {importPreview?.ok ? (
           <InlineBanner
             tone={importPreview.rejected > 0 ? 'warning' : 'success'}
-            title={`${importPreview.records.length} date${importPreview.records.length === 1 ? '' : 's'} ready to restore`}
+            title={`${importPreview.records.length} date${importPreview.records.length === 1 ? '' : 's'} ready to add`}
             body={[
               importPreview.rejected > 0
                 ? `${importPreview.rejected} entr${importPreview.rejected === 1 ? 'y' : 'ies'} could not be read and will be skipped.`

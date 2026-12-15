@@ -12,11 +12,12 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { stops } from '../utils/gradient';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type SheetProps = {
   visible: boolean;
@@ -50,6 +51,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
   const progress = React.useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = React.useState(visible);
   const titleRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
+  const panelRef = React.useRef<React.ComponentRef<typeof View> | null>(null);
 
   /**
    * Move the screen reader into the sheet when it appears.
@@ -60,18 +62,81 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
    * right landing place: it says what the sheet is for before its controls.
    */
   const focusTitle = React.useCallback(() => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : undefined;
-    if (node === undefined || node === null) return;
     // A frame after `onShow`, because the modal is still laying out.
-    setTimeout(() => AccessibilityInfo.setAccessibilityFocus(node), 120);
+    setTimeout(() => {
+      const node = titleRef.current;
+      if (!node) return;
+
+      if (Platform.OS === 'web') {
+        // react-native-web's `findNodeHandle` is a function whose entire body is
+        // `throw new Error('findNodeHandle is not supported on web')`, and
+        // `onShow` is no place to throw from: the error escapes as an unhandled
+        // render error and unmounts the whole tree, so every screen with a sheet
+        // went blank in the browser. On the web the ref already *is* the element,
+        // so it is focused directly — same intent, one less abstraction.
+        (node as unknown as { focus?: () => void }).focus?.();
+        return;
+      }
+
+      const handle = findNodeHandle(node);
+      if (handle != null) AccessibilityInfo.setAccessibilityFocus(handle);
+    }, 120);
   }, []);
+
+  /**
+   * The keyboard half of a modal, on the web.
+   *
+   * Escape closes — the gesture every dialog has had for thirty years — and Tab
+   * stays inside the panel instead of walking into the screen behind it, which on
+   * a sheet holding "Delete every personal date" means a keyboard user could tab
+   * from the confirmation straight into the page underneath it and lose the
+   * dialog without noticing.
+   *
+   * Guarded on `document` so the native bundles compile this file without a DOM.
+   */
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const panel = panelRef.current as unknown as HTMLElement | null;
+      if (!panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button, a[href], input, textarea, select, [role="button"], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute('disabled') && element.offsetParent !== null);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active ? panel.contains(active) : false;
+      if (event.shiftKey && (!inside || active === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (!inside || active === last)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
 
   React.useEffect(() => {
     if (visible) {
       setMounted(true);
       const animation = Animated.spring(progress, {
         toValue: 1,
-        useNativeDriver: true,
+        useNativeDriver: NATIVE_DRIVER,
         damping: theme.springs.enter.damping,
         stiffness: theme.springs.enter.stiffness,
         mass: theme.springs.enter.mass,
@@ -83,7 +148,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
     const animation = Animated.timing(progress, {
       toValue: 0,
       duration: theme.reduceMotion ? theme.motion.micro : theme.motion.exit,
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     });
     animation.start(({ finished }) => {
       if (finished) setMounted(false);
@@ -134,6 +199,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
           keyboardVerticalOffset={0}
         >
           <Animated.View
+            ref={panelRef}
             accessibilityViewIsModal
             style={{
               backgroundColor: theme.colors.surfaceRaised,
@@ -175,7 +241,14 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: S
               }}
             >
               <View style={{ flex: 1, rowGap: 2 }}>
-                <View ref={titleRef} accessible accessibilityRole="header">
+                <View
+                  ref={titleRef}
+                  accessible
+                  accessibilityRole="header"
+                  // Only on the web, and only so `focus()` above has something to
+                  // land on: a div is not focusable unless it is told it can be.
+                  {...(Platform.OS === 'web' ? ({ tabIndex: -1 } as Record<string, unknown>) : {})}
+                >
                   <Text variant="h2">{title}</Text>
                 </View>
                 {subtitle ? (

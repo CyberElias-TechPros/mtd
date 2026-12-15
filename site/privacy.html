@@ -22,6 +22,50 @@
     <meta property="og:image" content="https://mtd.name.ng/icon-1024.png" />
     <meta name="theme-color" content="#FDF8F4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12100F" media="(prefers-color-scheme: dark)" />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="author" content="Mark The Date" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="A plain-text summary for language models" />
+    <meta name="twitter:image" content="https://mtd.name.ng/og.png" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "PrivacyPolicy",
+  "name": "Privacy policy",
+  "url": "https://mtd.name.ng/privacy",
+  "inLanguage": "en-GB",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Mark The Date",
+    "url": "https://mtd.name.ng/"
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Mark The Date",
+      "item": "https://mtd.name.ng/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Privacy",
+      "item": "https://mtd.name.ng/privacy"
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -44,7 +88,9 @@
           </span>
         </a>
         <nav class="nav" aria-label="Primary">
-          <a href="/">Home</a>
+          <a class="nav-cta" href="/">Open the app</a>
+          <a href="/about">About</a>
+          <a href="/dates">Dates</a>
           <a href="/privacy" aria-current="page">Privacy</a>
           <a href="/support">Support</a>
           <a href="/terms">Terms</a>
@@ -205,7 +251,38 @@
               your own data. The app does not do it, and cannot.
             </p>
 
-            <h2 id="control">6. Your controls</h2>
+            <h2 id="optional">6. Two things you can switch on, and what they send</h2>
+            <p>
+              Everything above describes the default, and the default is nothing. There is also an
+              optional server at <code>api.mtd.name.ng</code>, and until you switch one of the
+              following on yourself, the app has never made a request to it.
+            </p>
+            <ul>
+              <li>
+                <strong>Reminders by email or notification.</strong> You sign in with a link sent to
+                your address — there is no password. The server stores the address, the time a
+                reminder is due, and the label you typed for it, if you typed one. It stores nothing
+                else about the date: not its kind, its relationship, its note or whether it repeats.
+              </li>
+              <li>
+                <strong>A backup that stays encrypted.</strong> The app encrypts the whole of your
+                dates with a passphrase you choose, on your device, before sending anything. The
+                server holds the result and cannot open it: the key is derived from your passphrase
+                and never leaves the device, so a copy of the database is useless to anyone who
+                takes it — including us.
+              </li>
+              <li>
+                Neither service carries analytics, advertising, a device fingerprint or a third-party
+                script. There is no code for any of it in the app or on the server.
+              </li>
+            </ul>
+            <p class="note">
+              Both are off by default, both are turned off and deleted from Settings, and deleting
+              your account deletes the encrypted file and every reminder at once — not on a schedule,
+              immediately.
+            </p>
+
+            <h2 id="control">7. Your controls</h2>
             <ul>
               <li>
                 <strong>Export.</strong> Settings → Export my dates writes a readable JSON copy of
@@ -229,14 +306,14 @@
               request to wait for. That is the point of the design, not a loophole in it.
             </p>
 
-            <h2 id="children">7. Children</h2>
+            <h2 id="children">8. Children</h2>
             <p>
               The app is not directed at children under 13, and it collects no personal data from
               anyone, of any age. A child using it would be storing dates on their own phone, exactly
               as an adult would.
             </p>
 
-            <h2 id="email">8. If you email us</h2>
+            <h2 id="email">9. If you email us</h2>
             <p>
               Writing to <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> is the only way
               we receive personal data, and it is voluntary. We get your email address, your message,
@@ -246,22 +323,25 @@
               resolved, then deleted. Ask us to delete it sooner and we will.
             </p>
 
-            <h2 id="website">9. This website</h2>
+            <h2 id="website">10. This website</h2>
             <p>
-              mtd.name.ng is four static pages. They load one stylesheet and a few images from this
-              domain. There is no JavaScript, no cookie, no analytics script, no embedded font, no
-              third-party request of any kind — and a
-              <code>Content-Security-Policy</code> response header forbids all of them, so the claim
-              is enforced rather than promised. You can check it in your browser's network tab.
+              mtd.name.ng is the app itself, running in your browser, with this policy, the terms
+              and the support page beside it. This page is plain HTML: one stylesheet and a few
+              images from this domain, no JavaScript, no cookie, no analytics script, no embedded
+              third-party font. The app is JavaScript, and it too loads everything — script, fonts,
+              icons — from this domain and nowhere else. A <code>Content-Security-Policy</code>
+              response header enforces that, so the claim is checkable rather than promised: the
+              only address either half may contact is api.mtd.name.ng, and only for the two features
+              in section 6. Until you switch one on, no request is made at all.
             </p>
             <p>
-              Our hosting provider records standard web-server logs — IP address, user agent, path,
-              timestamp — to serve the pages, keep the service running and stop abuse. We do not use
-              them to build a profile, and we do not combine them with anything. They are kept for the
-              short period the host retains them and then discarded.
+              Our hosting providers — Cloudflare in front of Vercel for the pages, Vercel for the
+              API — record standard web-server logs: IP address, user agent, path, timestamp. They
+              serve the pages, keep the service running and stop abuse. Neither is asked to build a
+              profile, and the logs are not combined with anything or handed on.
             </p>
 
-            <h2 id="changes">10. Changes to this policy</h2>
+            <h2 id="changes">11. Changes to this policy</h2>
             <p>
               If the app ever gains a feature that changes any of the above — an account, a sync, a
               crash reporter — this page changes before that feature ships, with a new version number
@@ -269,7 +349,7 @@
               quietly widen a policy that says "nothing".
             </p>
 
-            <h2 id="contact">11. Contact</h2>
+            <h2 id="contact">12. Contact</h2>
             <p>
               <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a> — for privacy questions,
               data requests, corrections to an observance, or anything else. If you are unhappy with
@@ -290,12 +370,15 @@
     <footer>
       <div class="wrap">
         <div class="footer-links">
+          <a href="/">Open the app</a>
+          <a href="/about">About</a>
+          <a href="/dates">Dates</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/support">Support</a>
           <a href="mailto:support@mtd.name.ng">support@mtd.name.ng</a>
         </div>
-        <p class="footer-note">No cookies · no scripts · no analytics · © 2026 Mark The Date</p>
+        <p class="footer-note">No cookies · no tracking scripts · no analytics · © 2026 Mark The Date</p>
       </div>
     </footer>
   </body>

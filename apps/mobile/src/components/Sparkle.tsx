@@ -1,6 +1,7 @@
 import React from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type SparkleProps = {
   /** Increment to fire a burst. 0 (the initial value) never fires. */
@@ -33,7 +34,7 @@ export function Sparkle({ burst, size = 220 }: SparkleProps) {
       toValue: 1,
       duration: 760,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     }).start();
   }, [burst, progress, theme.reduceMotion]);
 

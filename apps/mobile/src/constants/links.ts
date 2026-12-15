@@ -8,6 +8,7 @@
 export const SITE_URL = 'https://mtd.name.ng';
 
 /** The store listing's required privacy-policy URL, and the app's own copy of it. */
+export const ABOUT_URL = `${SITE_URL}/about`;
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
 
 export const TERMS_URL = `${SITE_URL}/terms`;

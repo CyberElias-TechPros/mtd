@@ -15,12 +15,28 @@ import {
   BUNDLED_OBSERVANCES,
   CATALOGUE_VERSION,
   COUNTRIES,
-  COUNTRY_NAMES,
+  countryLabel,
 } from './catalogue.ts';
-import { coverageStats, occurrenceInYear } from '../domain/observance.ts';
+import { coverageStats, occurrenceInYear, type Observance } from '../domain/observance.ts';
+import { ISO_3166_1_CODES, ISO_3166_1_COUNT } from './iso.ts';
 
 /** Every host a source may point at. Anything else is a link nobody checked. */
-const ALLOWED_HOSTS = ['www.un.org', 'www.who.int', 'www.unesco.org', 'www.fao.org', 'en.wikipedia.org'];
+/**
+ * Where a record may point.
+ *
+ * The first five are primary or encyclopaedic sources a person reads. `github.com`
+ * is there for the imported half, which is computed from a library whose rules
+ * live in its repository (python-holidays, MIT) — the code *is* the source, and
+ * pretending otherwise would mean citing a page that does not state the date.
+ */
+const ALLOWED_HOSTS = [
+  'www.un.org',
+  'www.who.int',
+  'www.unesco.org',
+  'www.fao.org',
+  'en.wikipedia.org',
+  'github.com',
+];
 
 const codes = new Set(COUNTRIES.map((country) => country.code));
 
@@ -57,8 +73,17 @@ test('every record cites at least one source, and every source is openable', () 
 test('scope and countries agree with each other', () => {
   for (const observance of BUNDLED_OBSERVANCES) {
     for (const code of observance.countries) {
-      assert.ok(codes.has(code), `${observance.id} names ${code}, which is not in COUNTRIES`);
-      assert.ok(COUNTRY_NAMES[code], `${observance.id} names ${code} with no name`);
+      // An imported record may name a country the curated list has never heard
+      // of; what must hold for every record is that the code is a code and that
+      // something can be shown for it -- its name, or the code itself.
+      assert.match(code, /^[A-Z]{2}$/, `${observance.id} names ${code}, which is not an ISO code`);
+      assert.ok(countryLabel(code), `${observance.id} names ${code} with no name`);
+      if (observance.review === 'reviewed') {
+        assert.ok(
+          codes.has(code),
+          `${observance.id} is reviewed but names ${code}, which is not in COUNTRIES`,
+        );
+      }
     }
 
     // `countries` means "where this is a public holiday or officially kept",
@@ -80,6 +105,12 @@ test('every computable rule resolves for the next five years', () => {
 
     for (let year = 2026; year <= 2030; year += 1) {
       const date = occurrenceInYear(observance.dateRule, year);
+
+      // A fifth weekday does not exist every year ("last Friday of April" is
+      // fine; "the fifth Friday" is not). Such a record genuinely has no date
+      // that year, and the app skips it rather than inventing one.
+      if (!date && observance.dateRule.kind === 'nth-weekday' && observance.dateRule.nth === 5) continue;
+
       assert.ok(date, `${observance.id} has no date in ${year}`);
       assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
       assert.ok(date.startsWith(String(year)), `${observance.id} returned ${date} for ${year}`);
@@ -101,9 +132,9 @@ test('coverage is honest about the world, not just about the bundle', () => {
 
   assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
   assert.equal(stats.reviewed + stats.provisional, stats.total);
-  assert.equal(stats.countriesInWorld, 195);
-  assert.ok(stats.shareOfWorld > 0.05, 'the bundle covers something');
-  assert.ok(stats.shareOfWorld < 0.2, 'and it does not claim the world');
+  assert.equal(stats.countriesInWorld, ISO_3166_1_COUNT);
+  assert.ok(stats.shareOfWorld > 0.5, 'the bundle covers most of the world');
+  assert.ok(stats.shareOfWorld < 1, 'and it still does not claim all of it');
   assert.ok(stats.unsupportedRules >= 1, 'lunar records are counted, not hidden');
   assert.ok(
     stats.byCountry.every((entry) => entry.count >= 1),
@@ -121,4 +152,40 @@ test('ideas offer a no-cost option and stay separate from dates', () => {
     assert.ok(idea.detail.length >= 30, `${idea.id} is a slogan, not an idea`);
     assert.ok(['low', 'medium', 'high'].includes(idea.effort));
   }
+});
+
+test('the key space is the ISO list, and the catalogue can only use it', () => {
+  // The denominator used to be a literal in three files (249 in the scripts, 195
+  // in the app). It is now a list in the repository, so it can be read, diffed
+  // and checked — and this is the check.
+  assert.equal(ISO_3166_1_COUNT, ISO_3166_1_CODES.length);
+  assert.equal(new Set(ISO_3166_1_CODES).size, ISO_3166_1_CODES.length, 'a duplicate code');
+  assert.equal(ISO_3166_1_COUNT, 249, 'ISO 3166-1 has had 249 assigned codes since 2021');
+  for (const code of ISO_3166_1_CODES) assert.match(code, /^[A-Z]{2}$/);
+
+  const codes = new Set(BUNDLED_OBSERVANCES.flatMap((o) => o.countries));
+  const iso = new Set<string>(ISO_3166_1_CODES);
+  const outside = [...codes].filter((code) => !iso.has(code));
+  assert.deepEqual(
+    outside,
+    ['XK'],
+    'only Kosovo sits outside the list: ISO has not assigned it a code, and a record for it is still a record',
+  );
+});
+
+test('a code outside the ISO list is reported, not counted as a country', () => {
+  const stats = coverageStats(BUNDLED_OBSERVANCES, COUNTRIES);
+  assert.deepEqual(stats.countriesOutsideIso, ['XK']);
+  assert.ok(
+    stats.countriesCovered <= ISO_3166_1_COUNT,
+    'a record naming XK must not push the numerator past 249',
+  );
+
+  // And a typo looks like Kosovo, so the same channel reports it.
+  const first = BUNDLED_OBSERVANCES[0];
+  assert.ok(first);
+  const withTypo: Observance[] = [...BUNDLED_OBSERVANCES, { ...first, id: 'obs-typo', countries: ['ZZ'] }];
+  const typo = coverageStats(withTypo, COUNTRIES);
+  assert.deepEqual(typo.countriesOutsideIso, ['XK', 'ZZ']);
+  assert.equal(typo.countriesCovered, stats.countriesCovered);
 });

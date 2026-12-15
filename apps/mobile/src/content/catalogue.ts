@@ -17,6 +17,9 @@
  * be the same small lie this file exists to avoid.
  */
 import type { Country, Observance, Source } from '../domain/observance';
+import { mergeCatalogue } from '../catalogue/merge';
+import { GENERATED_OBSERVANCES } from './catalogue.generated';
+import { IMPORTED_COUNTRIES } from './catalogue.countries';
 
 /** Bump when records change in a way a cached copy should not survive. */
 export const CATALOGUE_VERSION = '2.0.0';
@@ -47,9 +50,38 @@ export const COUNTRIES: Country[] = [
   { code: 'CA', name: 'Canada' },
 ];
 
+/**
+ * Names for every code the catalogue can hold.
+ *
+ * Imported names come last in the spread order, so a curated name — the one a
+ * person wrote — always wins over the one a machine read. Both are kept for the
+ * same reason as everything else here: a name is a claim, and the claim somebody
+ * checked is worth more than the claim somebody downloaded.
+ */
 export const COUNTRY_NAMES: Record<string, string> = Object.fromEntries(
-  COUNTRIES.map((country) => [country.code, country.name]),
+  [...IMPORTED_COUNTRIES, ...COUNTRIES].map((country) => [country.code, country.name]),
 );
+
+/**
+ * The name to show for a code, falling back to the code itself.
+ *
+ * Imports arrive with ISO codes and no names, and a blank where a country should
+ * be is worse than two letters: `NG` at least sends somebody to a map. A name is
+ * added by curating the country, not by guessing it in a script.
+ */
+/**
+ * Every country the catalogue can name: the curated list first, then any country
+ * an import brought with it. Used where the question is "what does this code
+ * mean", not "what is shipped by hand".
+ */
+export const ALL_COUNTRIES: Country[] = [
+  ...COUNTRIES,
+  ...IMPORTED_COUNTRIES.filter((imported) => !COUNTRIES.some((country) => country.code === imported.code)),
+];
+
+export function countryLabel(code: string): string {
+  return COUNTRY_NAMES[code] ?? code;
+}
 
 /* ------------------------------------------------------------------ */
 /* Sources                                                             */
@@ -93,7 +125,8 @@ const WIKI = (label: string, article: string): Source => ({
 /* Records                                                             */
 /* ------------------------------------------------------------------ */
 
-export const BUNDLED_OBSERVANCES: Observance[] = [
+/** The hand-written, hand-read records. Imports may add to these, never replace them. */
+const CURATED_OBSERVANCES: Observance[] = [
   {
     id: 'obs-new-year',
     name: "New Year's Day",
@@ -824,6 +857,19 @@ export type Idea = {
  * action, and it is the thinnest thing in the product, which is why it is here
  * rather than in a "later" file.
  */
+/**
+ * What the app ships: curated records first, machine imports after.
+ *
+ * `mergeCatalogue` drops an import that duplicates a curated record by meaning
+ * (same name, same date rule, overlapping countries) and lets the curated copy
+ * win every id collision. So adding an import can only ever add a day; it cannot
+ * quietly change one somebody read.
+ */
+export const BUNDLED_OBSERVANCES: Observance[] = mergeCatalogue(
+  CURATED_OBSERVANCES,
+  GENERATED_OBSERVANCES,
+).merged;
+
 export const BUNDLED_IDEAS: Idea[] = [
   {
     id: 'idea-call',

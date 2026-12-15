@@ -1,9 +1,10 @@
 import React from 'react';
 import { Animated, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from './Text';
 import { tick } from '../utils/haptics';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type Segment<T extends string> = {
   value: T;
@@ -58,7 +59,7 @@ export function SegmentedControl<T extends string>({
     }
     Animated.spring(position, {
       toValue: index,
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
       damping: theme.springs.enter.damping,
       stiffness: 170,
       mass: 0.8,

@@ -1,0 +1,74 @@
+name: Catalogue import
+
+# Weekly, and manual when a holiday is announced mid-week.
+#
+# Why a pull request and not a push: this job imports dates that end up as
+# reminders on somebody's phone. A machine may add a day; only a person may
+# vouch for one. The PR is the gate, and its body leads with the *changed* dates
+# because a moved date is a reminder on the wrong morning, which is worse than a
+# missing reminder.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - run: npm ci
+
+      - name: What would change
+        # Exit code 2 means "the snapshot would change", which is the normal case.
+        run: node scripts/catalogue-sync.ts --check > "$RUNNER_TEMP/catalogue-diff.md" || true
+
+      - name: Import
+        run: npm run catalogue:sync
+
+      - name: Test the pipeline
+        run: node --import ./scripts/register-ts-resolve.mjs --test src/catalogue/*.test.ts
+
+      - name: Measure coverage
+        run: npm run coverage
+
+      - name: Open a pull request if anything changed
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- apps/mobile/catalogue apps/mobile/src/content/catalogue.generated.ts; then
+            echo "Nothing changed this week."
+            exit 0
+          fi
+
+          body="$RUNNER_TEMP/catalogue-diff.md"
+          if [ ! -s "$body" ]; then
+            printf 'The import wrote a snapshot that differs from the committed one.\n' > "$body"
+          fi
+
+          git config user.name "catalogue-import"
+          git config user.email "catalogue-import@users.noreply.github.com"
+          branch="catalogue/import-$(date -u +%Y-%m-%d)"
+          git checkout -b "$branch"
+          git add apps/mobile/catalogue apps/mobile/src/content/catalogue.generated.ts
+          git commit -m "catalogue: import public holidays (weekly)"
+          git push -u origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Catalogue import — $(date -u +%Y-%m-%d)" \
+            --body-file "$body"

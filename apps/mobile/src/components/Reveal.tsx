@@ -1,6 +1,7 @@
 import React from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
+import { NATIVE_DRIVER } from '../utils/animation';
 
 export type RevealProps = {
   children: React.ReactNode;
@@ -37,7 +38,7 @@ export function Reveal({ children, index = 0, style, distance = 14 }: RevealProp
       toValue: 1,
       duration: theme.motion.max,
       delay,
-      useNativeDriver: true,
+      useNativeDriver: NATIVE_DRIVER,
     });
     animation.start();
     return () => animation.stop();

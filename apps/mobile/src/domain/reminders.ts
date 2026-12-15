@@ -13,9 +13,30 @@
  */
 import { addDays, compareISO, nextOccurrence, type ISODate, type PersonalDate } from './occurrence.ts';
 
-/** Local hour reminders are delivered at. A user setting later. */
+/** The hour reminders are delivered at unless the person chooses another. */
 export const REMINDER_HOUR = 9;
 export const REMINDER_MINUTE = 0;
+
+/**
+ * The hours a person can choose, and the words for them.
+ *
+ * A fixed 09:00 is a default, not a decision — a nurse finishing a night shift
+ * and a farmer starting at dawn do not want the same notification hour. Five
+ * choices rather than a time picker: this is a nudge, not an alarm, and a wheel
+ * of 1,440 minutes to pick "morning" is worse than five labels.
+ */
+export const REMINDER_HOURS: readonly { hour: number; label: string; detail: string }[] = [
+  { hour: 7, label: '07:00', detail: 'Early' },
+  { hour: 9, label: '09:00', detail: 'Morning' },
+  { hour: 12, label: '12:00', detail: 'Midday' },
+  { hour: 18, label: '18:00', detail: 'Evening' },
+  { hour: 20, label: '20:00', detail: 'Night' },
+];
+
+/** Whether an hour is one of the offered ones — used to validate a stored flag. */
+export function isReminderHour(value: number): boolean {
+  return REMINDER_HOURS.some((option) => option.hour === value);
+}
 
 /**
  * iOS keeps at most 64 pending local notifications per app; Android's practical
@@ -79,10 +100,15 @@ export function isReminderId(id: string | null | undefined): boolean {
  * second — so a plan is never created for a moment that has already passed.
  * Exactly 09:00:00 is still ahead of the delivery instant and stays schedulable.
  */
-export function reminderMomentPassed(fireDate: ISODate, now: NowParts): boolean {
+export function reminderMomentPassed(
+  fireDate: ISODate,
+  now: NowParts,
+  hour: number = REMINDER_HOUR,
+  minute: number = REMINDER_MINUTE,
+): boolean {
   if (compareISO(fireDate, now.date) !== 0) return compareISO(fireDate, now.date) < 0;
-  if (now.hour !== REMINDER_HOUR) return now.hour > REMINDER_HOUR;
-  if (now.minute !== REMINDER_MINUTE) return now.minute > REMINDER_MINUTE;
+  if (now.hour !== hour) return now.hour > hour;
+  if (now.minute !== minute) return now.minute > minute;
   return (now.second ?? 0) > 0;
 }
 
@@ -110,7 +136,9 @@ export function planReminders(
     now,
     horizonDays = 365,
     max = MAX_SCHEDULED,
-  }: { from: ISODate; now: NowParts; horizonDays?: number; max?: number },
+    hour = REMINDER_HOUR,
+    minute = REMINDER_MINUTE,
+  }: { from: ISODate; now: NowParts; horizonDays?: number; max?: number; hour?: number; minute?: number },
 ): { plans: ReminderPlan[]; skipped: SkippedReminder[] } {
   const plans: ReminderPlan[] = [];
   const skipped: SkippedReminder[] = [];
@@ -135,7 +163,7 @@ export function planReminders(
       guard += 1;
       const fireDate = addDays(occurrence, -record.reminderDaysBefore);
 
-      if (reminderMomentPassed(fireDate, now)) {
+      if (reminderMomentPassed(fireDate, now, hour, minute)) {
         skipped.push({ recordId: record.id, name: record.name, occurrenceDate: occurrence, reason: 'past' });
       } else {
         plans.push({
@@ -144,8 +172,8 @@ export function planReminders(
           name: record.name,
           occurrenceDate: occurrence,
           fireDate,
-          fireHour: REMINDER_HOUR,
-          fireMinute: REMINDER_MINUTE,
+          fireHour: hour,
+          fireMinute: minute,
           leadDays: record.reminderDaysBefore,
         });
       }

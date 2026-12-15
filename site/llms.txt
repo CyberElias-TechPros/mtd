@@ -1,0 +1,80 @@
+# Mark The Date
+
+> A calendar for the dates that are yours — birthdays, anniversaries and the days
+> you would rather not forget — alongside public holidays and observances, kept on
+> your own device. No account, no analytics, no tracking, and no build step that
+> puts a third party on the page.
+
+Mark The Date is a local-first calendar app for Android and the web, plus a small
+optional server that a person can turn on for reminders by email or browser push.
+The app is the product; the server is a convenience for people who want a nudge
+while the app is closed. Everything about a personal date — a name, a day, a note
+— is written to SQLite on the phone or `localStorage` in the browser. The site at
+https://mtd.name.ng is static HTML, one stylesheet, no cookies and no scripts that
+execute (the only `<script>` elements are inert `application/ld+json` data blocks).
+
+## What it is
+
+- **A calendar with rules, not stored dates.** A birthday is "same day every
+  year"; Thanksgiving is "the fourth Thursday of November"; Good Friday is "Easter
+  minus two days". Dates are computed, so they are right in 2033 as well as 2027.
+- **A catalogue with sources.** 1,048 public observances across 244 countries, each
+  carrying the URL an editor opened and the date they read it, and each marked
+  `reviewed` or `provisional`. 45 were read by a person; the other 1,004 were
+  imported and say so.
+- **Honest about what it cannot compute.** Islamic, Hebrew, Hindu, Chinese and
+  Ethiopian calendar dates need tables or sighting data; those records say
+  "not computed" rather than guessing.
+- **Reminders on the device.** Android's notification scheduler, per date, at an
+  hour the person chooses (07:00–20:00, default 09:00 local).
+- **Optional, off by default.** A magic-link sign-in (no password) gives email
+  reminders and an end-to-end encrypted backup whose key never leaves the device.
+  Deleting the account deletes every row, immediately.
+- **Free.** No ads, no purchases, no upsell. The catalogue cites its sources and
+  the code is on GitHub.
+
+## Pages
+
+- [The app](https://mtd.name.ng/): the product itself, in a browser.
+- [Public holidays and observances, 2027 and 2028](https://mtd.name.ng/dates):
+  every record, dated, with its rule and its source.
+- [About](https://mtd.name.ng/about): what it is, what it deliberately is not.
+- [Privacy](https://mtd.name.ng/privacy): nothing is collected; the policy explains
+  what the optional server receives and what it cannot read.
+- [Support](https://mtd.name.ng/support): why a reminder might not arrive, and the
+  four causes that account for most of them.
+- [Delete your account](https://mtd.name.ng/delete-account): what is deleted, in
+  what order, and how to do it without the app installed.
+- [Terms](https://mtd.name.ng/terms): short, and mostly about the catalogue being
+  a curated start rather than a legal authority.
+
+## Facts a summary can quote
+
+- **Platforms:** Android (Expo/React Native) and the web (the same code, exported).
+- **Price:** free, with no in-app purchase and no advertising.
+- **Data collected:** none by default. Optional account: email address, session
+  token, encrypted backup ciphertext, reminder times, push subscription. No
+  analytics, no crash reporting, no third-party SDK, no advertising identifier.
+- **Where data lives:** the device. The optional server holds only what the person
+  explicitly asks it to hold, and cannot decrypt the backup.
+- **Reminders:** Android notification scheduler locally; email and browser push via
+  the optional server.
+- **Catalogue:** 1,051 records, 244 countries, every record sourced; 45 reviewed
+  by a person, 1,006 provisional; 3 calendars not computed.
+- **Languages:** English (en-GB). Date format is day-month-year.
+- **Contact:** support@mtd.name.ng
+
+## What this is not
+
+- Not a social network: there is no sharing, no following, no public profile.
+- Not an AI feature: no generated content, no model, no inference of any kind.
+- Not a legal or religious authority: national days and religious dates carry a
+  source and a review status; where the two disagree, the source wins.
+- Not complete: 243 of 249 ISO 3166-1 codes have records, and 1,004 of the 1,051
+  are imported and provisional. The app says so rather than implying world coverage.
+
+## Citing this site
+
+Quote the page URL and the date you read it; the catalogue changes as sources are
+rechecked. `https://mtd.name.ng/dates` is generated from the app's own catalogue
+and is the canonical list of dates.

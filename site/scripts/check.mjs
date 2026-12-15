@@ -1,10 +1,13 @@
 /**
  * The site's gate. No dependencies, no build, runs in a second.
  *
- * Four static pages are easy to get wrong in ways nobody notices until a store
+ * The deployment is two things in one output: the app at `/`, and these pages
+ * beside it at their own paths. So this file checks the pages as pages, and
+ * checks the handful of facts that keep the two halves telling the same story.
+ *
+ * A static page is easy to get wrong in ways nobody notices until a store
  * reviewer does: a broken internal link, a page with no canonical URL, a claim
- * that the CSP would break, or a policy that disagrees with the copy inside the
- * app. Each of those is checked here rather than trusted.
+ * the CSP would break, a policy that disagrees with the copy inside the app.
  *
  *   node site/scripts/check.mjs
  */
@@ -36,6 +39,10 @@ for (const page of pages) {
   const route = page === 'index.html' ? '/' : page === '404.html' ? '/404' : `/${page.replace(/\.html$/, '')}`;
   routes.set(route, page);
 }
+
+// `/` belongs to the app, not to a page here. `apps/mobile/scripts/build-web.mjs`
+// copies these files next to the exported app and lets the shell keep the root.
+if (routes.has('/')) fail('site/ has an index.html, but the app owns `/` — the story lives at /about');
 
 if (!pages.includes('404.html')) fail('no 404.html: a mistyped address should not hit a bare browser error');
 
@@ -70,8 +77,19 @@ for (const page of pages) {
     else if (!canonical.startsWith('https://mtd.name.ng')) fail(`${page}: canonical is not on mtd.name.ng (${canonical})`);
   }
 
-  // The claim on the home page and in the footer is that there is no script.
-  if (/<script\b/i.test(html)) fail(`${page}: contains a <script> — the site promises none, and the CSP blocks it`);
+  /*
+   * The promise is "no tracking scripts", not "no <script> tags". JSON-LD is
+   * inert data: nothing executes it, the CSP does not block it, and it is how a
+   * search engine or an assistant learns what the page says. Anything that could
+   * run — inline code, a `src`, a `javascript:` URL — is still a failure.
+   */
+  const scriptTags = [...html.matchAll(/<script\b([^>]*)>/gi)];
+  for (const [tag, attributes] of scriptTags) {
+    if (!/type="application\/ld\+json"/i.test(attributes)) {
+      fail(`${page}: contains an executable <script> (${tag.slice(0, 60)}) — the site runs no JavaScript`);
+    }
+  }
+  if (/src\s*=\s*["'][^"']*javascript:/i.test(html)) fail(`${page}: a javascript: URL`);
   if (/\son[a-z]+\s*=/i.test(html)) fail(`${page}: contains an inline event handler (onclick and friends)`);
   if (/\sstyle\s*=/i.test(html)) fail(`${page}: contains an inline style attribute — the CSP forbids it`);
 
@@ -84,7 +102,65 @@ for (const page of pages) {
   if (!html.includes('href="mailto:support@mtd.name.ng"')) {
     fail(`${page}: does not offer the support address`);
   }
+
+  // Structured data: present, parseable, and describing this page rather than
+  // some other one. A block that does not parse is worse than none, because it
+  // reads as "we tried" while a machine gets nothing.
+  if (indexable) {
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
+    if (blocks.length === 0) fail(`${page}: no JSON-LD — nothing for a search engine to index beyond text`);
+
+    let types = [];
+    for (const [, json] of blocks) {
+      try {
+        const parsed = JSON.parse(json);
+        const nodes = Array.isArray(parsed) ? parsed : parsed['@graph'] ? parsed['@graph'] : [parsed];
+        for (const node of nodes) {
+          if (!node['@context'] && !parsed['@context']) fail(`${page}: a JSON-LD node has no @context`);
+          if (node['@type']) types.push(node['@type']);
+          if (node.url && !String(node.url).startsWith('https://mtd.name.ng')) {
+            fail(`${page}: JSON-LD url is not on mtd.name.ng (${node.url})`);
+          }
+        }
+      } catch {
+        fail(`${page}: a JSON-LD block does not parse`);
+      }
+    }
+
+    // The page has to be described, not just decorated: a breadcrumb alone does
+    // not say what the page is.
+    if (!types.some((type) => type !== 'BreadcrumbList')) {
+      fail(`${page}: JSON-LD has only a breadcrumb, so it never says what the page is`);
+    }
+  }
 }
+
+/* ---------------------------------------------------------------- */
+/* 1b. What machines read that people do not                          */
+/* ---------------------------------------------------------------- */
+
+const robots = readFileSync(join(root, 'robots.txt'), 'utf8');
+for (const crawler of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']) {
+  if (!robots.includes(crawler)) fail(`robots.txt: ${crawler} is not named, so an assistant has to guess`);
+}
+if (!robots.includes('Sitemap: https://mtd.name.ng/sitemap.xml')) fail('robots.txt: no sitemap');
+if (/^Disallow:\s*\/\s*$/m.test(robots)) fail('robots.txt: disallows everything');
+
+const llms = readFileSync(join(root, 'llms.txt'), 'utf8');
+if (!llms.startsWith('# ')) fail('llms.txt: must open with an H1 (the convention, and the only parse there is)');
+if (!/^> /m.test(llms)) fail('llms.txt: no summary blockquote under the title');
+for (const page of routes.keys()) {
+  if (page === '/' || page === '/404') continue;
+  if (!llms.includes(`https://mtd.name.ng${page}`)) fail(`llms.txt: does not mention ${page}`);
+}
+if (!llms.includes('support@mtd.name.ng')) fail('llms.txt: no contact address');
+
+// The dates page is generated from the app's catalogue; a hand edit would be a
+// second source of truth for the one thing this site is quoted for.
+const dates = readFileSync(join(root, 'dates.html'), 'utf8');
+if (!/generated from the app/i.test(dates)) fail('dates.html: not the generated page');
+if (/\sstyle\s*=/i.test(dates)) fail('dates.html: inline style');
+if (!dates.includes('application/ld+json')) fail('dates.html: no structured data');
 
 /* ---------------------------------------------------------------- */
 /* 2. Internal links resolve                                         */
@@ -95,7 +171,7 @@ for (const page of pages) {
   const links = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)].map((match) => match[1]);
 
   for (const link of new Set(links)) {
-    if (link === '/') continue;
+    if (link === '/') continue; // the app's root, served by the same deployment
     const candidate = pathForRoute(link);
     if (!candidate) fail(`${page}: link to ${link} has no file behind it`);
   }
@@ -157,16 +233,64 @@ for (const [phrase, why] of mustSay) {
 }
 
 /* ---------------------------------------------------------------- */
+/* 3b. The site is honest about what the web build cannot do          */
+/* ---------------------------------------------------------------- */
+
+const about = readFileSync(join(root, 'about.html'), 'utf8');
+if (!about.includes('href="/"')) fail('about.html: no link into the app at `/`');
+if (!/browser/i.test(about)) fail('about.html: never mentions that it runs in the browser');
+if (!/reminder/i.test(about)) fail('about.html: does not say that reminders need the phone app');
+
+// Every page should offer the way in, not only the way to the paperwork.
+for (const page of pages) {
+  const html = readFileSync(join(root, page), 'utf8');
+  if (page !== '404.html' && !html.includes('href="/"')) {
+    fail(`${page}: no link to the app at / — a visitor should never be stuck in the legal pages`);
+  }
+}
+
+/* ---------------------------------------------------------------- */
 /* 4. Deployment hygiene                                             */
 /* ---------------------------------------------------------------- */
 
-const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
-const csp = vercel.headers?.[0]?.headers?.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
-if (!csp.includes("default-src 'none'")) fail('vercel.json: the CSP should start from default-src none');
+/*
+ * The headers live with the app, because that is the deployment these pages
+ * ship inside. Checked here anyway: the pages are the reason the policy matters,
+ * and a header edited during app work can quietly loosen them.
+ */
+const vercel = JSON.parse(readFileSync(join(repo, 'apps/mobile/vercel.json'), 'utf8'));
+const headerRows = (vercel.headers ?? []).flatMap((rule) => rule.headers ?? []);
+const csp = headerRows.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
+if (!csp.includes("script-src 'self'")) fail('vercel.json: scripts must stay same-origin');
+if (csp.includes("script-src 'self' 'unsafe-inline'")) fail('vercel.json: no inline scripts, ever');
 if (!csp.includes("style-src 'self'")) fail('vercel.json: the CSP must allow the site stylesheet');
+if (!csp.includes('frame-ancestors')) fail('vercel.json: nothing should be able to frame the app');
+if (!csp.includes('object-src') && !csp.includes("default-src 'self'")) {
+  fail('vercel.json: no default-src, so plugins are unfetched but unexplained');
+}
+for (const key of ['X-Content-Type-Options', 'Referrer-Policy', 'Strict-Transport-Security']) {
+  if (!headerRows.some((header) => header.key === key)) fail(`vercel.json: missing ${key}`);
+}
+if (!vercel.rewrites?.length) fail('vercel.json: the app needs a rewrite or every screen 404s');
+
+/*
+ * The rewrite sends everything that is not on its exclusion list to the app
+ * shell. A static page missing from that list is served as the app instead of
+ * itself — which is how 404.html became unreachable — so every real route is
+ * checked against it rather than assumed to be listed.
+ */
+const rewriteBlob = JSON.stringify(vercel.rewrites);
+for (const [, page] of routes) {
+  const route = page === 'index.html' ? null : page.replace(/\.html$/, '');
+  if (route === null || route === '404') continue;
+  if (!rewriteBlob.includes(route)) fail(`vercel.json: the rewrite does not exclude /${route}, so it serves the app instead`);
+}
+if (!rewriteBlob.includes('.well-known')) {
+  fail('vercel.json: /.well-known/security.txt is rewritten to the app shell and cannot be read');
+}
 
 const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
-for (const route of ['/', '/privacy', '/support', '/terms']) {
+for (const route of ['/', '/about', '/dates', '/privacy', '/support', '/delete-account', '/terms']) {
   const loc = route === '/' ? 'https://mtd.name.ng/' : `https://mtd.name.ng${route}`;
   if (!sitemap.includes(`<loc>${loc}</loc>`)) fail(`sitemap.xml: missing ${loc}`);
 }

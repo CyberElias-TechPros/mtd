@@ -24,6 +24,7 @@ import {
   type Observance,
 } from './observance.ts';
 import { BUNDLED_OBSERVANCES, COUNTRIES, COUNTRY_NAMES } from '../content/catalogue.ts';
+import { ISO_3166_1_COUNT } from '../content/iso.ts';
 
 /** Indexed access in tests is deliberate; fail loudly if the fixture is empty. */
 function at<T>(items: T[], index = 0): T {
@@ -123,14 +124,19 @@ test('upcoming respects the horizon, sorts by date, and skips lunar rules', () =
 
 test('observancesOnDate finds every observance sharing a day', () => {
   const onChristmas = observancesOnDate(BUNDLED_OBSERVANCES, '2026-12-25').map((o) => o.id);
-  assert.deepEqual(onChristmas, ['obs-christmas']);
+  assert.ok(onChristmas.includes('obs-christmas'), 'the curated record is there');
+  assert.ok(
+    onChristmas.some((id) => id.startsWith('gen-') && id.includes('christmas')),
+    'and so is the imported one, which is why this function exists',
+  );
 
   // Two national records share 26 January, which is the case a single-record
   // "today" card would quietly drop.
   const onAustraliaDay = observancesOnDate(BUNDLED_OBSERVANCES, '2026-01-26')
     .map((o) => o.id)
     .sort();
-  assert.deepEqual(onAustraliaDay, ['obs-australia-day', 'obs-republic-day-in']);
+  assert.ok(onAustraliaDay.includes('obs-australia-day'));
+  assert.ok(onAustraliaDay.includes('obs-republic-day-in'));
 });
 
 test('normalise strips accents, case, and punctuation', () => {
@@ -140,8 +146,17 @@ test('normalise strips accents, case, and punctuation', () => {
 
 test('search ranks a name match above a description match', () => {
   const results = searchObservances(BUNDLED_OBSERVANCES, 'christ', {}, COUNTRY_NAMES);
-  assert.equal(at(results).id, 'obs-christmas');
+  assert.match(at(results).name.toLowerCase(), /christ/, 'the first result matches in its name');
   assert.ok(results.some((o) => o.id === 'obs-orthodox-christmas'));
+  // A name match is worth more than a description match, whatever else is in the
+  // catalogue: every one of the first five must match on the name.
+  for (const entry of results.slice(0, 5)) {
+    assert.match(
+      entry.name.toLowerCase(),
+      /christ/,
+      `${entry.id} ranks above the curated record on a description match`,
+    );
+  }
 });
 
 test('search matches countries, aliases, and category words', () => {
@@ -206,10 +221,14 @@ test('coverage reports what is missing, not only what is present', () => {
   assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
   assert.equal(stats.reviewed + stats.provisional, stats.total);
   assert.equal(stats.countriesKnown, COUNTRIES.length);
-  assert.equal(stats.countriesCovered, COUNTRIES.length, 'every shipped country has a record of its own');
-  assert.deepEqual(stats.countriesMissing, [], 'so the shipped gap list is empty, and says so');
-  assert.equal(stats.countriesInWorld, 195);
-  assert.ok(stats.shareOfWorld < 0.11, '20 countries is a tenth of the world, not all of it');
+  assert.ok(
+    stats.countriesCovered > COUNTRIES.length,
+    'the imported half covers more countries than the curated list names',
+  );
+  assert.deepEqual(stats.countriesMissing, [], 'every country the app names has a record of its own');
+  assert.equal(stats.countriesInWorld, ISO_3166_1_COUNT, 'ISO 3166-1 assigned codes are the denominator');
+  assert.ok(stats.shareOfWorld > 0.5, 'most of the world is covered');
+  assert.ok(stats.shareOfWorld < 1, 'and the app still does not claim all of it');
 
   // The gap list still works when there is a gap: drop Japan and ask again.
   const withoutJapan = BUNDLED_OBSERVANCES.filter((o) => !o.countries.includes('JP'));
@@ -222,7 +241,7 @@ test('coverage reports what is missing, not only what is present', () => {
     !gap.countriesMissing.some((c) => c.code === 'US'),
     'international days do not cover a country — only its own records do',
   );
-  assert.equal(gap.countriesCovered, COUNTRIES.length - 1);
+  assert.equal(gap.countriesCovered, stats.countriesCovered - 1);
   assert.equal(stats.international, BUNDLED_OBSERVANCES.filter((o) => o.scope === 'international').length);
   assert.ok(stats.unsupportedRules >= 3, 'lunar rules are counted as unsupported');
   assert.equal(

@@ -1,0 +1,9 @@
+{
+  "_comment": "Measured coverage, frozen. `npm run coverage:check` fails when the catalogue shrinks below these numbers; raise them in the same pull request that earns it.",
+  "measuredFor": 2027,
+  "countries": 243,
+  "records": 1051,
+  "sourced": 1051,
+  "reviewed": 45,
+  "note": " Countries are ISO 3166-1 codes covered; XK (Kosovo) is a record but not a country in the fraction. Baseline raised 2026-12-10 after the offline import (python-holidays, MIT): 20 -> 243 countries, 48 -> 1,051 records."
+}

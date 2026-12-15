@@ -2,7 +2,7 @@ name: Check
 
 on:
   push:
-    branches: ['**']
+    branches: ["**"]
   pull_request:
 
 concurrency:
@@ -54,17 +54,49 @@ jobs:
         working-directory: apps/mobile
         run: npm run verify:schema
 
+      # `catalogue.generated.ts` is written by a script and hand-edited by nobody.
+      # This reads it without the network: every record still carries its source
+      # and still says `provisional` until a person has opened that source.
+      - name: Generated catalogue is still generated
+        working-directory: apps/mobile
+        run: npm run catalogue:verify
+
+      # The catalogue may grow; it may not shrink. A record deleted to make a
+      # date look right, or a source dropped in a merge, is a regression that
+      # every other test here would pass.
+      - name: Catalogue coverage did not go backwards
+        working-directory: apps/mobile
+        run: npm run coverage:check
+
       - name: Bundle (android)
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir /tmp/dist-android
 
-      - name: Bundle (web)
+      # The deployment itself, not just the export: this script exports the app,
+      # copies the policy pages beside it and dresses the shell so `/` is a
+      # product rather than an empty div. A broken mtd.name.ng build fails here
+      # instead of on Vercel, where the first person to notice would be a user.
+      - name: Deployment build (app at /, pages beside it)
         working-directory: apps/mobile
-        run: npx expo export --platform web --output-dir /tmp/dist-web
+        run: npm run build:web
 
-      # The four static pages at mtd.name.ng: links resolve, nothing is served
-      # that the Content-Security-Policy would block, and the privacy policy
-      # still matches the copy inside the app. No dependencies, no build.
+      # The output, not the source: the manifest's icons are the size they
+      # claim, the service worker caches what shipped, and no URL in the shell
+      # points at a file that is not there.
+      - name: Web deployment
+        working-directory: apps/mobile
+        run: npm run check:web
+
+      # The worker is run, not read: install it against a fake Cache API, pull
+      # the network, and ask whether /calendar and /privacy still open.
+      - name: Offline
+        working-directory: apps/mobile
+        run: npm run test:web
+
+      # The pages at mtd.name.ng: links resolve, nothing is served that the
+      # Content-Security-Policy would block, every page offers the way into the
+      # app, and the privacy policy still matches the copy inside it. No
+      # dependencies, no build of its own.
       - name: Website and privacy policy
         run: node site/scripts/check.mjs
 
@@ -74,7 +106,48 @@ jobs:
       - name: Android manifest guarantees
         working-directory: apps/mobile
         env:
-          EXPO_NO_TELEMETRY: '1'
+          EXPO_NO_TELEMETRY: "1"
         run: |
           npx expo prebuild --platform android --no-install
           node scripts/assert-android-manifest.mjs
+
+  # The server is a separate deployment with its own dependencies, so it gets
+  # its own job: a broken API must fail here, not on the first reminder that is
+  # due at three in the morning.
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/cloud/package-lock.json
+
+      - name: Install
+        working-directory: apps/cloud
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: apps/cloud
+        run: npm run typecheck
+
+      # Runs against a real SQLite engine with the same SQL that production
+      # sends to Postgres. No database service to stand up, nothing mocked but
+      # the network the server would mail through.
+      - name: Tests
+        working-directory: apps/cloud
+        run: npm test
+
+      # The schema is applied to a real database, not read: a table added to
+      # `db/schema.sql` and forgotten in the route that writes it fails here.
+      - name: Schema applies cleanly
+        working-directory: apps/cloud
+        run: npm run db:schema:check
+
+      - name: Build
+        working-directory: apps/cloud
+        run: npx next build

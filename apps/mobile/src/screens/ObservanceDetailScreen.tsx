@@ -3,7 +3,7 @@ import { Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { MaterialIcons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../theme/ThemeProvider';
 import { Text } from '../components/Text';
@@ -28,6 +28,8 @@ import { formatLongDate, formatMediumDate } from '../utils/dates';
 import { stops } from '../utils/gradient';
 import { useAppNavigation } from '../navigation/types';
 import type { RootStackParamList } from '../navigation/types';
+import { shareLink, type ShareOutcome } from '../platform/share';
+import { SITE_URL } from '../constants/links';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ObservanceDetail'>;
 
@@ -62,6 +64,7 @@ export function ObservanceDetailScreen({ route }: Props) {
   const observance = observances.find((o) => o.id === route.params.id);
   const { records } = usePersonalDates();
   const [savedId, setSavedId] = React.useState<string | null>(null);
+  const [shared, setShared] = React.useState<ShareOutcome | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
@@ -297,6 +300,26 @@ export function ObservanceDetailScreen({ route }: Props) {
                       loading={saving}
                     />
                   )}
+                  <Button
+                    label={
+                      shared === 'copied' ? 'Link copied' : shared === 'shared' ? 'Shared' : 'Share this day'
+                    }
+                    icon={shared ? 'check' : 'ios-share'}
+                    variant="ghost"
+                    onPress={() => {
+                      void shareLink({
+                        title: observance.name,
+                        text: `${observance.name}${next ? ` — ${formatMediumDate(next)}` : ''}`,
+                        url: `${SITE_URL}/observance/${observance.id}`,
+                      }).then(setShared);
+                    }}
+                  />
+                  {shared === 'unavailable' ? (
+                    <Text variant="caption" color="textMuted">
+                      This browser would not share or copy. The link is {SITE_URL}/observance/
+                      {observance.id}.
+                    </Text>
+                  ) : null}
                 </>
               ) : (
                 <Text variant="caption" color="textMuted">
