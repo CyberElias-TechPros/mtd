@@ -21,7 +21,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | --- | --- |
 | Personal dates, add/edit/delete, templates | Built |
 | Reminders: plan, schedule, reconcile | Built (delivery needs a device — docs/05 §8) |
-| Public catalogue: 597 records, 235 countries, every one with a URL | Built, cached, searchable |
+| Public catalogue: 1,051 records, 245 countries, every one with a URL | Built, cached, searchable |
 | Ideas: eight curated actions, no-cost option on each | Built |
 | Home, Calendar, Explore, My Dates, Ideas, Settings, system states | Built |
 | **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders, installable and offline after the first visit |
@@ -133,7 +133,7 @@ anywhere in the app. The policy that says so is in three places —
 them drifts from the others. The store is SQLite; the export is a text block the user
 copies. See docs/05 §1 and `SECURITY.md`.
 
-**"This is a curated start, not a world almanac."** 597 records across 235 of 249
+**"This is a curated start, not a world almanac."** 1,051 records across 245 of 249
 countries, each with an openable source, three of them listed without a date
 because lunar calendars are not carried. The coverage panel in Explore says
 exactly that, and a test fails if a record loses its source or a country is

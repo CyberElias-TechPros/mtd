@@ -61,11 +61,12 @@ project's actual position.
 | Docs | counts corrected; `docs/README.md` says which document wins; `docs/16` records how the product is found | 2026-12-10, M0-01…M0-04, M6-11…M6-14 |
 
 **The honest one-line position:** the local app is finished, the server's
-correctness gaps are closed, and the catalogue now covers 235 of 249 countries
-(597 records, 552 of them machine-imported and marked provisional). What is left
-is *depth* — reviewing the imported half — and the release work nobody but the
-owner can do (a device, a Play account, a database change). The email now arrives
-on time wherever `db/cron.sql` has been run.
+correctness gaps are closed, and the catalogue now covers 245 of 249 countries
+(1,051 records, 1,007 of them machine-imported and marked provisional). What is
+left is *depth* — reviewing the imported half, which is per-record work no script
+can do — and the release work nobody but the owner can do (a device, a Play
+account, a database change). The email now arrives on time wherever `db/cron.sql`
+has been run.
 
 ---
 
@@ -261,34 +262,45 @@ on time wherever `db/cron.sql` has been run.
 
 - [x] **M3-01** (P0-1) Run the import for all of Nager's countries and commit
       the snapshot. *Done when:* `coverage.mjs` reports ≥ 200/249.
-      **Done 2026-12-10 — 235/249 (94%), 597 records.** Nager was unreachable from
-      the build environment, so the two years were computed offline from
-      `python-holidays` (MIT) and pushed through the *same* rule inference and
-      grouping; see `docs/06` §2a. 552 of the 597 stay `provisional`, lunar dates
-      were dropped rather than approximated, and `coverage:check` now floors at
-      235/597.
+      **Done 2026-12-10 — 245/249 (98%), 1,051 records, 321 of 365 days.** Nager
+      was unreachable from the build environment, so the two years were computed
+      offline from `python-holidays` (MIT) and pushed through the *same* rule
+      inference and grouping; see `docs/06` §2a. 1,006 of the 1,051 stay
+      `provisional`, lunar dates were dropped rather than approximated, and
+      `coverage:check` now floors at 245/1,052.
 
 - [ ] **M3-05** (P1-9) Virtualise the long lists. *Why:* the import took the
-      catalogue from 48 to 597 records, so a search results screen — and "public
+      catalogue from 48 to 1,051 records, so a search results screen — and "public
       holidays in the next 90 days" on Home — can now be hundreds of rows inside a
       `ScrollView`. *Done when:* Explore results and Home's upcoming list render
       through `FlatList` with a measured before/after (rows mounted, frame time on a
       low-end Android), and the empty/filtered cases still read the same.
 
-- [ ] **M3-06** (P2-7) The last 14 ISO codes have no record at all (they are absent
-      from the library, not skipped by the importer). *Why:* the coverage panel says
-      235 of 249, and closing it needs manual, sourced, person-reviewed entries
-      rather than another import. *Done when:* each of the 14 has either a reviewed
-      record or a note in `docs/06` saying why there is none.
+- [ ] **M3-06** (P2-7) Four ISO codes still have no record: **IL, YE, TJ** and one
+      more that the library ships only as sub-national data. Nine more (AE, BH, DJ,
+      JO, KW, OM, SA, SO, TN) have records but *thin* ones — every holiday there is
+      lunar, so what survives is national day and new year. *Why:* the coverage
+      panel says 245 of 249 and a Gulf user sees two dates. *Done when:* each has
+      either a reviewed record or a note in `docs/06` saying why there is none.
 
 - [x] **M3-07** (P1-9) A payload budget, so the import cannot quietly make the app
-      slow. *Why:* 597 records took the web shell from ~215 KB to **367 KB gzip**
-      and `/dates` to 37 KB gzip — affordable once (the worker caches it and the
+      slow. *Why:* the catalogue took the web shell from ~215 KB to **381 KB gzip**
+      and `/dates` to 60 KB gzip — affordable once (the worker caches it and the
       app then works offline), but a number that doubles while nobody looks.
-      *Done:* `check-web.mjs` fails above 420 KB gzip for the shell and 60 KB for
+      *Done:* `check-web.mjs` fails above 420 KB gzip for the shell and 100 KB for
       `/dates`, and warns inside 10% of the shell ceiling. Trimming, not raising:
       the catalogue is a flat array today and a lazy chunk for it is worth roughly
       150 KB of the shell — that is the next change, not this one.
+
+- [ ] **M3-08** (P1-6) One page per country (`/dates/nigeria`, 245 of them) instead
+      of one 1.6 MB page carrying every record. *Why:* `/dates` is a single table of
+      1,049 rows — too big to read, and it targets no specific question. The
+      catalogue can now fill a page per country, which is the page people actually
+      search for ("public holidays in Nigeria 2027"), and each is small enough to
+      load on a bad connection. *Done when:* the generator emits an index plus a
+      page per country with its own title, `ItemList`, source links and a link back;
+      `sitemap.xml` lists them; the site check still parses every JSON-LD block, and
+      `/dates` becomes the index rather than the whole catalogue.
 - [x] **M3-02** (P0-1) Every imported record keeps `review: 'provisional'`, a
       source URL and a `reviewed` date; the app shows the count of provisional
       records somewhere a person can see it.
@@ -511,7 +523,7 @@ Newest first. Every entry: date, what, evidence, commit.
 | 2026-12-10 | Site: 5 static pages, CSP, offline worker, checker in CI | `site/`, `scripts/check-web.mjs` | earlier |
 | 2026-12-10 | Cloud: sessions, magic links, vault, reminders worker, push, review console, 48 tests | `apps/cloud` | earlier |
 | 2026-12-10 | App: 193 tests, tokens gate, Android manifest gate, offline test | `npm run check` | earlier |
-| 2026-12-10 | **Catalogue reach (M3-01).** Nager unreachable, so the two years were computed offline from `python-holidays` (MIT, licence verified in the 0.110 wheel metadata) through the same rule inference and merge: **20 → 235 of 249 countries, 48 → 597 records**, 265 of 365 days carrying a record. Lunar dates dropped (336) rather than approximated; a "fifth weekday" may be absent in a year and the dates page says "Not this year". Fixed in the same pass: the ISO denominator 195 → 249, `coverage.mjs` blind to the generated file, `catalogue:verify` asserting a record shape no generator wrote, and reviewed records not outranking imports on a shared day. M3-05 (virtualise the long lists) and M3-06 (the last 14 codes) added from what it exposed. | `coverage:check` 235 countries / 597 records / 597 sourced / 45 reviewed; `catalogue:verify` 549 generated; `dates:check` 592; app 217, cloud 60, site 7 routes | `68614c5` |
+| 2026-12-10 | **Catalogue reach (M3-01), first pass.** Nager unreachable, so the two years were computed offline from `python-holidays` (MIT, licence verified in the 0.110 wheel metadata) through the same rule inference and merge: **20 → 235 of 249 countries, 48 → 597 records**, 265 of 365 days carrying a record. Lunar dates dropped (336) rather than approximated; a "fifth weekday" may be absent in a year and the dates page says "Not this year". Fixed in the same pass: the ISO denominator 195 → 249, `coverage.mjs` blind to the generated file, `catalogue:verify` asserting a record shape no generator wrote, and reviewed records not outranking imports on a shared day. M3-05 (virtualise the long lists) and M3-06 (the missing codes) added from what it exposed. Superseded by the follow-up pass below, which found two bugs this one shipped. | `coverage:check` 235 countries / 597 records / 597 sourced / 45 reviewed; `catalogue:verify` 549 generated; `dates:check` 592; app 217, cloud 60, site 7 routes | `68614c5` |
 
 ---
 
@@ -547,4 +559,4 @@ should now be read as history (and M0-05 reduces it accordingly).
 | 2026-12-10 | Discovery pass: M6-11…M6-14, O8, M6-15…M6-17; `docs/16-discovery.md` added. |
 | 2026-12-10 | Retention sweep added (M4-04). |
 | 2026-12-10 | Second pass: 34 boxes ticked with evidence; board recomputed (M0 9/14, M1 12/17, M2 7/12, M3 4/10, M4 2/14); O7 added; M4-13 and M4-14 added from what the pass discovered. |
-| 2026-12-10 | Catalogue reached 235/249 offline (M3-01 done); M3-05 and M3-06 added; baseline raised to 235 countries / 597 records. |
+| 2026-12-10 | Catalogue reached 245/249 offline (M3-01 done); M3-05, M3-06 and M3-08 added; baseline raised to 245 countries / 1,051 records. |

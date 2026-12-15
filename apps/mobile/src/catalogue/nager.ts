@@ -17,7 +17,7 @@
  *   countries, so "Christmas Day" is one record observed in nine places rather
  *   than nine records that will drift apart.
  */
-import type { Observance } from '../domain/observance.ts';
+import type { Observance, DateRule } from '../domain/observance.ts';
 import { describeRule, inferRule, ruleKey, type DatedYear } from './rules.ts';
 
 export type NagerKind = 'public-holiday' | 'commemoration' | 'skipped';
@@ -131,6 +131,27 @@ export const NAGER_SOURCE: ImportSource = {
     'no person has read the government gazette for this entry yet.',
 };
 
+/**
+ * Countries, in a sentence a person can read.
+ *
+ * A record can cover 200 countries; naming every one of them turns a one-line
+ * description into an essay, and the description is rendered under a title in a
+ * list. Five and a count is the same fact, in a size that fits.
+ */
+export function listCountries(countries: readonly string[]): string {
+  if (countries.length <= 6) return countries.join(', ');
+  return `${countries.slice(0, 5).join(', ')} and ${countries.length - 5} more`;
+}
+
+function dedupeByUrl<T extends { url: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  });
+}
+
 export function groupHolidays(
   entries: Normalised[],
   retrievedAt: string,
@@ -138,29 +159,63 @@ export function groupHolidays(
 ): GroupResult {
   const publishable = entries.filter((entry) => entry.kind !== 'skipped');
 
-  const groups = new Map<string, Normalised[]>();
+  /**
+   * Infer the rule **per country**, then merge the countries that agree.
+   *
+   * Grouping by name first was wrong in a way that cost twelve countries their
+   * whole catalogue: "New Year's Day" is 1 January in Switzerland and 11
+   * September in Ethiopia, so one outlier made the rule unattestable and the
+   * entire group — 200 countries — was skipped. The same happens to "New Year"
+   * in Islamic-calendar states, "Independence Day" everywhere, and any name two
+   * cultures happen to share.
+   *
+   * Per country, every group is coherent; then two countries that share a name
+   * *and* a rule become one record, which is the behaviour the tests describe.
+   */
+  const byCountry = new Map<string, Normalised[]>();
   for (const entry of publishable) {
-    const key = entry.name.toLowerCase();
-    const bucket = groups.get(key);
+    const key = `${entry.country}|${entry.name.toLowerCase()}`;
+    const bucket = byCountry.get(key);
     if (bucket) bucket.push(entry);
-    else groups.set(key, [entry]);
+    else byCountry.set(key, [entry]);
   }
 
-  const records: Observance[] = [];
   const skipped: { name: string; reason: string }[] = [];
+  const skippedSeen = new Set<string>();
+  const groups = new Map<string, { rule: DateRule; entries: Normalised[] }>();
 
-  for (const [key, group] of groups) {
+  for (const [, group] of byCountry) {
     const dated: DatedYear[] = group.map((entry) => ({ year: entry.year, date: entry.date }));
     const rule = inferRule(dated);
     if (!rule) {
-      const years = new Set(dated.map((d) => d.year)).size;
-      skipped.push({
-        name: group[0]?.name ?? key,
-        reason: years < 2 ? 'seen in one year only' : 'no yearly rule fits the dates',
-      });
+      const name = group[0]?.name ?? '';
+      if (!skippedSeen.has(`${name}|${group[0]?.country}`)) {
+        skippedSeen.add(`${name}|${group[0]?.country}`);
+        const years = new Set(dated.map((d) => d.year)).size;
+        skipped.push({
+          name,
+          // One line per name, not per country: 200 copies of "no yearly rule"
+          // is not a report, it is noise.
+          reason: years < 2 ? 'seen in one year only' : 'no yearly rule fits the dates',
+        });
+      }
       continue;
     }
 
+    const name = group[0]?.name ?? '';
+    // Group on the slug, not the spelling: "National Heroes' Day" and "National
+    // Heroes Day" are one id once slugged, and two records cannot share an id.
+    const key = `${slug(name)}|${ruleKey(rule)}`;
+    const existing = groups.get(key);
+    if (existing) existing.entries.push(...group);
+    else groups.set(key, { rule, entries: [...group] });
+  }
+
+  const records: Observance[] = [];
+
+  for (const { rule, entries: group } of groups.values()) {
+    const name = group[0]?.name ?? '';
+    const key = name.toLowerCase();
     const countries = [...new Set(group.map((entry) => entry.country))].sort();
     const localNames = [...new Set(group.map((entry) => entry.localName))].filter(
       (local) => local.toLowerCase() !== key,
@@ -168,7 +223,6 @@ export function groupHolidays(
     const category = group.some((entry) => entry.kind === 'public-holiday')
       ? ('public-holiday' as const)
       : ('commemoration' as const);
-    const name = group[0]?.name ?? key;
 
     records.push({
       id: `gen-${slug(name)}-${ruleKey(rule)}`,
@@ -178,18 +232,34 @@ export function groupHolidays(
       countries,
       dateRule: rule,
       dateRuleText: describeRule(rule),
-      description: `A ${category === 'public-holiday' ? 'public holiday' : 'commemoration'} in ${countries.join(', ')}. ${source.provenance}`,
+      description: `A ${category === 'public-holiday' ? 'public holiday' : 'commemoration'} in ${listCountries(countries)}. ${source.provenance}`,
       review: 'provisional',
-      sources: countries.slice(0, 3).map((country) => ({
-        name: source.name(country),
-        type: source.type,
-        url: source.url(country, group[0]?.year ?? 0),
-        reviewed: retrievedAt,
-      })),
+      // One entry per *distinct* URL. Nager publishes a page per country, so three
+      // countries means three links; a library publishes one page for all of them,
+      // and writing it out three times is 400 bytes of duplicated string per
+      // record across a thousand records.
+      sources: dedupeByUrl(
+        countries.slice(0, 3).map((country) => ({
+          name: source.name(country),
+          type: source.type,
+          url: source.url(country, group[0]?.year ?? 0),
+          reviewed: retrievedAt,
+        })),
+      ),
       aliases: localNames.map((local) => local.toLowerCase()).slice(0, 6),
     });
   }
 
+  // Dedupe skipped by name: the same holiday is unattestable in many countries
+  // and that is one fact, not two hundred.
+  const uniqueSkipped: { name: string; reason: string }[] = [];
+  const seenNames = new Set<string>();
+  for (const item of skipped) {
+    if (seenNames.has(item.name)) continue;
+    seenNames.add(item.name);
+    uniqueSkipped.push(item);
+  }
+
   records.sort((a, b) => a.id.localeCompare(b.id));
-  return { records, skipped };
+  return { records, skipped: uniqueSkipped };
 }

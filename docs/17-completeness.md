@@ -14,7 +14,7 @@ feature that pretends is a bug.
 
 | # | Gap | Who it hurts | Why it is first |
 |---|---|---|---|
-| 1 | **552 of 597 catalogue records are machine-imported and unreviewed** | Anyone relying on a date a person has not checked | **Narrowed on 2026-12-10**: the count is now 235 of 249 countries (597 records) after the offline import from `python-holidays` (MIT) — the breadth gap that made this row #1 is closed. What remains is depth: the imported half is `provisional`, the app says so on each record, and reviewing it is per-record work in §C |
+| 1 | **1,007 of 1,052 catalogue records are machine-imported and unreviewed** | Anyone relying on a date a person has not checked | **Narrowed on 2026-12-10**: the count is now 245 of 249 countries (1,051 records) after the offline import from `python-holidays` (MIT) — the breadth gap that made this row #1 is closed. What remains is depth: the imported half is `provisional`, the app says so on each record, and reviewing it is per-record work in §C |
 | 2 | **No way in or out of another calendar** — *ICS* | Everyone who already keeps birthdays somewhere | Nobody retypes 40 birthdays to try an app, and nobody stores them in a place they cannot leave. **Built** — see §1 |
 | 3 | ~~The encrypted backup has no client~~ **Built** | — | A server feature with no way to use it is a claim, not a feature |
 | 4 | **Reminders have no snooze or "done"** | Everyone, on the day | A reminder you cannot dismiss is a notification you learn to ignore |
@@ -108,7 +108,7 @@ done after the catalogue widens.
 | "I'm moving to a new phone" | Export → paste on the new one | No device-to-device transfer (deliberate: no accounts by default) |
 | "I don't want it any more" | Delete all dates; delete the account | Self-serve deletion without the app (§2E) |
 | "When is Eid?" | The record says "not computed", with its source | A lunar source (§M9-07); guessing is worse |
-| "My country isn't there" | The app says 235 of 249 countries, not "the world" | The catalogue (§0.1), and the 14 codes with no record at all |
+| "My country isn't there" | The app says 245 of 249 countries, not "the world" | The catalogue (§0.1), and the four codes with no record at all |
 | "I can't see the screen" | Screen-reader labels, 200% text, AA contrast, focus rings | A device pass with TalkBack (O4) |
 
 ---

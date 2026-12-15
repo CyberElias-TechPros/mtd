@@ -1,8 +1,8 @@
 # Content and coverage
 
 The public half: the record, how dates are computed, the cache, search, and the
-coverage claim. Replaces `13`, updated for the current catalogue: **597 records,
-235 of 249 countries, every record with a URL — 45 read by a person, 552 imported
+coverage claim. Replaces `13`, updated for the current catalogue: **1,051 records,
+245 of 249 countries, every record with a URL — 45 read by a person, 1,004 imported
 and provisional**.
 
 ---
@@ -38,8 +38,8 @@ a rumour, and the compiler now refuses one.
 2. **`reviewed` means a person read it.** A record whose date this build cannot
    compute is `provisional` — mechanically, not by memory.
 3. **A small honest set.** Every computable rule resolves for 2026–2030; scope and
-   countries agree; descriptions are prose; the bundle covers 235 of 249 ISO
-   3166-1 codes and *says* it is 235 of 249, with 552 of the records marked
+   countries agree; descriptions are prose; the bundle covers 245 of 249 ISO
+   3166-1 codes and *says* it is 245 of 249, with 1,007 of the records marked
    provisional.
 
 ## 2a. The import, and why it is not Nager alone
@@ -78,9 +78,9 @@ What guarantees hold:
   `src/content/catalogue.generated.ts`, `src/content/catalogue.countries.ts`. A
   dataset that changes under a build is not one a person can review.
 
-Measured after the first import (2026-12-10): 20 → 235 countries, 48 → 597 records,
-42 → 265 of 365 days carrying at least one record. `coverage:check` fails if any of
-those go down.
+Measured after the first import (2026-12-10): 20 → 245 countries, 48 → 1,051
+records, 42 → 321 of 365 days carrying at least one record. `coverage:check` fails
+if any of those go down.
 
 ## 3. Date rules
 
@@ -131,8 +131,8 @@ order.
 - The denominator is **249** — the ISO 3166-1 codes, which is the key space the
   app actually uses. It was 195 (sovereign states) until 2026-12-10, which made a
   country like Puerto Rico able to hold records and never count.
-- The panel reads *"235 of 249 countries"*, and the footer still says this is not a
-  world almanac: the 552 imported records are provisional and the app says so.
+- The panel reads *"245 of 249 countries"*, and the footer still says this is not a
+  world almanac: the 1,004 imported records are provisional and the app says so.
 - The gap list is still computed and shown when non-empty; a test proves it works
   by removing Japan from a copy of the catalogue and asserting Japan appears.
 - It moved 13/20 → 20/195 → 235/249. The middle step is what a curated start looks
@@ -180,7 +180,7 @@ notices, translations, and media.
   (weekly pull request, human merge — `docs/14` §3), not a fetch on the device.
   A remote snapshot endpoint behind an opt-in toggle is the later, optional
   addition; today, deploying the app is how the catalogue updates.
-- **Virtualised lists.** With 597 records the argument for `ScrollView` ("48 rows
+- **Virtualised lists.** With 1,051 records the argument for `ScrollView` ("48 rows
   is faster than the bookkeeping") no longer holds: a filtered list can now be
   hundreds of rows. Explore still renders a country's own records, which is
   twenty-ish, but search results and "public holidays this month" are the cases to

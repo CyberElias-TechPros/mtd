@@ -67,9 +67,10 @@ const PYTHON_HOLIDAYS: ImportSource = {
   // no API — saying otherwise would be the kind of small lie this catalogue exists
   // to avoid.
   url: () => 'https://github.com/vacanza/holidays/tree/stable/holidays/countries',
-  provenance:
-    'Computed by machine from the python-holidays dataset (MIT), which encodes official national rules; ' +
-    'no person has read the gazette for this entry yet.',
+  // Short on purpose: the long version was 180 characters repeated 1,000 times,
+  // which is 180 KB of the bundle saying the same sentence. The source array
+  // carries the detail and the record page links to it.
+  provenance: 'Imported from python-holidays (MIT), not yet read by a person.',
 };
 
 type Input = { country: string; year: number; date: string; name: string }[];
