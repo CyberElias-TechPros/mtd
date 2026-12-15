@@ -1,7 +1,7 @@
 /**
  * What the catalogue actually covers, measured rather than claimed.
  *
- * `docs/06` says "48 records across 20 countries is a curated start". That is a
+ * `docs/06` says the catalogue is a curated start plus an import. That is a
  * sentence; this script is the number behind it, and the difference matters when
  * somebody asks whether the app will miss a day that matters to them.
  *
@@ -55,15 +55,19 @@ function declaredCountries() {
  * a coverage question needs, and honest about never executing the source.
  */
 function records() {
-  const starts = [...source.matchAll(/\bid: '([a-z0-9-]+)'/g)].filter((m) => {
+  // The curated file is TypeScript written by hand; the imported one is JSON
+  // written by a script. One regex cannot read both, and for months this reader
+  // silently saw only the curated half — the imported catalogue was invisible to
+  // the very number that exists to measure it.
+  const starts = [...curatedText.matchAll(/\bid: '([a-z0-9-]+)'/g)].filter((m) => {
     // Record ids live inside the observances array only; ideas are separate.
-    return source.slice(m.index, m.index + 20).includes("'") && m[1].length > 2;
+    return curatedText.slice(m.index, m.index + 20).includes("'") && m[1].length > 2;
   });
   const out = [];
   for (let i = 0; i < starts.length; i += 1) {
     const from = starts[i].index;
-    const to = i + 1 < starts.length ? starts[i + 1].index : source.length;
-    const chunk = source.slice(from, to);
+    const to = i + 1 < starts.length ? starts[i + 1].index : curatedText.length;
+    const chunk = curatedText.slice(from, to);
     if (!chunk.includes('dateRule') && !chunk.includes('dateRuleText')) continue;
     const rule = /kind: '([a-z-]+)'/.exec(chunk)?.[1] ?? 'unknown';
     out.push({
@@ -81,6 +85,43 @@ function records() {
       nth: Number(/\bnth: (-?\d+)/.exec(chunk)?.[1] ?? NaN),
       easterDays: Number(/days: (-?\d+)/.exec(chunk)?.[1] ?? NaN),
       hasSource: /sources: \[/.test(chunk),
+    });
+  }
+  return out.concat(generatedRecords());
+}
+
+/**
+ * The imported half, one JSON object per line.
+ *
+ * `JSON.parse` per line rather than a regex: the file is machine-written, so it
+ * can be read exactly instead of approximately, and a line that does not parse is
+ * a bug in the generator rather than a pattern to guess at.
+ */
+function generatedRecords() {
+  const out = [];
+  for (const line of generated.split('\n')) {
+    const text = line.trim().replace(/,$/, '');
+    if (!text.startsWith('{"id"')) continue;
+    let record;
+    try {
+      record = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    const rule = record.dateRule ?? {};
+    out.push({
+      id: record.id,
+      scope: record.scope ?? 'national',
+      category: record.category ?? 'unknown',
+      review: record.review ?? 'provisional',
+      countries: Array.isArray(record.countries) ? record.countries : [],
+      rule: rule.kind ?? 'unknown',
+      month: typeof rule.month === 'number' ? rule.month : null,
+      day: typeof rule.day === 'number' ? rule.day : null,
+      weekday: typeof rule.weekday === 'number' ? rule.weekday : NaN,
+      nth: typeof rule.nth === 'number' ? rule.nth : NaN,
+      easterDays: typeof rule.days === 'number' ? rule.days : NaN,
+      hasSource: Array.isArray(record.sources) && record.sources.length > 0,
     });
   }
   return out;
@@ -210,11 +251,16 @@ if (empty.length) {
 
 console.log('');
 const zero = [...perCountry.entries()].filter(([, n]) => n === 0);
-line('countries in the app', countries.length);
-line('countries with zero records', zero.length ? zero.map(([c]) => c).join(', ') : 'none');
+const withRecords = [...perCountry.keys()].sort();
+line('countries the app names', countries.length);
+line('countries with a record', withRecords.length);
+line(
+  'countries with no record',
+  zero.length ? zero.map(([c]) => c).join(', ') : `${249 - withRecords.length} of 249`,
+);
 line(
   'ISO 3166-1 countries covered',
-  `${countries.length}/249 (${((countries.length / 249) * 100).toFixed(0)}%)`,
+  `${withRecords.length}/249 (${((withRecords.length / 249) * 100).toFixed(0)}%)`,
 );
 
 const thinnest = [...perCountry.entries()].sort((a, b) => a[1] - b[1]).slice(0, 5);
@@ -248,7 +294,7 @@ if (process.argv.includes('--check')) {
     if (typeof floor !== 'number') return;
     if (actual < floor) regressions.push(`${label}: ${actual}, baseline ${floor} — ${why}`);
   };
-  compare('countries with a record', countries.length, baseline.countries, 'a country lost its records');
+  compare('countries with a record', withRecords.length, baseline.countries, 'a country lost its records');
   compare('records', all.length, baseline.records, 'a record was deleted');
   compare('records citing a source', sourced, baseline.sourced, 'a source was dropped');
   compare(
@@ -267,6 +313,6 @@ if (process.argv.includes('--check')) {
     process.exit(1);
   }
   console.log(
-    `coverage: ${countries.length} countries, ${all.length} records, ${sourced} sourced, ${reviewed} reviewed — no regressions\n`,
+    `coverage: ${withRecords.length} countries, ${all.length} records, ${sourced} sourced, ${reviewed} reviewed — no regressions\n`,
   );
 }

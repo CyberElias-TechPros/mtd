@@ -60,11 +60,12 @@ project's actual position.
 | Dark features | push (no client) | 2026-12-10 |
 | Docs | counts corrected; `docs/README.md` says which document wins; `docs/16` records how the product is found | 2026-12-10, M0-01…M0-04, M6-11…M6-14 |
 
-**The honest one-line position:** the local app is finished and the server's
-correctness gaps are closed; what is left is *reach* — 20 of 249 countries — and
-the release work nobody but the owner can do (a device, a Play account, a
-database change). The email now arrives on time wherever `db/cron.sql` has been
-run.
+**The honest one-line position:** the local app is finished, the server's
+correctness gaps are closed, and the catalogue now covers 235 of 249 countries
+(597 records, 552 of them machine-imported and marked provisional). What is left
+is *depth* — reviewing the imported half — and the release work nobody but the
+owner can do (a device, a Play account, a database change). The email now arrives
+on time wherever `db/cron.sql` has been run.
 
 ---
 
@@ -258,8 +259,27 @@ run.
 
 ### M3 · Catalogue reach — the promise, kept
 
-- [ ] **M3-01** (P0-1) Run the import for all of Nager's countries and commit
+- [x] **M3-01** (P0-1) Run the import for all of Nager's countries and commit
       the snapshot. *Done when:* `coverage.mjs` reports ≥ 200/249.
+      **Done 2026-12-10 — 235/249 (94%), 597 records.** Nager was unreachable from
+      the build environment, so the two years were computed offline from
+      `python-holidays` (MIT) and pushed through the *same* rule inference and
+      grouping; see `docs/06` §2a. 552 of the 597 stay `provisional`, lunar dates
+      were dropped rather than approximated, and `coverage:check` now floors at
+      235/597.
+
+- [ ] **M3-05** (P1-9) Virtualise the long lists. *Why:* the import took the
+      catalogue from 48 to 597 records, so a search results screen — and "public
+      holidays in the next 90 days" on Home — can now be hundreds of rows inside a
+      `ScrollView`. *Done when:* Explore results and Home's upcoming list render
+      through `FlatList` with a measured before/after (rows mounted, frame time on a
+      low-end Android), and the empty/filtered cases still read the same.
+
+- [ ] **M3-06** (P2-7) The last 14 ISO codes have no record at all (they are absent
+      from the library, not skipped by the importer). *Why:* the coverage panel says
+      235 of 249, and closing it needs manual, sourced, person-reviewed entries
+      rather than another import. *Done when:* each of the 14 has either a reviewed
+      record or a note in `docs/06` saying why there is none.
 - [x] **M3-02** (P0-1) Every imported record keeps `review: 'provisional'`, a
       source URL and a `reviewed` date; the app shows the count of provisional
       records somewhere a person can see it.

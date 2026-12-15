@@ -197,8 +197,20 @@ export function upcomingObservances(
   }
 
   return found.sort(
-    (a, b) => compareISO(a.date, b.date) || a.observance.name.localeCompare(b.observance.name),
+    (a, b) =>
+      compareISO(a.date, b.date) ||
+      // On the same day, the record a person read comes before one a machine
+      // imported. With 235 countries in the catalogue, "1 May" is no longer one
+      // entry — and the curated one is the one an editor stands behind.
+      reviewedFirst(a.observance, b.observance) ||
+      a.observance.name.localeCompare(b.observance.name),
   );
+}
+
+/** `reviewed` before `provisional`; 0 when they are the same, so sorting moves on. */
+function reviewedFirst(a: Observance, b: Observance): number {
+  if (a.review === b.review) return 0;
+  return a.review === 'reviewed' ? -1 : 1;
 }
 
 /** Observances that fall on a given calendar day. */
@@ -253,7 +265,7 @@ export type SearchEntry = {
 
 /**
  * Builds the index. Call it when the catalogue changes, not when the query does:
- * normalising 48 records on every keypress is the difference between a search
+ * normalising hundreds of records on every keypress is the difference between a search
  * that feels local and one that feels like a request.
  */
 export function buildSearchIndex(
@@ -346,7 +358,7 @@ export type CoverageStats = {
   /** Countries this build ships metadata for. Not "the countries of the world". */
   countriesKnown: number;
   /**
-   * UN member states, plus observers. Fixed, so the product can say "20 of 195"
+   * UN member states, plus observers. Fixed, so the product can say "235 of 249"
    * instead of the flattering "20 of 20".
    */
   countriesInWorld: number;
@@ -367,7 +379,15 @@ export type CoverageStats = {
  * catalogue of UN days claim to cover Japan.
  */
 /** 193 UN member states plus the two permanent observers. */
-export const COUNTRIES_IN_WORLD = 195;
+/**
+ * The denominator: ISO 3166-1 officially assigned alpha-2 codes.
+ *
+ * It was 195 — the number of *sovereign states* the UN recognises — which made
+ * the coverage percentage flattering and wrong: the catalogue is keyed by ISO
+ * codes, so a country like Puerto Rico or Hong Kong could have records and never
+ * count. 249 is what the key space actually is.
+ */
+export const COUNTRIES_IN_WORLD = 249;
 
 export function coverageStats(observances: Observance[], countries: Country[]): CoverageStats {
   const national = observances.filter((observance) => observance.scope !== 'international');

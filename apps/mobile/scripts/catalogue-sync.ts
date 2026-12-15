@@ -184,18 +184,31 @@ async function main(): Promise<void> {
     const records = parseGeneratedRecords(text);
     const problems: string[] = [];
 
+    // The generator writes `Observance` objects — `dateRule`, `sources`, `review`.
+    // This check used to demand `rule`/`source`/`retrievedAt`, which no generator
+    // ever wrote, and it never failed only because the module was empty until the
+    // first import landed. A contract nobody can satisfy is not a contract.
     for (const record of records) {
-      const missing = ['id', 'name', 'rule', 'countries', 'source', 'retrievedAt', 'review'].filter(
+      const id = String(record['id'] ?? '?');
+      const missing = ['id', 'name', 'dateRule', 'countries', 'sources', 'review'].filter(
         (field) => !(field in record),
       );
-      if (missing.length > 0) problems.push(`${String(record['id'] ?? '?')}: missing ${missing.join(', ')}`);
+      if (missing.length > 0) problems.push(`${id}: missing ${missing.join(', ')}`);
+
       if (record['review'] !== 'provisional') {
-        problems.push(
-          `${String(record['id'] ?? '?')}: import must stay provisional until a person reviews it`,
-        );
+        problems.push(`${id}: import must stay provisional until a person reviews it`);
       }
-      if (typeof record['source'] !== 'string' || !record['source'].startsWith('http')) {
-        problems.push(`${String(record['id'] ?? '?')}: no source URL`);
+
+      const sources = record['sources'];
+      const urls = Array.isArray(sources) ? sources.map((source) => (source as { url?: unknown }).url) : [];
+      if (urls.length === 0) problems.push(`${id}: no source`);
+      for (const url of urls) {
+        if (typeof url !== 'string' || !url.startsWith('http')) problems.push(`${id}: no source URL`);
+      }
+
+      const rule = record['dateRule'];
+      if (typeof rule !== 'object' || rule === null || !('kind' in rule)) {
+        problems.push(`${id}: no date rule`);
       }
     }
 

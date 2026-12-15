@@ -21,7 +21,7 @@ user exports them. The same app runs in a browser at **mtd.name.ng** with
 | --- | --- |
 | Personal dates, add/edit/delete, templates | Built |
 | Reminders: plan, schedule, reconcile | Built (delivery needs a device — docs/05 §8) |
-| Public catalogue: 48 records, 20 countries, every one with a URL | Built, cached, searchable |
+| Public catalogue: 597 records, 235 countries, every one with a URL | Built, cached, searchable |
 | Ideas: eight curated actions, no-cost option on each | Built |
 | Home, Calendar, Explore, My Dates, Ideas, Settings, system states | Built |
 | **The web build at [mtd.name.ng](https://mtd.name.ng)** | Built — same app, browser storage, no reminders, installable and offline after the first visit |
@@ -95,7 +95,7 @@ no notification delivery. That gap is stated in the docs rather than papered ove
 | [03 · Build plan](docs/03-build-plan.md) | Order, the next step, the gate, release boundaries, money |
 | [04 · Design system](docs/04-design-system.md) | Tokens with measured contrast, targets (measured too), components |
 | [05 · Data and reminders](docs/05-data-and-reminders.md) | Schema v2, migrations, the store contract, notification rules |
-| [06 · Content and coverage](docs/06-content-and-coverage.md) | Date rules, cache, search, and coverage measured against 195 countries |
+| [06 · Content and coverage](docs/06-content-and-coverage.md) | Date rules, cache, search, and coverage measured against 249 ISO codes |
 | [07 · Android](docs/07-android.md) | Build profiles, manifest guarantees, notification channel, system chrome, device test list |
 | [08 · Launch](docs/08-launch.md) | What is left before this can be published, and who owns each item |
 | [09 · Store listing](docs/09-store-listing.md) | Play and App Store copy, measured; graphics, data-safety and rating answers |
@@ -133,7 +133,7 @@ anywhere in the app. The policy that says so is in three places —
 them drifts from the others. The store is SQLite; the export is a text block the user
 copies. See docs/05 §1 and `SECURITY.md`.
 
-**"This is a curated start, not a world almanac."** 48 records across 20 of 195
+**"This is a curated start, not a world almanac."** 597 records across 235 of 249
 countries, each with an openable source, three of them listed without a date
 because lunar calendars are not carried. The coverage panel in Explore says
 exactly that, and a test fails if a record loses its source or a country is

@@ -108,7 +108,34 @@ export type GroupResult = {
  * consistent across countries — `localName` is the translation, and merging on
  * it would produce "Neujahr" and "New Year's Day" as two holidays.
  */
-export function groupHolidays(entries: Normalised[], retrievedAt: string): GroupResult {
+/**
+ * Where an import came from, so a record never attributes itself to the wrong
+ * dataset. The default is the API this pipeline was written for; the offline
+ * importer passes the library it actually read (`python-holidays`, MIT) when the
+ * network is not available.
+ */
+export type ImportSource = {
+  name: (country: string) => string;
+  type: string;
+  url: (country: string, year: number) => string;
+  /** One sentence, used in the record's description. */
+  provenance: string;
+};
+
+export const NAGER_SOURCE: ImportSource = {
+  name: (country) => `Nager.Date — ${country} public holidays`,
+  type: 'Secondary — aggregated from official sources',
+  url: (country, year) => `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`,
+  provenance:
+    'Imported by machine from the Nager.Date dataset, which aggregates official sources; ' +
+    'no person has read the government gazette for this entry yet.',
+};
+
+export function groupHolidays(
+  entries: Normalised[],
+  retrievedAt: string,
+  source: ImportSource = NAGER_SOURCE,
+): GroupResult {
   const publishable = entries.filter((entry) => entry.kind !== 'skipped');
 
   const groups = new Map<string, Normalised[]>();
@@ -151,15 +178,12 @@ export function groupHolidays(entries: Normalised[], retrievedAt: string): Group
       countries,
       dateRule: rule,
       dateRuleText: describeRule(rule),
-      description:
-        `A ${category === 'public-holiday' ? 'public holiday' : 'commemoration'} in ${countries.join(', ')}. ` +
-        'Imported by machine from the Nager.Date dataset, which aggregates official sources; ' +
-        'no person has read the government gazette for this entry yet.',
+      description: `A ${category === 'public-holiday' ? 'public holiday' : 'commemoration'} in ${countries.join(', ')}. ${source.provenance}`,
       review: 'provisional',
       sources: countries.slice(0, 3).map((country) => ({
-        name: `Nager.Date — ${country} public holidays`,
-        type: 'Secondary — aggregated from official sources',
-        url: `https://date.nager.at/api/v3/PublicHolidays/${group[0]?.year ?? ''}/${country}`,
+        name: source.name(country),
+        type: source.type,
+        url: source.url(country, group[0]?.year ?? 0),
         reviewed: retrievedAt,
       })),
       aliases: localNames.map((local) => local.toLowerCase()).slice(0, 6),

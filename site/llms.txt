@@ -18,9 +18,10 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - **A calendar with rules, not stored dates.** A birthday is "same day every
   year"; Thanksgiving is "the fourth Thursday of November"; Good Friday is "Easter
   minus two days". Dates are computed, so they are right in 2033 as well as 2027.
-- **A catalogue with sources.** 48 public observances across 20 countries, each
+- **A catalogue with sources.** 597 public observances across 235 countries, each
   carrying the URL an editor opened and the date they read it, and each marked
-  `reviewed` or `provisional`. 3 are provisional, and the app says so in the UI.
+  `reviewed` or `provisional`. 45 were read by a person; the other 552 were
+  imported and say so.
 - **Honest about what it cannot compute.** Islamic, Hebrew, Hindu, Chinese and
   Ethiopian calendar dates need tables or sighting data; those records say
   "not computed" rather than guessing.
@@ -58,8 +59,8 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
   explicitly asks it to hold, and cannot decrypt the backup.
 - **Reminders:** Android notification scheduler locally; email and browser push via
   the optional server.
-- **Catalogue:** 48 records, 20 countries, every record sourced; 45 reviewed,
-  3 provisional; 3 calendars not computed.
+- **Catalogue:** 597 records, 235 countries, every record sourced; 45 reviewed by
+  a person, 552 provisional; 3 calendars not computed.
 - **Languages:** English (en-GB). Date format is day-month-year.
 - **Contact:** support@mtd.name.ng
 
@@ -69,8 +70,8 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - Not an AI feature: no generated content, no model, no inference of any kind.
 - Not a legal or religious authority: national days and religious dates carry a
   source and a review status; where the two disagree, the source wins.
-- Not complete: 20 of 249 countries have records. The app says so rather than
-  implying world coverage.
+- Not complete: 235 of 249 ISO 3166-1 codes have records, and 552 of the 597 are
+  imported and provisional. The app says so rather than implying world coverage.
 
 ## Citing this site
 

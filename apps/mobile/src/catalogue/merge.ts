@@ -1,7 +1,7 @@
 /**
  * Curated wins.
  *
- * Two catalogues exist: the 48 records a person wrote and read, and the records
+ * Two catalogues exist: the records a person wrote and read, and the records
  * a machine imported. The merge rule is one sentence — **an import may add, it
  * may never overwrite** — because the imported record is by definition one
  * nobody has checked, and the curated one carries a source somebody opened.

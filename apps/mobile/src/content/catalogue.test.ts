@@ -20,7 +20,22 @@ import {
 import { coverageStats, occurrenceInYear } from '../domain/observance.ts';
 
 /** Every host a source may point at. Anything else is a link nobody checked. */
-const ALLOWED_HOSTS = ['www.un.org', 'www.who.int', 'www.unesco.org', 'www.fao.org', 'en.wikipedia.org'];
+/**
+ * Where a record may point.
+ *
+ * The first five are primary or encyclopaedic sources a person reads. `github.com`
+ * is there for the imported half, which is computed from a library whose rules
+ * live in its repository (python-holidays, MIT) — the code *is* the source, and
+ * pretending otherwise would mean citing a page that does not state the date.
+ */
+const ALLOWED_HOSTS = [
+  'www.un.org',
+  'www.who.int',
+  'www.unesco.org',
+  'www.fao.org',
+  'en.wikipedia.org',
+  'github.com',
+];
 
 const codes = new Set(COUNTRIES.map((country) => country.code));
 
@@ -89,6 +104,12 @@ test('every computable rule resolves for the next five years', () => {
 
     for (let year = 2026; year <= 2030; year += 1) {
       const date = occurrenceInYear(observance.dateRule, year);
+
+      // A fifth weekday does not exist every year ("last Friday of April" is
+      // fine; "the fifth Friday" is not). Such a record genuinely has no date
+      // that year, and the app skips it rather than inventing one.
+      if (!date && observance.dateRule.kind === 'nth-weekday' && observance.dateRule.nth === 5) continue;
+
       assert.ok(date, `${observance.id} has no date in ${year}`);
       assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
       assert.ok(date.startsWith(String(year)), `${observance.id} returned ${date} for ${year}`);
@@ -110,9 +131,9 @@ test('coverage is honest about the world, not just about the bundle', () => {
 
   assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
   assert.equal(stats.reviewed + stats.provisional, stats.total);
-  assert.equal(stats.countriesInWorld, 195);
-  assert.ok(stats.shareOfWorld > 0.05, 'the bundle covers something');
-  assert.ok(stats.shareOfWorld < 0.2, 'and it does not claim the world');
+  assert.equal(stats.countriesInWorld, 249);
+  assert.ok(stats.shareOfWorld > 0.5, 'the bundle covers most of the world');
+  assert.ok(stats.shareOfWorld < 1, 'and it still does not claim all of it');
   assert.ok(stats.unsupportedRules >= 1, 'lunar records are counted, not hidden');
   assert.ok(
     stats.byCountry.every((entry) => entry.count >= 1),

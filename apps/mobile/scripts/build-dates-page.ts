@@ -89,7 +89,13 @@ function groups(records: readonly Observance[]): { key: string; title: string; r
 function row(record: Observance): string {
   const dates = YEARS.map((year) => {
     const iso = dateIn(record, year);
-    if (!iso) return '<td class="dates-none">Not computed</td>';
+    // Two different absences, and they are not the same sentence: a lunar
+    // calendar we cannot compute, versus a fifth weekday that simply does not
+    // exist in that year.
+    if (!iso) {
+      const label = record.dateRule.kind === 'lunar' ? 'Not computed' : 'Not this year';
+      return `<td class="dates-none">${label}</td>`;
+    }
     return `<td><time datetime="${iso}">${escape(longDate(iso))}</time></td>`;
   }).join('\n              ');
 
