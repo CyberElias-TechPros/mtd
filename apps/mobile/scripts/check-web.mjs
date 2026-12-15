@@ -11,6 +11,7 @@
  * Vercel will serve, which is why it can run in under a second on every push.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -295,7 +296,48 @@ const totalBytes = files.reduce((sum, file) => sum + statSync(join(dist, file)).
 notes.push(`${files.length} files, ${(totalBytes / 1024 / 1024).toFixed(1)} MB`);
 
 /* ------------------------------------------------------------------ */
-/* 6. Report                                                           */
+/* 6. Payload budget                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What a phone downloads before it can show anything, measured compressed.
+ *
+ * The catalogue grew from 48 records to 597 on 2026-12-10 and took the shell
+ * from ~215 KB to ~366 KB gzip. That is affordable once — the worker caches it
+ * and the app then works offline forever — but it is the kind of number that
+ * doubles while nobody looks, so it gets a ceiling now:
+ *
+ *   shell  ≤ 420 KB gzip   (index.js, the whole app including the catalogue)
+ *   /dates ≤  60 KB gzip   (the generated page, which a crawler reads)
+ *
+ * Trimming is the next lever, not raising these: the catalogue is one flat array
+ * today, and a lazy chunk for it is worth roughly 150 KB of the shell.
+ */
+function gzipSize(file) {
+  return gzipSync(readFileSync(join(dist, file)), { level: 9 }).length;
+}
+
+const bundles = files.filter((file) => file.endsWith('.js') && file.includes('/_expo/static/js/web/'));
+const biggest = bundles.sort((a, b) => gzipSize(b) - gzipSize(a))[0];
+if (biggest) {
+  const size = gzipSize(biggest);
+  notes.push(`shell ${Math.round(size / 1024)} KB gzip`);
+  if (size > 420 * 1024) fail(`${biggest}: ${Math.round(size / 1024)} KB gzip — over the 420 KB budget`);
+  // A number that only appears in a ledger nobody reads is not a gate; this one
+  // fails a build that doubles it, and says what to do about it.
+  if (size > 380 * 1024) {
+    notes.push('  (within 10% of the ceiling — the catalogue wants a lazy chunk)');
+  }
+}
+
+if (existsSync(join(dist, 'dates.html'))) {
+  const size = gzipSize('dates.html');
+  notes.push(`dates page ${Math.round(size / 1024)} KB gzip`);
+  if (size > 60 * 1024) fail(`dates.html: ${Math.round(size / 1024)} KB gzip — over the 60 KB budget`);
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Report                                                           */
 /* ------------------------------------------------------------------ */
 
 for (const note of notes) console.log(`   ${note}`);

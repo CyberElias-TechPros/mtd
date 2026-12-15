@@ -280,6 +280,15 @@ on time wherever `db/cron.sql` has been run.
       235 of 249, and closing it needs manual, sourced, person-reviewed entries
       rather than another import. *Done when:* each of the 14 has either a reviewed
       record or a note in `docs/06` saying why there is none.
+
+- [x] **M3-07** (P1-9) A payload budget, so the import cannot quietly make the app
+      slow. *Why:* 597 records took the web shell from ~215 KB to **367 KB gzip**
+      and `/dates` to 37 KB gzip — affordable once (the worker caches it and the
+      app then works offline), but a number that doubles while nobody looks.
+      *Done:* `check-web.mjs` fails above 420 KB gzip for the shell and 60 KB for
+      `/dates`, and warns inside 10% of the shell ceiling. Trimming, not raising:
+      the catalogue is a flat array today and a lazy chunk for it is worth roughly
+      150 KB of the shell — that is the next change, not this one.
 - [x] **M3-02** (P0-1) Every imported record keeps `review: 'provisional'`, a
       source URL and a `reviewed` date; the app shows the count of provisional
       records somewhere a person can see it.
