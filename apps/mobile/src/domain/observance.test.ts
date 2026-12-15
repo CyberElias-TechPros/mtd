@@ -24,6 +24,7 @@ import {
   type Observance,
 } from './observance.ts';
 import { BUNDLED_OBSERVANCES, COUNTRIES, COUNTRY_NAMES } from '../content/catalogue.ts';
+import { ISO_3166_1_COUNT } from '../content/iso.ts';
 
 /** Indexed access in tests is deliberate; fail loudly if the fixture is empty. */
 function at<T>(items: T[], index = 0): T {
@@ -225,7 +226,7 @@ test('coverage reports what is missing, not only what is present', () => {
     'the imported half covers more countries than the curated list names',
   );
   assert.deepEqual(stats.countriesMissing, [], 'every country the app names has a record of its own');
-  assert.equal(stats.countriesInWorld, 249, 'ISO 3166-1 assigned codes are the denominator');
+  assert.equal(stats.countriesInWorld, ISO_3166_1_COUNT, 'ISO 3166-1 assigned codes are the denominator');
   assert.ok(stats.shareOfWorld > 0.5, 'most of the world is covered');
   assert.ok(stats.shareOfWorld < 1, 'and the app still does not claim all of it');
 

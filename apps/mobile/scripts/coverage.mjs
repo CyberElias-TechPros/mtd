@@ -33,6 +33,22 @@ const generated = existsSync(generatedPath) ? readFileSync(generatedPath, 'utf8'
 const source = `${curated}\n${generated}`;
 const curatedText = curated;
 
+/**
+ * The denominator, read from the list rather than typed.
+ *
+ * This file used to say `249` in two places, while the app counted the same
+ * fraction against `195`. Neither number could be checked, and both were wrong:
+ * the key space is the ISO 3166-1 assigned code list, which lives in
+ * `src/content/iso.ts`, generated from `catalogue/iso-3166-1.json`.
+ */
+const isoText = readFileSync(join(here, '..', 'src', 'content', 'iso.ts'), 'utf8');
+const isoCodes = [...isoText.matchAll(/'([A-Z]{2})'/g)].map((m) => m[1]);
+if (isoCodes.length < 200) {
+  console.error(`coverage: read only ${isoCodes.length} ISO codes — refusing to print a fraction`);
+  process.exit(1);
+}
+const isoSet = new Set(isoCodes);
+
 /* ------------------------------------------------------------------ */
 /* A reader for the catalogue file, not a parser for TypeScript        */
 /* ------------------------------------------------------------------ */
@@ -254,13 +270,21 @@ const zero = [...perCountry.entries()].filter(([, n]) => n === 0);
 const withRecords = [...perCountry.keys()].sort();
 line('countries the app names', countries.length);
 line('countries with a record', withRecords.length);
+const outside = withRecords.filter((code) => !isoSet.has(code));
 line(
   'countries with no record',
-  zero.length ? zero.map(([c]) => c).join(', ') : `${249 - withRecords.length} of 249`,
+  zero.length
+    ? zero.map(([c]) => c).join(', ')
+    : `${isoCodes.length - (withRecords.length - outside.length)} of ${isoCodes.length}`,
 );
+if (outside.length > 0) {
+  // Not a failure: Kosovo is a real place ISO has not assigned a code to. It is
+  // also exactly how a typo in a country code would look, so it is said out loud.
+  line('codes outside ISO 3166-1', `${outside.join(', ')} (counted as records, not as countries)`);
+}
 line(
   'ISO 3166-1 countries covered',
-  `${withRecords.length}/249 (${((withRecords.length / 249) * 100).toFixed(0)}%)`,
+  `${withRecords.length - outside.length}/${isoCodes.length} (${(((withRecords.length - outside.length) / isoCodes.length) * 100).toFixed(0)}%)`,
 );
 
 const thinnest = [...perCountry.entries()].sort((a, b) => a[1] - b[1]).slice(0, 5);
@@ -294,7 +318,12 @@ if (process.argv.includes('--check')) {
     if (typeof floor !== 'number') return;
     if (actual < floor) regressions.push(`${label}: ${actual}, baseline ${floor} — ${why}`);
   };
-  compare('countries with a record', withRecords.length, baseline.countries, 'a country lost its records');
+  compare(
+    'countries with a record',
+    withRecords.length - outside.length,
+    baseline.countries,
+    'a country lost its records',
+  );
   compare('records', all.length, baseline.records, 'a record was deleted');
   compare('records citing a source', sourced, baseline.sourced, 'a source was dropped');
   compare(
@@ -313,6 +342,6 @@ if (process.argv.includes('--check')) {
     process.exit(1);
   }
   console.log(
-    `coverage: ${withRecords.length} countries, ${all.length} records, ${sourced} sourced, ${reviewed} reviewed — no regressions\n`,
+    `coverage: ${withRecords.length - outside.length} countries, ${all.length} records, ${sourced} sourced, ${reviewed} reviewed — no regressions\n`,
   );
 }

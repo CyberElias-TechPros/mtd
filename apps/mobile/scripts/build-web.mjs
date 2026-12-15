@@ -105,7 +105,7 @@ function structuredData() {
         'by your own device. No account, no analytics, no advertising.',
       featureList: [
         'Personal dates with yearly, monthly, weekly or one-off rules',
-        'Public holidays and observances for 245 countries, each with a cited source',
+        'Public holidays and observances for 244 countries, each with a cited source',
         'Reminders delivered by the phone itself, at an hour you choose',
         'Offline: works with no network at all',
         'Optional encrypted backup that the server cannot read',
@@ -208,7 +208,7 @@ const noscriptHtml = [
   '        <h1 style="font-size:34px;line-height:1.15;margin:0 0 14px">The dates that matter, kept on your own device.</h1>',
   '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#4A3A34;margin:0 0 14px">',
   '          Birthdays, anniversaries and the days you would rather not forget, alongside public',
-  '          holidays and observances from 245 countries. Reminders are scheduled by your phone,',
+  '          holidays and observances from 244 countries. Reminders are scheduled by your phone,',
   '          not by a server. No account, no analytics, no advertising.',
   '        </p>',
   '        <p style="font-family:system-ui,sans-serif;line-height:1.65;color:#4A3A34;margin:0 0 14px">',

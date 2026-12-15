@@ -233,7 +233,6 @@ export const IMPORTED_COUNTRIES = [
   { code: "TW", name: "Taiwan" },
   { code: "TZ", name: "Tanzania" },
   { code: "UG", name: "Uganda" },
-  { code: "UK", name: "United Kingdom" },
   { code: "UM", name: "U.S. Outlying Islands" },
   { code: "US", name: "United States" },
   { code: "UY", name: "Uruguay" },

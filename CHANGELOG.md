@@ -7,7 +7,7 @@ Written for a person, not for a diff. Newest first.
 The first release that is finished rather than promising.
 
 - **The dates are the world's, and say how sure they are.** 1,051 records across
-  245 of 249 countries, merged from a published MIT-licensed source with the
+  243 of 249 countries, merged from a published MIT-licensed source with the
   hand-written ones. Every entry carries the URL it came from; 45 were read by a
   person and the other 1,007 say `provisional` on the record itself.
 - **Reminders arrive when you chose.** The hour is a setting, and the clock that

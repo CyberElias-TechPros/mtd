@@ -28,7 +28,8 @@
     "coverage:check": "node scripts/coverage.mjs --check",
     "dates:page": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/build-dates-page.ts",
     "dates:check": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/build-dates-page.ts --check",
-    "catalogue:import": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/import-holidays.ts"
+    "catalogue:import": "node --import ./scripts/register-ts-resolve.mjs --no-warnings scripts/import-holidays.ts",
+    "iso:list": "node scripts/build-iso-list.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bodoni-moda": "^0.4.2",

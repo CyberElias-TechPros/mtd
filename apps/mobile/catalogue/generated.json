@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-12-15T03:31:49.395Z",
+  "generatedAt": "2026-12-15T07:42:56.728Z",
   "years": [
     2027,
     2028
@@ -3218,7 +3218,6 @@
         "TC",
         "TT",
         "TV",
-        "UK",
         "VC",
         "VG",
         "WS",
@@ -3231,7 +3230,7 @@
         "nth": 4
       },
       "dateRuleText": "The fourth Sunday of December",
-      "description": "A public holiday in AG, AI, BB, BM, BS and 37 more. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in AG, AI, BB, BM, BS and 36 more. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {
@@ -4366,7 +4365,6 @@
         "SL",
         "TC",
         "TV",
-        "UK",
         "VG"
       ],
       "dateRule": {
@@ -4376,7 +4374,7 @@
         "nth": 4
       },
       "dateRuleText": "The fourth Saturday of December",
-      "description": "A public holiday in AG, AI, AL, BG, BM and 32 more. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in AG, AI, AL, BG, BM and 31 more. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {
@@ -10277,7 +10275,6 @@
         "TV",
         "TZ",
         "UG",
-        "UK",
         "VA",
         "VC",
         "VE",
@@ -10295,7 +10292,7 @@
         "computus": "western"
       },
       "dateRuleText": "Easter Sunday minus 2 days (western computus)",
-      "description": "A public holiday in AD, AG, AI, AO, AR and 117 more. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in AD, AG, AI, AO, AR and 116 more. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {
@@ -16929,8 +16926,7 @@
       "scope": "national",
       "countries": [
         "GB",
-        "IM",
-        "UK"
+        "IM"
       ],
       "dateRule": {
         "kind": "nth-weekday",
@@ -16939,7 +16935,7 @@
         "nth": 1
       },
       "dateRuleText": "The first Monday of May",
-      "description": "A public holiday in GB, IM, UK. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in GB, IM. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {
@@ -21078,7 +21074,6 @@
         "SL",
         "TC",
         "TV",
-        "UK",
         "UZ",
         "VG",
         "VN",
@@ -21091,7 +21086,7 @@
         "nth": 1
       },
       "dateRuleText": "The first Friday of January",
-      "description": "A public holiday in AI, AL, AM, AZ, BA and 44 more. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in AI, AL, AM, AZ, BA and 43 more. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {
@@ -25369,8 +25364,7 @@
         "GG",
         "GI",
         "IM",
-        "JE",
-        "UK"
+        "JE"
       ],
       "dateRule": {
         "kind": "nth-weekday",
@@ -25379,7 +25373,7 @@
         "nth": 5
       },
       "dateRuleText": "The fifth Monday of May",
-      "description": "A public holiday in GB, GG, GI, IM, JE, UK. Imported from python-holidays (MIT), not yet read by a person.",
+      "description": "A public holiday in GB, GG, GI, IM, JE. Imported from python-holidays (MIT), not yet read by a person.",
       "review": "provisional",
       "sources": [
         {

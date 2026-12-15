@@ -56,7 +56,7 @@ split, is what makes "both" coherent.
 ### What the public half may not become
 
 - Not a funnel: no prompt to add a personal date is worth breaking a record page.
-- Not a claim of coverage. 1,051 records across 245 of 249 countries is a curated
+- Not a claim of coverage. 1,051 records across 243 of 249 countries is a curated
   start plus a machine import, and the UI says so in the coverage panel rather
   than in a footnote.
 - Not a second editorial business on day one. Curated, sourced, small, and

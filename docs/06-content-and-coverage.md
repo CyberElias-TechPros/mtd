@@ -2,7 +2,7 @@
 
 The public half: the record, how dates are computed, the cache, search, and the
 coverage claim. Replaces `13`, updated for the current catalogue: **1,051 records,
-245 of 249 countries, every record with a URL — 45 read by a person, 1,004 imported
+243 of 249 countries, every record with a URL — 45 read by a person, 1,004 imported
 and provisional**.
 
 ---
@@ -38,8 +38,8 @@ a rumour, and the compiler now refuses one.
 2. **`reviewed` means a person read it.** A record whose date this build cannot
    compute is `provisional` — mechanically, not by memory.
 3. **A small honest set.** Every computable rule resolves for 2026–2030; scope and
-   countries agree; descriptions are prose; the bundle covers 245 of 249 ISO
-   3166-1 codes and *says* it is 245 of 249, with 1,007 of the records marked
+   countries agree; descriptions are prose; the bundle covers 243 of 249 ISO
+   3166-1 codes and *says* it is 243 of 249, with 1,007 of the records marked
    provisional.
 
 ## 2a. The import, and why it is not Nager alone
@@ -78,7 +78,7 @@ What guarantees hold:
   `src/content/catalogue.generated.ts`, `src/content/catalogue.countries.ts`. A
   dataset that changes under a build is not one a person can review.
 
-Measured after the first import (2026-12-10): 20 → 245 countries, 48 → 1,051
+Measured after the first import (2026-12-10): 20 → 244 countries, 48 → 1,051
 records, 42 → 321 of 365 days carrying at least one record. `coverage:check` fails
 if any of those go down.
 
@@ -128,10 +128,21 @@ order.
 
 - Counting counts **only national and regional records**. An international day
   recognised in twenty countries is one record, not coverage of twenty countries.
-- The denominator is **249** — the ISO 3166-1 codes, which is the key space the
-  app actually uses. It was 195 (sovereign states) until 2026-12-10, which made a
-  country like Puerto Rico able to hold records and never count.
-- The panel reads *"245 of 249 countries"*, and the footer still says this is not a
+- The denominator is **the ISO 3166-1 assigned code list**, which is the key space
+  the app actually uses. It was a literal `249` in the scripts and a different
+  literal `195` (sovereign states) in the app — two numbers that disagreed, that
+  nobody could check, and that made a country like Puerto Rico able to hold records
+  and never count. The list now lives in `catalogue/iso-3166-1.json`, is generated
+  by `npm run iso:list` from a public repository of the ISO table, and is the only
+  place the number `249` exists; `ISO_3166_1_CODES.length` is what every figure
+  divides by.
+- **A code outside the list is a record, not a country.** Kosovo (`XK`) has
+  holidays in the catalogue and no assigned ISO code, so it is reported as
+  *outside ISO 3166-1* rather than added to the numerator — and the same line
+  catches a typo in a country code, which would otherwise round away to nothing.
+  The United Kingdom had the opposite problem: `python-holidays` ships both `GB`
+  and `UK`, so the import counted it twice until the alias was folded.
+- The panel reads *"243 of 249 countries"*, and the footer still says this is not a
   world almanac: the 1,004 imported records are provisional and the app says so.
 - The gap list is still computed and shown when non-empty; a test proves it works
   by removing Japan from a copy of the catalogue and asserting Japan appears.

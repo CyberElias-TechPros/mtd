@@ -75,6 +75,16 @@ const PYTHON_HOLIDAYS: ImportSource = {
 
 type Input = { country: string; year: number; date: string; name: string }[];
 
+/**
+ * Codes the library ships that are not the code the catalogue is keyed by.
+ *
+ * `python-holidays` carries `UK` alongside `GB`: the same country, twice. Import
+ * both and the United Kingdom appears as two records on 25 December, and the
+ * coverage panel counts a country twice in a list it is not in. The alias is
+ * folded here and the duplicate dates are dropped below.
+ */
+const ALIASES: Record<string, string> = { UK: 'GB' };
+
 /** English country names, from ICU — no dependency, and it is the same data a phone has. */
 function countryName(code: string): string | null {
   try {
@@ -152,16 +162,25 @@ for (const entry of input) {
   }
 }
 
-const entries: Normalised[] = input
-  .filter((entry) => named.has(entry.country))
-  .map((entry) => ({
-    country: entry.country,
+const seen = new Set<string>();
+const entries: Normalised[] = [];
+for (const entry of input) {
+  const country = ALIASES[entry.country] ?? entry.country;
+  if (!named.has(country)) continue;
+  // Folding an alias can produce the same date twice (GB and UK both name
+  // Christmas Day); one record is the fact, two is a bug that doubles a day.
+  const key = `${country}|${entry.date}|${entry.name}`;
+  if (seen.has(key)) continue;
+  seen.add(key);
+  entries.push({
+    country,
     year: entry.year,
     date: entry.date,
     name: entry.name,
     localName: entry.name,
     kind: 'public-holiday' as const,
-  }));
+  });
+}
 
 const { records, skipped } = groupHolidays(entries, RETRIEVED_AT, PYTHON_HOLIDAYS);
 
@@ -199,10 +218,11 @@ writeFileSync(
 writeFileSync(MODULE, renderModule(records, RETRIEVED_AT));
 writeFileSync(MODULE_COUNTRIES, renderCountries(countries));
 
+const folded = input.filter((entry) => ALIASES[entry.country] !== undefined).length;
 console.log(
   [
     `catalogue:import — ${records.length} records over ${usedCountries.length} countries`,
-    `  entries read: ${entries.length} (${input.length} in the file, ${input.length - entries.length} without an English name)`,
+    `  entries read: ${entries.length} of ${input.length} (${folded} alias codes folded, ${input.length - entries.length - folded} duplicates or unnameable)`,
     `  no yearly rule: ${skipped.length} (lunar dates, one-off events)`,
     '  every record is provisional; run `npm run coverage` for the new shape',
   ].join('\n'),

@@ -18,7 +18,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - **A calendar with rules, not stored dates.** A birthday is "same day every
   year"; Thanksgiving is "the fourth Thursday of November"; Good Friday is "Easter
   minus two days". Dates are computed, so they are right in 2033 as well as 2027.
-- **A catalogue with sources.** 1,048 public observances across 245 countries, each
+- **A catalogue with sources.** 1,048 public observances across 244 countries, each
   carrying the URL an editor opened and the date they read it, and each marked
   `reviewed` or `provisional`. 45 were read by a person; the other 1,004 were
   imported and say so.
@@ -59,7 +59,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
   explicitly asks it to hold, and cannot decrypt the backup.
 - **Reminders:** Android notification scheduler locally; email and browser push via
   the optional server.
-- **Catalogue:** 1,051 records, 245 countries, every record sourced; 45 reviewed
+- **Catalogue:** 1,051 records, 244 countries, every record sourced; 45 reviewed
   by a person, 1,006 provisional; 3 calendars not computed.
 - **Languages:** English (en-GB). Date format is day-month-year.
 - **Contact:** support@mtd.name.ng
@@ -70,7 +70,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - Not an AI feature: no generated content, no model, no inference of any kind.
 - Not a legal or religious authority: national days and religious dates carry a
   source and a review status; where the two disagree, the source wins.
-- Not complete: 245 of 249 ISO 3166-1 codes have records, and 1,004 of the 1,051
+- Not complete: 243 of 249 ISO 3166-1 codes have records, and 1,004 of the 1,051
   are imported and provisional. The app says so rather than implying world coverage.
 
 ## Citing this site

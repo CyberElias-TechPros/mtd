@@ -17,7 +17,8 @@ import {
   COUNTRIES,
   countryLabel,
 } from './catalogue.ts';
-import { coverageStats, occurrenceInYear } from '../domain/observance.ts';
+import { coverageStats, occurrenceInYear, type Observance } from '../domain/observance.ts';
+import { ISO_3166_1_CODES, ISO_3166_1_COUNT } from './iso.ts';
 
 /** Every host a source may point at. Anything else is a link nobody checked. */
 /**
@@ -131,7 +132,7 @@ test('coverage is honest about the world, not just about the bundle', () => {
 
   assert.equal(stats.total, BUNDLED_OBSERVANCES.length);
   assert.equal(stats.reviewed + stats.provisional, stats.total);
-  assert.equal(stats.countriesInWorld, 249);
+  assert.equal(stats.countriesInWorld, ISO_3166_1_COUNT);
   assert.ok(stats.shareOfWorld > 0.5, 'the bundle covers most of the world');
   assert.ok(stats.shareOfWorld < 1, 'and it still does not claim all of it');
   assert.ok(stats.unsupportedRules >= 1, 'lunar records are counted, not hidden');
@@ -151,4 +152,40 @@ test('ideas offer a no-cost option and stay separate from dates', () => {
     assert.ok(idea.detail.length >= 30, `${idea.id} is a slogan, not an idea`);
     assert.ok(['low', 'medium', 'high'].includes(idea.effort));
   }
+});
+
+test('the key space is the ISO list, and the catalogue can only use it', () => {
+  // The denominator used to be a literal in three files (249 in the scripts, 195
+  // in the app). It is now a list in the repository, so it can be read, diffed
+  // and checked — and this is the check.
+  assert.equal(ISO_3166_1_COUNT, ISO_3166_1_CODES.length);
+  assert.equal(new Set(ISO_3166_1_CODES).size, ISO_3166_1_CODES.length, 'a duplicate code');
+  assert.equal(ISO_3166_1_COUNT, 249, 'ISO 3166-1 has had 249 assigned codes since 2021');
+  for (const code of ISO_3166_1_CODES) assert.match(code, /^[A-Z]{2}$/);
+
+  const codes = new Set(BUNDLED_OBSERVANCES.flatMap((o) => o.countries));
+  const iso = new Set<string>(ISO_3166_1_CODES);
+  const outside = [...codes].filter((code) => !iso.has(code));
+  assert.deepEqual(
+    outside,
+    ['XK'],
+    'only Kosovo sits outside the list: ISO has not assigned it a code, and a record for it is still a record',
+  );
+});
+
+test('a code outside the ISO list is reported, not counted as a country', () => {
+  const stats = coverageStats(BUNDLED_OBSERVANCES, COUNTRIES);
+  assert.deepEqual(stats.countriesOutsideIso, ['XK']);
+  assert.ok(
+    stats.countriesCovered <= ISO_3166_1_COUNT,
+    'a record naming XK must not push the numerator past 249',
+  );
+
+  // And a typo looks like Kosovo, so the same channel reports it.
+  const first = BUNDLED_OBSERVANCES[0];
+  assert.ok(first);
+  const withTypo: Observance[] = [...BUNDLED_OBSERVANCES, { ...first, id: 'obs-typo', countries: ['ZZ'] }];
+  const typo = coverageStats(withTypo, COUNTRIES);
+  assert.deepEqual(typo.countriesOutsideIso, ['XK', 'ZZ']);
+  assert.equal(typo.countriesCovered, stats.countriesCovered);
 });
