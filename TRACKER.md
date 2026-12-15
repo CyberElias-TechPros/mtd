@@ -276,10 +276,12 @@ has been run.
       through `FlatList` with a measured before/after (rows mounted, frame time on a
       low-end Android), and the empty/filtered cases still read the same.
 
-- [ ] **M3-06** (P2-7) Four ISO codes still have no record: **IL, YE, TJ** and one
-      more that the library ships only as sub-national data. Nine more (AE, BH, DJ,
-      JO, KW, OM, SA, SO, TN) have records but *thin* ones — every holiday there is
-      lunar, so what survives is national day and new year. *Why:* the coverage
+- [ ] **M3-06** (P2-7) Four ISO codes still have no record. Two are in the library
+      but every holiday is lunar (**IL** Israel, **LK** Sri Lanka — Hebrew and Poya
+      calendars, so nothing survives rule inference); two are not in the library at
+      all. Nine more (AE, BH, DJ, JO, KW, OM, SA, SO, TN) have records but *thin*
+      ones — every holiday there is lunar, so what survives is national day and new
+      year. *Why:* the coverage
       panel says 245 of 249 and a Gulf user sees two dates. *Done when:* each has
       either a reviewed record or a note in `docs/06` saying why there is none.
 
