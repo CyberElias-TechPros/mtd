@@ -25,8 +25,8 @@ export type LegalSection = {
   blocks: LegalBlock[];
 };
 
-export const PRIVACY_VERSION = '1.0';
-export const PRIVACY_EFFECTIVE = '10 December 2026';
+export const PRIVACY_VERSION = '1.1';
+export const PRIVACY_EFFECTIVE = '19 December 2026';
 
 export const PRIVACY_SUMMARY =
   'The app stores what you type into the app, on the device, and by default sends none of it ' +
@@ -73,7 +73,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
           'No analytics, event logging or A/B testing.',
           'No crash reporting: if the app fails, it fails on your phone and stays there.',
           'No IP address reaches us by default, because the app makes no network requests until you turn on one of the two optional services described below.',
-          'No advertising, and nothing sold or shared with anyone.',
+          'The app shows no advertising, and app data is not sold or shared with anyone.',
         ],
       },
     ],
@@ -173,7 +173,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     blocks: [
       {
         kind: 'paragraph',
-        text: 'mtd.name.ng is the app itself, running in your browser, with this policy, the terms and the support page beside it. Everything the page loads comes from that domain: no cookie, no analytics, no ad, no third-party script or font. A Content-Security-Policy header enforces it, so the claim is checkable rather than promised. The only address the page is allowed to contact is api.mtd.name.ng, and only for the two things you can switch on — until you switch one on, the app makes no request at all.',
+        text: 'mtd.name.ng includes the app at / and public information pages. The app itself (including the Android app) has no advertising. The About, Dates, Delete account, Privacy, Support and Terms pages load Google AdSense; the app shell and 404 page do not. When one of those pages loads, Google receives ordinary request data such as IP address, browser and device information, page URL and ad interactions. Depending on your choices and Google's configuration, it may use cookies or similar storage for personalised or non-personalised ads, measurement and fraud prevention. Google's own privacy and advertising policies explain its handling. We do not receive your advertising profile, and app data is not sent to Google for advertising. The pages do not run analytics. A Content-Security-Policy header limits those pages to the Google origins AdSense needs, while the app keeps a stricter policy and may contact api.mtd.name.ng only for the two optional features above. Personalised ads may not be served until required consent settings and a Google-certified consent management platform are configured for relevant regions. You can control cookies and site data in your browser; blocking them may affect advertising.',
       },
       {
         kind: 'paragraph',

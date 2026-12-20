@@ -99,9 +99,9 @@ the preset. The three things in that file that are not optional:
   with a careless rewrite, `/privacy` would serve the app instead of the policy a
   store reviewer is trying to read.
 - **`style-src 'self' 'unsafe-inline'`.** React Native Web draws with inline
-  style attributes, so the app cannot run under the stricter policy the pages
-  alone shipped with. Scripts stay `'self'` — nothing is inlined as code, and the
-  pages still load no script at all.
+  style attributes, so the app cannot run under a stricter standalone policy.
+  The app's scripts stay `'self'` — nothing is inlined as code — while the
+  AdSense loader is allowed only on the six public information pages.
 - **`cleanUrls`.** `/privacy`, never `/privacy.html`, because that is the URL in
   the policy, in the app, and in both store consoles.
 

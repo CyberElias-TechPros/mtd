@@ -9,9 +9,9 @@ Mark The Date is a local-first calendar app for Android and the web, plus a smal
 optional server that a person can turn on for reminders by email or browser push.
 The app is the product; the server is a convenience for people who want a nudge
 while the app is closed. Everything about a personal date — a name, a day, a note
-— is written to SQLite on the phone or `localStorage` in the browser. The site at
-https://mtd.name.ng is static HTML, one stylesheet, no cookies and no scripts that
-execute (the only `<script>` elements are inert `application/ld+json` data blocks).
+— is written to SQLite on the phone or `localStorage` in the browser. The app at https://mtd.name.ng/ has no ads. The six public information pages are
+static HTML and load Google AdSense; the 404 page does not. AdSense may use
+cookies or similar storage for advertising. The pages do not run analytics.
 
 ## What it is
 
@@ -30,7 +30,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - **Optional, off by default.** A magic-link sign-in (no password) gives email
   reminders and an end-to-end encrypted backup whose key never leaves the device.
   Deleting the account deletes every row, immediately.
-- **Free.** No ads, no purchases, no upsell. The catalogue cites its sources and
+- **App is free.** No in-app ads, purchases or upsell; the public information pages are ad-supported. The catalogue cites its sources and
   the code is on GitHub.
 
 ## Pages
@@ -39,8 +39,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 - [Public holidays and observances, 2027 and 2028](https://mtd.name.ng/dates):
   every record, dated, with its rule and its source.
 - [About](https://mtd.name.ng/about): what it is, what it deliberately is not.
-- [Privacy](https://mtd.name.ng/privacy): nothing is collected; the policy explains
-  what the optional server receives and what it cannot read.
+- [Privacy](https://mtd.name.ng/privacy): what the app and optional server handle, and what Google AdSense may receive on information pages.
 - [Support](https://mtd.name.ng/support): why a reminder might not arrive, and the
   four causes that account for most of them.
 - [Delete your account](https://mtd.name.ng/delete-account): what is deleted, in
@@ -51,7 +50,7 @@ execute (the only `<script>` elements are inert `application/ld+json` data block
 ## Facts a summary can quote
 
 - **Platforms:** Android (Expo/React Native) and the web (the same code, exported).
-- **Price:** free, with no in-app purchase and no advertising.
+- **Price:** free, with no in-app purchase; the app has no ads (the information pages are ad-supported).
 - **Data collected:** none by default. Optional account: email address, session
   token, encrypted backup ciphertext, reminder times, push subscription. No
   analytics, no crash reporting, no third-party SDK, no advertising identifier.

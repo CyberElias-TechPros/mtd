@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Version 1.0 · Effective 10 December 2026**
+**Version 1.1 · Effective 19 December 2026**
 
 The published version of this policy is <https://mtd.name.ng/privacy>. It is also
 inside the app, offline, at **Settings → Privacy policy**, and it is the same
@@ -45,7 +45,7 @@ it is worth saying out loud.
 - No analytics, event logging or A/B testing.
 - No crash reporting: if the app fails, it fails on your phone and stays there.
 - No IP address reaches us from the app, because the app makes no network requests.
-- No advertising, and nothing sold or shared with anyone.
+- The app shows no advertising, and app data is not sold or shared with anyone.
 
 ## Reminders and notifications
 
@@ -123,12 +123,25 @@ deleted. Ask us to delete it sooner and we will.
 
 ## This website
 
-<https://mtd.name.ng> is the app itself, running in the browser, with this
-policy, the terms and the support page beside it. Everything either half loads
-comes from that domain: no cookies, no analytics, no third-party script or font.
-A `Content-Security-Policy` header enforces it — the only address the page may
-contact is `api.mtd.name.ng`, and only for the two features above. Until one is
-switched on, no request is made at all.
+<https://mtd.name.ng> includes the app at `/` and these information pages. The
+app itself (including the Android app) has no advertising. The six public
+information pages (About, Dates, Delete account, Privacy, Support and Terms) load
+Google AdSense; the app shell and the 404 page do not. When one of those pages
+loads, Google receives the usual request data such as the IP address, browser
+and device information, the page URL and ad interactions. Depending on your
+choices and Google's configuration, Google may use cookies or similar storage
+to show personalised or non-personalised ads, measure them and prevent fraud.
+Google's handling is described in its own privacy and advertising policies.
+We do not receive your advertising profile, and app data is not sent to Google
+for advertising. The pages do not run analytics.
+
+A `Content-Security-Policy` header limits the advertising pages to the Google
+origins needed by AdSense, while the app keeps its stricter policy and can only
+contact `api.mtd.name.ng` for the two optional features above. Google may not
+serve personalised advertising until the required consent settings and a
+Google-certified consent management platform are configured for relevant
+regions. You can also control cookies and site data in your browser; blocking
+them may affect advertising.
 
 Our hosting providers — Cloudflare in front of Vercel for the pages, Vercel for
 the API — record standard web-server logs: IP address, user agent, path,

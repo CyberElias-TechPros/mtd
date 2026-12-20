@@ -8,18 +8,32 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/((?!_expo/|assets/|about|privacy|terms|support|delete-account|dates|404|favicon|mark-|icon-|metadata|\\.well-known/).*)",
+      "source": "/((?!_expo/|assets/|ads\\.txt|about|privacy|terms|support|delete-account|dates|404|favicon|mark-|icon-|metadata|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!about/?$|privacy/?$|terms/?$|support/?$|delete-account/?$|dates/?$)(.*))",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.mtd.name.ng; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-        },
+          "value": "default-src 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.mtd.name.ng; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/(about|privacy|terms|support|delete-account|dates)(\\.html)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googletagservices.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com; style-src 'self' 'unsafe-inline' https://*.google.com; img-src 'self' data: https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.googleadservices.com; frame-src https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; media-src 'self' https://*.googlevideo.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
