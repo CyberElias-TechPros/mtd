@@ -78,16 +78,22 @@ for (const page of pages) {
   }
 
   /*
-   * The promise is "no tracking scripts", not "no <script> tags". JSON-LD is
-   * inert data: nothing executes it, the CSP does not block it, and it is how a
-   * search engine or an assistant learns what the page says. Anything that could
-   * run — inline code, a `src`, a `javascript:` URL — is still a failure.
+   * JSON-LD is inert data. The one executable third-party script permitted is
+   * the exact AdSense loader on the public information pages; every other
+   * executable script, inline handler and javascript: URL remains a failure.
    */
   const scriptTags = [...html.matchAll(/<script\b([^>]*)>/gi)];
+  const hasAdsense = page !== '404.html' && page !== 'index.html';
+  const adsenseTags = scriptTags.filter(([, attributes]) =>
+    attributes.includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9117572925263537"'),
+  );
+  if (hasAdsense && adsenseTags.length !== 1) fail(`${page}: expected exactly one AdSense loader with the configured publisher ID`);
+  if (!hasAdsense && adsenseTags.length) fail(`${page}: AdSense must not load on the app shell or 404 page`);
   for (const [tag, attributes] of scriptTags) {
-    if (!/type="application\/ld\+json"/i.test(attributes)) {
-      fail(`${page}: contains an executable <script> (${tag.slice(0, 60)}) — the site runs no JavaScript`);
-    }
+    if (/type="application\/ld\+json"/i.test(attributes)) continue;
+    if (attributes.includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9117572925263537"')
+        && /\basync\b/.test(attributes) && /crossorigin="anonymous"/.test(attributes)) continue;
+    fail(`${page}: unexpected executable <script> (${tag.slice(0, 60)})`);
   }
   if (/src\s*=\s*["'][^"']*javascript:/i.test(html)) fail(`${page}: a javascript: URL`);
   if (/\son[a-z]+\s*=/i.test(html)) fail(`${page}: contains an inline event handler (onclick and friends)`);
@@ -258,16 +264,33 @@ for (const page of pages) {
  * ship inside. Checked here anyway: the pages are the reason the policy matters,
  * and a header edited during app work can quietly loosen them.
  */
+const adsTxt = readFileSync(join(root, 'ads.txt'), 'utf8').trim();
+const webBuild = readFileSync(join(repo, 'apps/mobile/scripts/build-web.mjs'), 'utf8');
+if (webBuild.includes('adsbygoogle.js') || webBuild.includes('ca-pub-9117572925263537')) {
+  fail('build-web.mjs: AdSense must not be injected into the app shell');
+}
+if (adsTxt !== 'google.com, pub-9117572925263537, DIRECT, f08c47fec0942fa0') {
+  fail('ads.txt: missing the AdSense seller declaration for the configured publisher ID');
+}
 const vercel = JSON.parse(readFileSync(join(repo, 'apps/mobile/vercel.json'), 'utf8'));
 const headerRows = (vercel.headers ?? []).flatMap((rule) => rule.headers ?? []);
-const csp = headerRows.find((header) => header.key === 'Content-Security-Policy')?.value ?? '';
-if (!csp.includes("script-src 'self'")) fail('vercel.json: scripts must stay same-origin');
-if (csp.includes("script-src 'self' 'unsafe-inline'")) fail('vercel.json: no inline scripts, ever');
-if (!csp.includes("style-src 'self'")) fail('vercel.json: the CSP must allow the site stylesheet');
-if (!csp.includes('frame-ancestors')) fail('vercel.json: nothing should be able to frame the app');
-if (!csp.includes('object-src') && !csp.includes("default-src 'self'")) {
-  fail('vercel.json: no default-src, so plugins are unfetched but unexplained');
+const cspRules = (vercel.headers ?? []).filter((rule) =>
+  (rule.headers ?? []).some((header) => header.key === 'Content-Security-Policy'),
+);
+const appCsp = cspRules.find((rule) => rule.source.includes('?!about'))?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+const adsCsp = cspRules.find((rule) => rule.source.startsWith('/(about|privacy'))?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+if (!appCsp.includes("script-src 'self'")) fail('vercel.json: app scripts must stay same-origin');
+if (appCsp.includes('googlesyndication.com')) fail('vercel.json: AdSense origins must not be allowed by the app policy');
+if (appCsp.includes("script-src 'self' 'unsafe-inline'")) fail('vercel.json: no inline scripts in the app policy');
+if (!appCsp.includes("style-src 'self'")) fail('vercel.json: the app CSP must allow its stylesheet');
+if (!adsCsp.includes('https://pagead2.googlesyndication.com') || !adsCsp.includes('frame-src')) {
+  fail('vercel.json: ad-page CSP must allow AdSense scripts and frames');
 }
+if (!appCsp.includes('frame-ancestors') || !adsCsp.includes('frame-ancestors')) {
+  fail('vercel.json: nothing should be able to frame the app or information pages');
+}
+if (!appCsp.includes("default-src 'self'") || !appCsp.includes("object-src 'none'")) fail('vercel.json: app CSP needs restrictive default-src and object-src');
+if (!adsCsp.includes("object-src 'none'")) fail('vercel.json: ad-page CSP must block plugin objects');
 for (const key of ['X-Content-Type-Options', 'Referrer-Policy', 'Strict-Transport-Security']) {
   if (!headerRows.some((header) => header.key === key)) fail(`vercel.json: missing ${key}`);
 }
@@ -285,8 +308,9 @@ for (const [, page] of routes) {
   if (route === null || route === '404') continue;
   if (!rewriteBlob.includes(route)) fail(`vercel.json: the rewrite does not exclude /${route}, so it serves the app instead`);
 }
-if (!rewriteBlob.includes('.well-known')) {
-  fail('vercel.json: /.well-known/security.txt is rewritten to the app shell and cannot be read');
+const rewriteSource = vercel.rewrites?.[0]?.source ?? '';
+if (!rewriteSource.includes('.well-known') || !rewriteSource.includes('ads')) {
+  fail('vercel.json: /.well-known/security.txt or /ads.txt is rewritten to the app shell and cannot be read');
 }
 
 const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');

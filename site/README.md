@@ -27,24 +27,21 @@ JavaScript bundle to render is a policy that can break at the moment someone
 tries to read it — and store reviewers do try. The app next door can fail to
 load; these pages cannot.
 
-## The claim, and the header that enforces it
+## Ads, and the headers that contain them
 
-These pages load one stylesheet and three images, from this domain, and nothing
-else. No web font, no CDN, no analytics, no cookie, no script. What they are
-served under is declared in `apps/mobile/vercel.json`, and the one concession in
-it belongs to the app, not to them:
+Google AdSense is loaded on the six public information pages (About, Dates,
+Delete account, Privacy, Support and Terms), not in the app shell or the 404
+page. `ads.txt` declares the publisher account. Ad placements are controlled
+through the AdSense account (for example, Auto ads); adding the loader alone
+does not configure placements or guarantee approval or delivery.
 
-```
-Content-Security-Policy: default-src 'self'; script-src 'self';
-  style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:
-```
-
-`script-src 'self'` means no inline script can run anywhere on the domain, on any
-route. `style-src 'unsafe-inline'` is there because React Native Web draws with
-inline style attributes — the app cannot paint without it. The pages never use
-one, which is why the checker fails the build if an inline `style` attribute or
-event handler appears in any of these files: the policy would silently drop it,
-and a page that ships a dead handler is a page that lies about itself.
+The app keeps its strict same-origin `script-src` and can still contact only its
+own API. The information pages use a separate CSP that allows the Google origins
+AdSense needs. The loader is the only executable third-party script allowed by
+the site checker; JSON-LD remains inert data. A Google-certified consent
+management platform and the required consent settings still need to be
+configured in AdSense before personalised ads are served in regions where
+consent is required.
 
 ## Check it before deploying
 
@@ -58,13 +55,13 @@ Verifies, with no dependencies:
   `index.html` quietly taking it back is the exact failure this guard exists for;
 - every page has a title, a description, a canonical URL on `mtd.name.ng`, a
   viewport meta, and the skip link's `#main`;
-- no page contains a `<script>`, an inline handler, or an inline style;
+- no page contains an unexpected executable `<script>`, inline handler, or inline style; the approved AdSense loader is checked on its six routes;
 - every internal link and image resolves — to a file here, or to the app at `/`;
 - **the policy headings here match `apps/mobile/src/content/legal.ts` and
   `PRIVACY.md`** — one document, three places, no drift;
-- the deployment's CSP still keeps scripts same-origin, keeps `frame-ancestors`,
-  and ships the headers that stop MIME sniffing and referrer leakage;
-- the sitemap lists all five routes;
+- the deployment keeps the app CSP same-origin, separately permits AdSense only on the six information routes, keeps `frame-ancestors`, and ships the headers that stop MIME sniffing and referrer leakage;
+- `ads.txt` declares the configured AdSense publisher account and is excluded from the app rewrite;
+- the sitemap lists all six information routes;
 - `app.json` still declares no data collection to Apple.
 
 CI runs it on every push.
@@ -111,7 +108,8 @@ so `www` redirects to it.
 
 ```bash
 curl -sI https://mtd.name.ng/privacy | grep -i content-security-policy
-curl -s  https://mtd.name.ng/privacy | grep -c '<script'      # must be 0
+curl -s  https://mtd.name.ng/privacy | grep -c 'adsbygoogle.js' # must be 1
+curl -s  https://mtd.name.ng/ads.txt | grep 'pub-9117572925263537'
 curl -sI https://mtd.name.ng/ | head -1                        # 200, no redirect
 curl -s  https://mtd.name.ng/ | grep -o 'index-[a-f0-9]*\.js'  # the app bundle
 curl -s  https://mtd.name.ng/calendar | grep -c 'index-'       # a deep link is the shell

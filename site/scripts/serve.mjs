@@ -46,11 +46,12 @@ const TYPES = {
 // preview is embedded in a frame by the editor that shows it, so sending those
 // here would produce a blank rectangle rather than a website.
 //
-// The pages need no scripts and no inline styles, so they get the strict policy.
 // The app is a React Native Web bundle: one external script, but inline style
-// attributes are how it draws, so `style-src` has to allow them. `script-src`
-// stays `'self'` in both — nothing is ever eval'd or inlined as code.
+// attributes are how it draws, so `style-src` has to allow them. Its `script-src`
+// stays self-only; only the six public information pages get AdSense origins.
+const ADS_PAGE = /(?:^|[/\\])(about|dates|delete-account|privacy|support|terms)(?:\.html)?$/;
 const PAGE_CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'";
+const ADS_PAGE_CSP = "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googletagservices.com https://*.googletagmanager.com https://*.google.com https://*.googleadservices.com; style-src 'self' 'unsafe-inline' https://*.google.com; img-src 'self' data: https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.googleadservices.com; frame-src https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com; media-src 'self' https://*.googlevideo.com; base-uri 'none'; form-action 'none'";
 // `connect-src` names the API and nothing else: the app may talk to the optional
 // server, and no other origin can be reached even if something injected a fetch.
 const APP_CSP =
@@ -113,7 +114,13 @@ const server = createServer(async (request, response) => {
     response.writeHead(status, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-store',
-      'Content-Security-Policy': isApp ? APP_CSP : PAGE_CSP,
+      'Content-Security-Policy': isApp
+        ? ADS_PAGE.test(file)
+          ? ADS_PAGE_CSP
+          : APP_CSP
+        : ADS_PAGE.test(file)
+          ? ADS_PAGE_CSP
+          : PAGE_CSP,
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',

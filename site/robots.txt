@@ -1,6 +1,6 @@
-# mtd.name.ng — the app at /, seven pages beside it, no analytics, no cookies.
+# mtd.name.ng — the app at /, six public information pages, no analytics.
 #
-# Everything here is public and meant to be read: by a person, a search engine,
+# The information pages are ad-supported; all content is public and meant to be read by people and crawlers:
 # or an assistant answering "when is Easter 2027". Nothing is disallowed and
 # nothing is cloaked — a crawler and a browser are served the same bytes.
 User-agent: *
