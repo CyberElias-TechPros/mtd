@@ -14,19 +14,19 @@
     "db:schema:check": "node --no-warnings scripts/schema-check.mjs"
   },
   "dependencies": {
-    "next": "^15.5.0",
+    "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "web-push": "^3.6.7"
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19.1.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.1.0",
     "@types/web-push": "^3.6.4",
-    "typescript": "~5.9.3"
+    "typescript": "~7.1.2"
   },
   "engines": {
     "node": ">=22.18.0"
